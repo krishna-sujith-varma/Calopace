@@ -1,0 +1,242 @@
+[
+  {
+    "id": "e0000001-0000-0000-0000-000000000001",
+    "name": "Barbell Bench Press",
+    "category": "strength",
+    "primary_muscle": "chest",
+    "secondary_muscles": ["triceps", "front_shoulders"],
+    "equipment": "barbell",
+    "instructions": [
+      "Lie back on a flat bench. Grip the bar with hands slightly wider than shoulder-width apart.",
+      "Unrack the barbell and hold it straight over your chest with your arms locked.",
+      "Inhale and slowly lower the bar until it touches your mid-chest.",
+      "Push the bar back up explosively to starting position while exhaling."
+    ],
+    "images": []
+  },
+  {
+    "id": "e0000001-0000-0000-0000-000000000002",
+    "name": "Dumbbell Bench Press",
+    "category": "strength",
+    "primary_muscle": "chest",
+    "secondary_muscles": ["triceps", "front_shoulders"],
+    "equipment": "dumbbell",
+    "instructions": [
+      "Sit on the edge of a flat bench with dumbbells resting on your thighs.",
+      "Lie back, bringing the dumbbells to the sides of your chest with elbows bent at 45-75 degrees.",
+      "Press the dumbbells straight up until your arms are fully extended over chest.",
+      "Lower under control back to chest level."
+    ],
+    "images": []
+  },
+  {
+    "id": "e0000001-0000-0000-0000-000000000003",
+    "name": "Incline Dumbbell Press",
+    "category": "strength",
+    "primary_muscle": "chest",
+    "secondary_muscles": ["front_shoulders", "triceps"],
+    "equipment": "dumbbell",
+    "instructions": [
+      "Set an adjustable bench to an incline of 30-45 degrees.",
+      "Lie back with dumbbells at shoulder level, palms facing forward.",
+      "Press the weights upward and slightly inward until arms are fully extended.",
+      "Slowly lower back to starting position."
+    ],
+    "images": []
+  },
+  {
+    "id": "e0000001-0000-0000-0000-000000000004",
+    "name": "Barbell Back Squat",
+    "category": "strength",
+    "primary_muscle": "quadriceps",
+    "secondary_muscles": ["glutes", "hamstrings", "calves", "core"],
+    "equipment": "barbell",
+    "instructions": [
+      "Rest the bar securely on your upper traps or rear delts. Stand with feet shoulder-width apart.",
+      "Brace your core, hinge at your hips and bend knees simultaneously.",
+      "Descend until thighs are at least parallel to floor.",
+      "Drive forcefully through mid-foot to stand back up."
+    ],
+    "images": []
+  },
+  {
+    "id": "e0000001-0000-0000-0000-000000000005",
+    "name": "Conventional Deadlift",
+    "category": "strength",
+    "primary_muscle": "hamstrings",
+    "secondary_muscles": ["glutes", "lower_back", "traps", "forearms"],
+    "equipment": "barbell",
+    "instructions": [
+      "Stand with mid-foot directly under the barbell, feet hip-width apart.",
+      "Hinge at the hips, bend knees slightly, and grip the bar just outside legs.",
+      "Pull chest up, flatten your back, and take slack out of the bar.",
+      "Drive through the floor, extending hips and knees simultaneously to lockout."
+    ],
+    "images": []
+  },
+  {
+    "id": "e0000001-0000-0000-0000-000000000006",
+    "name": "Romanian Deadlift (RDL)",
+    "category": "strength",
+    "primary_muscle": "hamstrings",
+    "secondary_muscles": ["glutes", "lower_back"],
+    "equipment": "barbell",
+    "instructions": [
+      "Stand upright holding the barbell at hip height with an overhand grip.",
+      "Keep a slight bend in your knees while pushing hips straight backward.",
+      "Lower the barbell along your shins until you feel a deep stretch in hamstrings.",
+      "Contract glutes and hamstrings to return to starting upright position."
+    ],
+    "images": []
+  },
+  {
+    "id": "e0000001-0000-0000-0000-000000000007",
+    "name": "Standing Overhead Press (OHP)",
+    "category": "strength",
+    "primary_muscle": "shoulders",
+    "secondary_muscles": ["triceps", "upper_chest", "core"],
+    "equipment": "barbell",
+    "instructions": [
+      "Set bar at collarbone height. Grip just outside shoulders with forearms vertical.",
+      "Unrack, brace core and glutes firmly.",
+      "Press bar vertically in a straight path, moving head slightly back until bar clears chin, then press straight overhead.",
+      "Lock out at top and lower under control."
+    ],
+    "images": []
+  },
+  {
+    "id": "e0000001-0000-0000-0000-000000000008",
+    "name": "Dumbbell Lateral Raise",
+    "category": "hypertrophy",
+    "primary_muscle": "shoulders",
+    "secondary_muscles": ["traps"],
+    "equipment": "dumbbell",
+    "instructions": [
+      "Stand tall with dumbbells at your sides, palms facing inward.",
+      "Slightly lean forward from hips with a soft bend in elbows.",
+      "Raise arms out to sides until parallel to the floor, leading with elbows.",
+      "Pause for a moment at top and lower slowly."
+    ],
+    "images": []
+  },
+  {
+    "id": "e0000001-0000-0000-0000-000000000009",
+    "name": "Pull-Up",
+    "category": "bodyweight",
+    "primary_muscle": "lats",
+    "secondary_muscles": ["biceps", "rhomboids", "rear_shoulders"],
+    "equipment": "pullup_bar",
+    "instructions": [
+      "Grip the pull-up bar with palms facing away, slightly wider than shoulder width.",
+      "Hang with arms fully extended (dead hang).",
+      "Pull yourself upward by driving elbows down toward your ribs until chin clears bar.",
+      "Lower slowly back to the starting dead hang."
+    ],
+    "images": []
+  },
+  {
+    "id": "e0000001-0000-0000-0000-000000000010",
+    "name": "Barbell Bent-Over Row",
+    "category": "strength",
+    "primary_muscle": "lats",
+    "secondary_muscles": ["biceps", "rhomboids", "lower_back"],
+    "equipment": "barbell",
+    "instructions": [
+      "Hinge at the hips with torso at roughly 45 degrees, back flat.",
+      "Grip the barbell with an overhand grip wider than shoulders.",
+      "Pull the bar up toward your lower ribcage/navel, squeezing shoulder blades together.",
+      "Lower under control to full arm extension."
+    ],
+    "images": []
+  },
+  {
+    "id": "e0000001-0000-0000-0000-000000000011",
+    "name": "Lat Pulldown",
+    "category": "hypertrophy",
+    "primary_muscle": "lats",
+    "secondary_muscles": ["biceps", "rear_shoulders"],
+    "equipment": "cable",
+    "instructions": [
+      "Sit at lat pulldown machine, securing thighs under the pads.",
+      "Grip the wide bar with an overhand grip.",
+      "Pull the bar down toward upper chest while keeping chest proud and torso upright.",
+      "Slowly let the bar return to top position with controlled eccentric."
+    ],
+    "images": []
+  },
+  {
+    "id": "e0000001-0000-0000-0000-000000000012",
+    "name": "Dumbbell Bicep Curl",
+    "category": "isolation",
+    "primary_muscle": "biceps",
+    "secondary_muscles": ["forearms"],
+    "equipment": "dumbbell",
+    "instructions": [
+      "Stand holding dumbbells at your sides, palms facing your thighs.",
+      "Curl weights while supinating wrists so palms face your shoulders at top.",
+      "Squeeze biceps firmly at peak contraction.",
+      "Lower weights slowly back to starting position."
+    ],
+    "images": []
+  },
+  {
+    "id": "e0000001-0000-0000-0000-000000000013",
+    "name": "Tricep Rope Pushdown",
+    "category": "isolation",
+    "primary_muscle": "triceps",
+    "secondary_muscles": [],
+    "equipment": "cable",
+    "instructions": [
+      "Attach rope to high pulley. Grip rope ends with palms facing each other.",
+      "Pin elbows to your sides.",
+      "Push hands downward, spreading rope apart at bottom lockout.",
+      "Slowly allow hands to return upward until forearms reach 90 degrees."
+    ],
+    "images": []
+  },
+  {
+    "id": "e0000001-0000-0000-0000-000000000014",
+    "name": "Leg Press",
+    "category": "hypertrophy",
+    "primary_muscle": "quadriceps",
+    "secondary_muscles": ["glutes", "hamstrings"],
+    "equipment": "machine",
+    "instructions": [
+      "Sit in 45-degree leg press machine with feet hip-width on sled.",
+      "Release safety handles and lower sled until knees reach 90-degree angle.",
+      "Do not let lower back lift off the pad.",
+      "Press sled back up without hyperextending or locking knees."
+    ],
+    "images": []
+  },
+  {
+    "id": "e0000001-0000-0000-0000-000000000015",
+    "name": "Seated Cable Row",
+    "category": "hypertrophy",
+    "primary_muscle": "rhomboids",
+    "secondary_muscles": ["lats", "biceps", "rear_shoulders"],
+    "equipment": "cable",
+    "instructions": [
+      "Sit with feet firmly on footplates, knees slightly bent.",
+      "Grip V-bar handle with arms extended.",
+      "Pull handle directly toward lower abdomen, retracting shoulder blades.",
+      "Extend arms forward with control, allowing a gentle lat stretch."
+    ],
+    "images": []
+  },
+  {
+    "id": "e0000001-0000-0000-0000-000000000016",
+    "name": "Plank",
+    "category": "core",
+    "primary_muscle": "abs",
+    "secondary_muscles": ["shoulders", "glutes"],
+    "equipment": "bodyweight",
+    "instructions": [
+      "Place forearms on the ground with elbows aligned below shoulders.",
+      "Extend legs behind you on toes, forming a straight line from heels to head.",
+      "Brace abs as if about to be punched and squeeze glutes.",
+      "Hold position steadily without sagging hips or hiking lower back."
+    ],
+    "images": []
+  }
+]

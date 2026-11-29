@@ -1,0 +1,174 @@
+[
+  {
+    "id": "m0000001-0000-0000-0000-000000000001",
+    "name": "High Protein Vegetarian Day (2,000 kcal)",
+    "diet_type": "high_protein_veg",
+    "target_calories": 2000,
+    "review_status": "NEEDS DIETITIAN REVIEW",
+    "slots": [
+      {
+        "slot": "breakfast",
+        "recipe_name": "Paneer Scramble & Whole Wheat Toast",
+        "calories": 480,
+        "protein_g": 32,
+        "carbs_g": 38,
+        "fat_g": 22,
+        "items": ["Paneer 150g", "2 slices whole wheat bread", "1 cup chai (low sugar)"]
+      },
+      {
+        "slot": "lunch",
+        "recipe_name": "Toor Dal Tadka with 2 Phulkas, Dahi & Cucumber Salad",
+        "calories": 560,
+        "protein_g": 26,
+        "carbs_g": 78,
+        "fat_g": 16,
+        "items": [
+          "1.5 katori dal tadka (225g)",
+          "2 phulkas (70g)",
+          "1 katori curd (150g)",
+          "1 cucumber"
+        ]
+      },
+      {
+        "slot": "snack",
+        "recipe_name": "Whey Protein Shake & Roasted Almonds",
+        "calories": 280,
+        "protein_g": 30,
+        "carbs_g": 8,
+        "fat_g": 14,
+        "items": ["1 scoop whey protein (30g) in water", "15 almonds (18g)"]
+      },
+      {
+        "slot": "dinner",
+        "recipe_name": "Soya Chunks Masala with Brown Rice & Steamed Veggies",
+        "calories": 680,
+        "protein_g": 42,
+        "carbs_g": 84,
+        "fat_g": 18,
+        "items": [
+          "Soya chunks curry (60g dry soya)",
+          "1.5 cup cooked brown rice",
+          "1 cup steamed broccoli"
+        ]
+      }
+    ],
+    "total_macros": {
+      "calories": 2000,
+      "protein_g": 130,
+      "carbs_g": 208,
+      "fat_g": 70
+    }
+  },
+  {
+    "id": "m0000001-0000-0000-0000-000000000002",
+    "name": "High Protein Non-Vegetarian Day (2,100 kcal)",
+    "diet_type": "high_protein_nonveg",
+    "target_calories": 2100,
+    "review_status": "NEEDS DIETITIAN REVIEW",
+    "slots": [
+      {
+        "slot": "breakfast",
+        "recipe_name": "Egg White & Whole Egg Omelette with Oatmeal",
+        "calories": 490,
+        "protein_g": 36,
+        "carbs_g": 48,
+        "fat_g": 16,
+        "items": ["2 whole eggs + 3 egg whites", "40g rolled oats cooked with water", "1/2 banana"]
+      },
+      {
+        "slot": "lunch",
+        "recipe_name": "Grilled Chicken Breast, White Rice & Mixed Veggies",
+        "calories": 620,
+        "protein_g": 52,
+        "carbs_g": 68,
+        "fat_g": 14,
+        "items": [
+          "160g cooked chicken breast",
+          "200g cooked white rice",
+          "100g steamed green beans",
+          "1 tsp olive oil"
+        ]
+      },
+      {
+        "slot": "snack",
+        "recipe_name": "Greek Yogurt with Berries & Pumpkin Seeds",
+        "calories": 240,
+        "protein_g": 22,
+        "carbs_g": 20,
+        "fat_g": 7,
+        "items": ["200g non-fat Greek yogurt", "50g blueberries", "10g pumpkin seeds"]
+      },
+      {
+        "slot": "dinner",
+        "recipe_name": "Pan-Seared Salmon with Sweet Potato & Asparagus",
+        "calories": 750,
+        "protein_g": 48,
+        "carbs_g": 62,
+        "fat_g": 32,
+        "items": ["180g cooked salmon fillet", "200g baked sweet potato", "6 spears asparagus"]
+      }
+    ],
+    "total_macros": {
+      "calories": 2100,
+      "protein_g": 158,
+      "carbs_g": 198,
+      "fat_g": 69
+    }
+  },
+  {
+    "id": "m0000001-0000-0000-0000-000000000003",
+    "name": "Balanced Indian Traditional Day (1,850 kcal)",
+    "diet_type": "balanced_indian",
+    "target_calories": 1850,
+    "review_status": "NEEDS DIETITIAN REVIEW",
+    "slots": [
+      {
+        "slot": "breakfast",
+        "recipe_name": "Vegetable Poha & Sprouted Moong Salad",
+        "calories": 410,
+        "protein_g": 18,
+        "carbs_g": 64,
+        "fat_g": 10,
+        "items": ["1 plate poha (180g)", "1 katori sprouted moong (100g)", "1 cup ginger tea"]
+      },
+      {
+        "slot": "lunch",
+        "recipe_name": "Rajma Masala with Basmati Rice, Curd & Salad",
+        "calories": 610,
+        "protein_g": 24,
+        "carbs_g": 95,
+        "fat_g": 14,
+        "items": [
+          "1.5 katori rajma (225g)",
+          "150g steamed basmati rice",
+          "1 katori curd (150g)",
+          "Onion & tomato kachumber"
+        ]
+      },
+      {
+        "slot": "snack",
+        "recipe_name": "Roasted Chana & Buttermilk (Chaas)",
+        "calories": 180,
+        "protein_g": 12,
+        "carbs_g": 22,
+        "fat_g": 4,
+        "items": ["40g roasted spiced chana", "1 glass mint chaas (250ml)"]
+      },
+      {
+        "slot": "dinner",
+        "recipe_name": "Palak Paneer with 2 Phulkas & Mixed Dal",
+        "calories": 650,
+        "protein_g": 32,
+        "carbs_g": 62,
+        "fat_g": 30,
+        "items": ["1.5 katori palak paneer (225g)", "2 phulkas (70g)", "1/2 katori yellow dal"]
+      }
+    ],
+    "total_macros": {
+      "calories": 1850,
+      "protein_g": 86,
+      "carbs_g": 243,
+      "fat_g": 58
+    }
+  }
+]
