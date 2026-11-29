@@ -1,0 +1,73 @@
+# Calopace Architecture Decision Records (ADR)
+
+## ADR-001: Monorepo Architecture with pnpm Workspaces
+
+- **Status:** Accepted
+- **Context:** We need a unified repository for `apps/mobile` (Expo React Native), `packages/engine` (deterministic calculation brain), `packages/shared` (types, schemas, brand), `workers/api` (Cloudflare Worker Hono API gateway), and `db` (Supabase migrations).
+- **Decision:** Use `pnpm` workspaces. It provides strict symlink isolation, prevents phantom dependencies, saves disk space, and integrates cleanly with Turborepo or GitHub Actions.
+- **Consequences:** All shared code must be structured as internal workspace packages (`@calopace/engine`, `@calopace/shared`) with clean build and type definitions.
+
+---
+
+## ADR-002: Working Title & Brand Token Architecture (`brand.ts`)
+
+- **Status:** Accepted
+- **Context:** The app name "Calopace" is a working title. Branding, store listing strings, URLs, and support addresses must be easy to re-brand without sweeping code modifications.
+- **Decision:** Centralize all branding identity strings in `packages/shared/src/brand.ts` (re-exported to `apps/mobile/src/brand.ts`).
+- **Consequences:** All UI titles, disclaimers, store prompts, and notifications must reference `BRAND.name`, `BRAND.tagline`, etc., instead of hard-coded strings.
+
+---
+
+## ADR-003: Deterministic Plan Engine vs. LLM Separation
+
+- **Status:** Accepted
+- **Context:** Nutrition and fitness calculations must be accurate, medically defensible, reproducible, and safe. LLMs hallucinate numbers and cannot be trusted with calorie floors or medical screening.
+- **Decision:** `packages/engine` is 100% deterministic TypeScript (Mifflin-St Jeor, TDEE multipliers, macro splits, clinical screening rules). The LLM is restricted to: (1) photo food recognition, (2) plain-language plan explanations, and (3) conversational coach Q&A inside guardrails.
+- **Consequences:** Unit tests can prove exact numerical compliance, safety thresholds, and edge-case handling independently of any AI service.
+
+---
+
+## ADR-004: HealthKit and Health Connect Integration
+
+- **Status:** Accepted
+- **Context:** Mobile apps need daily step counts from Apple HealthKit (iOS) and Google Health Connect (Android).
+- **Decision:**
+  - **Android:** Use `react-native-health-connect` with native permissions and granular rationale.
+  - **iOS:** Use `@kingstinct/react-native-healthkit` as it provides active Expo config plugin support, TypeScript bindings, and compatibility with the Expo New Architecture and Custom Dev Clients.
+- **Consequences:** Cannot use standard Expo Go; requires Expo Prebuild and Custom Dev Client (`npx expo run:android` / `npx expo run:ios`).
+
+---
+
+## ADR-005: 3-Tier Glassmorphic Rendering Engine (`GlassSurface`)
+
+- **Status:** Accepted
+- **Context:** Full backdrop blur (`BlurView`) on Android is computationally expensive and lags on devices below Android 12 (API 31). Android mid-range devices must maintain 60 FPS scrolling.
+- **Decision:** Implement `GlassSurface` with 3 dynamic tiers:
+  1. **Tier 1 (Blur):** Native blur for iOS and Android API 31+. Restricted to floating tab bar, bottom sheets, and max 1 hero card per screen. Max 2 simultaneous blur layers.
+  2. **Tier 2 (Translucent):** Semi-transparent gradient fill (`rgba(255,255,255,0.06)`), 1px border (`rgba(255,255,255,0.10)`), and subtle drop shadow. Default for all cards.
+  3. **Tier 3 (Solid):** Opaque surfaces for devices with Reduce Transparency enabled, low battery mode, or Android < API 31.
+- **Consequences:** Delivers a consistent aesthetic while strictly adhering to the 60 FPS performance budget.
+
+---
+
+## ADR-006: Offline-First SQLite Sync Engine
+
+- **Status:** Accepted
+- **Context:** Users log food, water, and workouts in gym basements or low-connectivity environments. Logging must never fail or block the UI.
+- **Decision:**
+  - Client generates random UUIDv4 for every entity.
+  - Local database (`expo-sqlite`) acts as the single source of truth for immediate reads and writes.
+  - Background sync pushes changes using idempotent upserts (`updated_at`, `deleted_at` soft deletes).
+  - Conflict resolution: Last-write-wins by timestamp.
+- **Consequences:** Complete offline resilience; zero data loss during network dropouts.
+
+---
+
+## ADR-007: Exercise Library Media Caching
+
+- **Status:** Accepted
+- **Context:** The public domain `free-exercise-db` contains exercise descriptions and demonstration GIF/images.
+- **Decision:**
+  - In Phase 0-5, reference demonstration media via remote GitHub raw URLs, cached aggressively via `expo-image` disk and memory cache.
+  - Prior to public production launch, migrate all media assets to our own Cloudflare R2 / Supabase Storage bucket with custom CDN to eliminate third-party availability risks.
+- **Consequences:** Eliminates external CDN bandwidth costs during development while providing offline caching for users.

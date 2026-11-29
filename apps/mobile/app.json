@@ -1,0 +1,37 @@
+{
+  "expo": {
+    "name": "Calopace",
+    "slug": "calopace",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "scheme": "calopace",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "splash": {
+      "resizeMode": "contain",
+      "backgroundColor": "#0B0E14"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.calopace.app",
+      "infoPlist": {
+        "NSHealthShareUsageDescription": "Calopace reads your daily steps to help you track your activity goals.",
+        "NSHealthUpdateUsageDescription": "Calopace logs your daily steps and active workouts."
+      }
+    },
+    "android": {
+      "package": "com.calopace.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#0B0E14"
+      },
+      "permissions": [
+        "android.permission.ACTIVITY_RECOGNITION",
+        "android.permission.health.READ_STEPS"
+      ]
+    },
+    "plugins": ["expo-router"],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "composite": false
+  },
+  "include": [],
+  "references": [
+    { "path": "./packages/engine" },
+    { "path": "./packages/shared" },
+    { "path": "./workers/api" }
+  ]
+}
