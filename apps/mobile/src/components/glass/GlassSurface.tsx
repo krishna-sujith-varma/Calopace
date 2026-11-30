@@ -2,12 +2,14 @@ import React from 'react';
 import { StyleSheet, View, Platform, StyleProp, ViewStyle } from 'react-native';
 import { BlurView } from 'expo-blur';
 import { useTheme, type GlassTier } from '../../theme';
+import { useBlurTarget, type BlurTargetRef } from './BlurTargetContext';
 
 export type { GlassTier };
 
 export interface GlassSurfaceProps {
   children?: React.ReactNode;
   tier?: GlassTier;
+  blurTarget?: BlurTargetRef;
   style?: StyleProp<ViewStyle>;
   contentStyle?: StyleProp<ViewStyle>;
   radius?: number;
@@ -15,22 +17,31 @@ export interface GlassSurfaceProps {
 }
 
 /**
- * Platform-adaptive 4-tier Sapphire GlassSurface component.
- * Automatically degrades to 'solid' when OS Reduce Transparency is enabled,
- * visual effects are set to 'reduced', or Android API < 31.
+ * Platform-adaptive Sapphire GlassSurface component (3 spec tiers + capsule):
+ * - 'blur': Native iOS BlurView or Android 12+ (API 31+) BlurView via `dimezisBlurViewSdk31Plus` + `BlurTargetView`
+ * - 'translucent' / 'capsule': Semi-transparent Sapphire layers (max performance for lists)
+ * - 'solid': Automatic degradation when OS Reduce Transparency is enabled, visual effects = 'reduced', or Android < API 31
  */
 export const GlassSurface: React.FC<GlassSurfaceProps> = ({
   children,
   tier = 'blur',
+  blurTarget,
   style,
   contentStyle,
   radius: customRadius,
   highlightTop = true,
 }) => {
   const { colors, isDark, radius: themeRadius, resolveGlassTier } = useTheme();
+  const contextTarget = useBlurTarget();
+  const resolvedBlurTarget = blurTarget ?? contextTarget;
   const effectiveRadius = customRadius ?? themeRadius.card;
   const effectiveTier = resolveGlassTier(tier);
   const isIOS = Platform.OS === 'ios';
+  const isAndroid31PlusBlur =
+    Platform.OS === 'android' &&
+    typeof Platform.Version === 'number' &&
+    Platform.Version >= 31 &&
+    Boolean(resolvedBlurTarget);
 
   const containerBorder = {
     borderRadius: effectiveRadius,
@@ -39,13 +50,21 @@ export const GlassSurface: React.FC<GlassSurfaceProps> = ({
     ...(highlightTop ? { borderTopColor: colors.glassBorderHighlight } : {}),
   };
 
-  if (effectiveTier === 'blur' && isIOS) {
+  if (effectiveTier === 'blur' && (isIOS || isAndroid31PlusBlur)) {
     return (
       <View style={[styles.container, containerBorder, style]}>
         <BlurView
-          intensity={55}
+          intensity={isIOS ? 55 : 40}
           tint={isDark ? 'dark' : 'light'}
-          style={[styles.blurFill, { borderRadius: effectiveRadius }]}
+          blurTarget={isIOS ? undefined : resolvedBlurTarget}
+          blurMethod={isIOS ? undefined : 'dimezisBlurViewSdk31Plus'}
+          style={[
+            styles.blurFill,
+            {
+              borderRadius: effectiveRadius,
+              backgroundColor: isAndroid31PlusBlur ? colors.glassTranslucent : 'transparent',
+            },
+          ]}
         >
           <View style={[styles.innerContent, contentStyle]}>{children}</View>
         </BlurView>

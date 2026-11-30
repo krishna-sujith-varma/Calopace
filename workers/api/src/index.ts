@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
-import { createRemoteJWKSet, jwtVerify } from 'jose';
+import { createRemoteJWKSet, decodeProtectedHeader, jwtVerify, type JWTVerifyGetKey } from 'jose';
 import { z } from 'zod';
 import { createAiProvider, type AiProvider } from './providers/ai.js';
 
@@ -10,8 +10,11 @@ export interface Env {
   AI_MODEL: string;
   AI_API_KEY?: string;
   SUPABASE_URL?: string;
+  SUPABASE_ANON_KEY?: string;
   SUPABASE_SERVICE_ROLE_KEY?: string;
   SUPABASE_JWT_SECRET?: string;
+  SUPABASE_JWT_ISSUER?: string;
+  SUPABASE_JWT_AUDIENCE?: string;
   FREE_WEEKLY_PHOTO_SCAN_QUOTA?: number | string;
   FREE_DAILY_COACH_MESSAGE_QUOTA?: number | string;
   MIN_APP_VERSION?: string;
@@ -19,6 +22,7 @@ export interface Env {
 
 export type AppVariables = {
   userId: string;
+  userRole: string;
   userJwt: string;
 };
 
@@ -30,17 +34,39 @@ export interface AnonymousCoachContext {
   dietaryStyle?: string;
 }
 
+export interface QuotaConsumeResult {
+  allowed: boolean;
+  usedCount: number;
+}
+
 export interface WorkerStoreAdapter {
   hasAiConsent: (userId: string, env: Env) => Promise<boolean>;
-  getUsageCount: (userId: string, feature: 'photo_scan' | 'ai_coach', env: Env) => Promise<number>;
+  consumeQuotaIfAllowed: (
+    userId: string,
+    feature: 'photo_scan' | 'ai_coach',
+    limit: number | null,
+    env: Env,
+  ) => Promise<QuotaConsumeResult>;
   getUserTier: (userId: string, env: Env) => Promise<'free' | 'pro'>;
-  recordUsage: (userId: string, feature: 'photo_scan' | 'ai_coach', env: Env) => Promise<void>;
   deleteUserAccount: (userId: string, env: Env) => Promise<boolean>;
 }
 
 export interface WorkerDependencies {
   store?: WorkerStoreAdapter;
   provider?: AiProvider;
+  jwksGetKey?: JWTVerifyGetKey;
+}
+
+const jwksCache = new Map<string, ReturnType<typeof createRemoteJWKSet>>();
+
+function getCachedJwks(supabaseUrl: string): ReturnType<typeof createRemoteJWKSet> {
+  const jwksUrl = `${supabaseUrl.replace(/\/$/, '')}/auth/v1/.well-known/jwks.json`;
+  let cached = jwksCache.get(jwksUrl);
+  if (!cached) {
+    cached = createRemoteJWKSet(new URL(jwksUrl));
+    jwksCache.set(jwksUrl, cached);
+  }
+  return cached;
 }
 
 const CoachRequestSchema = z.object({
@@ -106,6 +132,16 @@ export function sanitizeCoachContext(rawContext?: Record<string, unknown>): Anon
   };
 }
 
+function getQuotaWindowStart(feature: 'photo_scan' | 'ai_coach'): Date {
+  const since = new Date();
+  if (feature === 'photo_scan') {
+    since.setUTCDate(since.getUTCDate() - 7);
+  } else {
+    since.setUTCHours(0, 0, 0, 0);
+  }
+  return since;
+}
+
 function createSupabaseStoreAdapter(): WorkerStoreAdapter {
   const headersFor = (env: Env) => ({
     apikey: env.SUPABASE_SERVICE_ROLE_KEY ?? '',
@@ -125,21 +161,30 @@ function createSupabaseStoreAdapter(): WorkerStoreAdapter {
       return Boolean(rows[0]?.granted && rows[0]?.withdrawn_at === null);
     },
 
-    async getUsageCount(userId, feature, env) {
-      if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY) return 0;
-      const since = new Date();
-      if (feature === 'photo_scan') {
-        since.setUTCDate(since.getUTCDate() - 7);
-      } else {
-        since.setUTCHours(0, 0, 0, 0);
+    async consumeQuotaIfAllowed(userId, feature, limit, env) {
+      if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY) {
+        throw new Error('Supabase store not configured for quota enforcement');
       }
-      const res = await fetch(
-        `${env.SUPABASE_URL}/rest/v1/ai_usage?select=id&user_id=eq.${encodeURIComponent(userId)}&feature=eq.${feature}&created_at=gte.${since.toISOString()}`,
-        { headers: headersFor(env) },
-      );
-      if (!res.ok) return 0;
-      const rows = (await res.json()) as Array<{ id: string }>;
-      return rows.length;
+      const since = getQuotaWindowStart(feature);
+      const res = await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/consume_ai_quota`, {
+        method: 'POST',
+        headers: headersFor(env),
+        body: JSON.stringify({
+          p_user_id: userId,
+          p_feature: feature,
+          p_limit: limit,
+          p_since: since.toISOString(),
+        }),
+      });
+      if (!res.ok) {
+        throw new Error(`Atomic quota RPC failed with status ${res.status}`);
+      }
+      const rows = (await res.json()) as Array<{ allowed: boolean; used_count: number }>;
+      const row = rows[0];
+      if (!row) {
+        throw new Error('Atomic quota RPC returned no result');
+      }
+      return { allowed: Boolean(row.allowed), usedCount: Number(row.used_count) };
     },
 
     async getUserTier(userId, env) {
@@ -159,15 +204,6 @@ function createSupabaseStoreAdapter(): WorkerStoreAdapter {
       return 'free';
     },
 
-    async recordUsage(userId, feature, env) {
-      if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY) return;
-      await fetch(`${env.SUPABASE_URL}/rest/v1/ai_usage`, {
-        method: 'POST',
-        headers: headersFor(env),
-        body: JSON.stringify({ user_id: userId, feature }),
-      });
-    },
-
     async deleteUserAccount(userId, env) {
       if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY) return false;
       const res = await fetch(
@@ -182,29 +218,69 @@ function createSupabaseStoreAdapter(): WorkerStoreAdapter {
   };
 }
 
-async function verifySupabaseBearerJwt(
+export async function verifySupabaseBearerJwt(
   token: string,
   env: Env,
-): Promise<{ userId: string } | null> {
+  customJwks?: JWTVerifyGetKey,
+): Promise<{ userId: string; role: string } | null> {
   try {
-    if (env.SUPABASE_JWT_SECRET) {
-      const secret = new TextEncoder().encode(env.SUPABASE_JWT_SECRET);
-      const { payload } = await jwtVerify(token, secret, { algorithms: ['HS256'] });
-      if (typeof payload.sub === 'string' && payload.sub.length > 0) {
-        return { userId: payload.sub };
-      }
+    // Explicitly reject literal Supabase anon keys
+    if (env.SUPABASE_ANON_KEY && token === env.SUPABASE_ANON_KEY) {
       return null;
     }
 
-    if (env.SUPABASE_URL) {
-      const jwks = createRemoteJWKSet(new URL(`${env.SUPABASE_URL}/auth/v1/.well-known/jwks.json`));
-      const { payload } = await jwtVerify(token, jwks);
-      if (typeof payload.sub === 'string' && payload.sub.length > 0) {
-        return { userId: payload.sub };
-      }
+    const expectedIssuer =
+      env.SUPABASE_JWT_ISSUER ||
+      (env.SUPABASE_URL ? `${env.SUPABASE_URL.replace(/\/$/, '')}/auth/v1` : undefined);
+    const expectedAudience = env.SUPABASE_JWT_AUDIENCE || 'authenticated';
+
+    if (!expectedIssuer) {
+      return null;
     }
 
-    return null;
+    const header = decodeProtectedHeader(token);
+    const verifyOptions = {
+      issuer: expectedIssuer,
+      audience: expectedAudience,
+    };
+
+    let payload: Record<string, unknown>;
+
+    if (header.alg === 'HS256') {
+      if (!env.SUPABASE_JWT_SECRET) {
+        return null;
+      }
+      const secret = new TextEncoder().encode(env.SUPABASE_JWT_SECRET);
+      const verified = await jwtVerify(token, secret, {
+        ...verifyOptions,
+        algorithms: ['HS256'],
+      });
+      payload = verified.payload;
+    } else if (header.alg === 'ES256' || header.alg === 'RS256' || header.alg === 'EdDSA') {
+      const keyResolver =
+        customJwks ?? (env.SUPABASE_URL ? getCachedJwks(env.SUPABASE_URL) : undefined);
+      if (!keyResolver) {
+        return null;
+      }
+      const verified = await jwtVerify(token, keyResolver, {
+        ...verifyOptions,
+        algorithms: ['ES256', 'RS256', 'EdDSA'],
+      });
+      payload = verified.payload;
+    } else {
+      return null;
+    }
+
+    if (
+      typeof payload.sub !== 'string' ||
+      payload.sub.trim().length === 0 ||
+      payload.role !== 'authenticated' ||
+      typeof payload.exp !== 'number'
+    ) {
+      return null;
+    }
+
+    return { userId: payload.sub, role: payload.role };
   } catch {
     return null;
   }
@@ -256,39 +332,31 @@ export function createWorkerApp(deps: WorkerDependencies = {}) {
       return c.json({ error: 'Unauthorized: Empty Bearer token' }, 401);
     }
 
-    if (!c.env?.SUPABASE_JWT_SECRET && !c.env?.SUPABASE_URL) {
+    if (!c.env?.SUPABASE_JWT_SECRET && !c.env?.SUPABASE_URL && !deps.jwksGetKey) {
       return c.json({ error: 'Server auth verifier not configured' }, 500);
     }
 
-    const verified = await verifySupabaseBearerJwt(token, c.env);
+    const verified = await verifySupabaseBearerJwt(token, c.env, deps.jwksGetKey);
     if (!verified) {
-      return c.json({ error: 'Unauthorized: Invalid or expired Supabase JWT' }, 401);
+      return c.json(
+        { error: 'Unauthorized: Invalid, unauthenticated, or expired Supabase JWT' },
+        401,
+      );
     }
 
     c.set('userId', verified.userId);
+    c.set('userRole', verified.role);
     c.set('userJwt', token);
     await next();
     return;
   });
 
-  // AI routes require verified ai_processing consent + quota check
+  // AI routes require verified ai_processing consent + atomic quota reservation
   app.post('/v1/scan', async (c) => {
     const userId = c.get('userId');
     const consented = await store.hasAiConsent(userId, c.env);
     if (!consented) {
       return c.json({ error: 'Forbidden: ai_processing consent is required' }, 403);
-    }
-
-    const tier = await store.getUserTier(userId, c.env);
-    const weeklyQuota = Number(c.env?.FREE_WEEKLY_PHOTO_SCAN_QUOTA ?? 3);
-    if (tier === 'free') {
-      const used = await store.getUsageCount(userId, 'photo_scan', c.env);
-      if (used >= weeklyQuota) {
-        return c.json(
-          { error: 'quota_exceeded', feature: 'photo_scan', upgradeRequired: true },
-          429,
-        );
-      }
     }
 
     const json = await c.req.json().catch(() => null);
@@ -297,9 +365,20 @@ export function createWorkerApp(deps: WorkerDependencies = {}) {
       return c.json({ error: 'Invalid scan request payload' }, 400);
     }
 
+    const tier = await store.getUserTier(userId, c.env);
+    const weeklyQuota = Number(c.env?.FREE_WEEKLY_PHOTO_SCAN_QUOTA ?? 3);
+    const quotaResult = await store.consumeQuotaIfAllowed(
+      userId,
+      'photo_scan',
+      tier === 'free' ? weeklyQuota : null,
+      c.env,
+    );
+    if (!quotaResult.allowed) {
+      return c.json({ error: 'quota_exceeded', feature: 'photo_scan', upgradeRequired: true }, 429);
+    }
+
     const provider = deps.provider ?? createAiProvider(c.env);
     const result = await provider.visionScan(parsed.data);
-    await store.recordUsage(userId, 'photo_scan', c.env);
     return c.json(result);
   });
 
@@ -310,19 +389,22 @@ export function createWorkerApp(deps: WorkerDependencies = {}) {
       return c.json({ error: 'Forbidden: ai_processing consent is required' }, 403);
     }
 
-    const tier = await store.getUserTier(userId, c.env);
-    const dailyQuota = Number(c.env?.FREE_DAILY_COACH_MESSAGE_QUOTA ?? 5);
-    if (tier === 'free') {
-      const used = await store.getUsageCount(userId, 'ai_coach', c.env);
-      if (used >= dailyQuota) {
-        return c.json({ error: 'quota_exceeded', feature: 'ai_coach', upgradeRequired: true }, 429);
-      }
-    }
-
     const json = await c.req.json().catch(() => null);
     const parsed = CoachRequestSchema.safeParse(json);
     if (!parsed.success) {
       return c.json({ error: 'Invalid coach request payload' }, 400);
+    }
+
+    const tier = await store.getUserTier(userId, c.env);
+    const dailyQuota = Number(c.env?.FREE_DAILY_COACH_MESSAGE_QUOTA ?? 5);
+    const quotaResult = await store.consumeQuotaIfAllowed(
+      userId,
+      'ai_coach',
+      tier === 'free' ? dailyQuota : null,
+      c.env,
+    );
+    if (!quotaResult.allowed) {
+      return c.json({ error: 'quota_exceeded', feature: 'ai_coach', upgradeRequired: true }, 429);
     }
 
     const { message, context } = parsed.data;
@@ -330,7 +412,6 @@ export function createWorkerApp(deps: WorkerDependencies = {}) {
     const lower = message.toLowerCase();
 
     if (lower.includes('starve') || lower.includes('500 kcal') || lower.includes('800 kcal')) {
-      await store.recordUsage(userId, 'ai_coach', c.env);
       return c.json({
         sanitizedContext: safeContext,
         guardrailTriggered: true,
@@ -341,7 +422,6 @@ export function createWorkerApp(deps: WorkerDependencies = {}) {
 
     const provider = deps.provider ?? createAiProvider(c.env);
     const response = await provider.chat({ message, context: safeContext });
-    await store.recordUsage(userId, 'ai_coach', c.env);
 
     return c.json({
       sanitizedContext: safeContext,
@@ -350,15 +430,16 @@ export function createWorkerApp(deps: WorkerDependencies = {}) {
     });
   });
 
+  // Deletes strictly the verified JWT token's `sub`, ignoring any body or query userId
   app.delete('/v1/account', async (c) => {
-    const userId = c.get('userId');
-    const deleted = await store.deleteUserAccount(userId, c.env);
+    const tokenSubject = c.get('userId');
+    const deleted = await store.deleteUserAccount(tokenSubject, c.env);
     if (!deleted) {
       return c.json({ error: 'Account deletion failed or Supabase Admin key not configured' }, 502);
     }
     return c.json({
       status: 'deleted',
-      userId,
+      userId: tokenSubject,
     });
   });
 

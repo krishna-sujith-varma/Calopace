@@ -6,11 +6,6 @@
     "orientation": "portrait",
     "scheme": "calopace",
     "userInterfaceStyle": "automatic",
-    "newArchEnabled": true,
-    "splash": {
-      "resizeMode": "contain",
-      "backgroundColor": "#0B0E14"
-    },
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.calopace.app",
@@ -29,7 +24,18 @@
         "android.permission.health.READ_STEPS"
       ]
     },
-    "plugins": ["expo-router"],
+    "plugins": [
+      "expo-router",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "compileSdkVersion": 36,
+            "targetSdkVersion": 36
+          }
+        }
+      ]
+    ],
     "experiments": {
       "typedRoutes": true
     }

@@ -9,6 +9,7 @@ const migrationFiles = [
   '003_activity_and_workouts.sql',
   '004_plans_and_config.sql',
   '005_sync_checkins_and_ai_usage.sql',
+  '006_atomic_ai_quota.sql',
 ];
 
 const SYNCED_USER_TABLES = [

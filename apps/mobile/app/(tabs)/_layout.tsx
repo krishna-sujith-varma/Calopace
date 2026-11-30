@@ -1,11 +1,13 @@
 import React from 'react';
 import { Tabs } from 'expo-router';
-import { Platform } from 'react-native';
+import { Platform, StyleSheet } from 'react-native';
 import { Home, Utensils, Dumbbell, TrendingUp, User } from 'lucide-react-native';
+import { GlassBar } from '../../src/components/glass';
 import { useTheme } from '../../src/theme';
 
 export default function TabsLayout() {
-  const { colors } = useTheme();
+  const { colors, resolveGlassTier } = useTheme();
+  const useBlurTabBar = resolveGlassTier('blur') === 'blur' && Platform.OS === 'ios';
 
   return (
     <Tabs
@@ -13,8 +15,9 @@ export default function TabsLayout() {
         headerShown: false,
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.outline,
+        tabBarBackground: () => <GlassBar position="bottom" style={StyleSheet.absoluteFill} />,
         tabBarStyle: {
-          backgroundColor: colors.tabBarBackground,
+          backgroundColor: useBlurTabBar ? 'transparent' : colors.tabBarBackground,
           borderTopColor: colors.tabBarBorder,
           borderTopWidth: 1,
           height: Platform.OS === 'ios' ? 88 : 68,

@@ -71,3 +71,15 @@
   - In Phase 0-5, reference demonstration media via remote GitHub raw URLs, cached aggressively via `expo-image` disk and memory cache.
   - Prior to public production launch, migrate all media assets to our own Cloudflare R2 / Supabase Storage bucket with custom CDN to eliminate third-party availability risks.
 - **Consequences:** Eliminates external CDN bandwidth costs during development while providing offline caching for users.
+
+---
+
+## ADR-008: Expo SDK 58 Upgrade, Android Target SDK 36, and `BlurTargetView`
+
+- **Status:** Accepted
+- **Context:** Google Play requires new apps and updates to target Android 16 (`targetSdkVersion` 36+) as of August 31, 2026. Additionally, `expo-blur` on modern Expo SDKs replaced `experimentalBlurMethod` on Android with explicit `blurTarget` (`BlurTargetView`) + `blurMethod="dimezisBlurViewSdk31Plus"` to prevent frame drops and coordinate desynchronization.
+- **Decision:**
+  - Upgrade `@calopace/mobile` to latest stable **Expo SDK 58** (`expo ~58.1.0`, React Native `0.88.1`, React `19.3.0`) with `expo-build-properties` enforcing `compileSdkVersion: 36` and `targetSdkVersion: 36` in `apps/mobile/app.json`.
+  - Remove legacy `newArchEnabled` from `app.json` (New Architecture is default in SDK 58).
+  - Wrap sibling backdrop layers (`SapphireBackdrop`) inside `BlurTargetView` in `Screen.tsx` and provide its ref through `BlurTargetContext` to `GlassSurface` / `GlassBar`, using `blurMethod="dimezisBlurViewSdk31Plus"` on Android 12+ (`API 31+`) while keeping the 3-tier fallback (`solid` on Reduce Transparency or Android `< API 31`).
+- **Consequences:** Full Google Play API 36 compliance, zero deprecated blur warnings, and clean `expo-doctor` health across Android and iOS builds.
