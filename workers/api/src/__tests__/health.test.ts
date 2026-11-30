@@ -398,6 +398,7 @@ describe.runIf(runLiveAuth)('Live Supabase Login Token & Account Deletion Verifi
     expect(createRes.status).toBe(200);
     const created = (await createRes.json()) as { id: string };
     const createdUserId = created.id;
+    let deletedViaEndpoint = false;
 
     try {
       // Sign in as that user to mint a REAL project login token (ES256 JWKS)
@@ -472,16 +473,17 @@ describe.runIf(runLiveAuth)('Live Supabase Login Token & Account Deletion Verifi
       expect(delRes.status).toBe(200);
       const delBody = (await delRes.json()) as { status: string; userId: string };
       expect(delBody).toEqual({ status: 'deleted', userId: createdUserId });
-    } catch (err) {
-      // Fallback cleanup if assertion failed before /v1/account ran
-      await fetch(`${supabaseUrl}/auth/v1/admin/users/${createdUserId}`, {
-        method: 'DELETE',
-        headers: {
-          apikey: serviceKey,
-          Authorization: `Bearer ${serviceKey}`,
-        },
-      }).catch(() => {});
-      throw err;
+      deletedViaEndpoint = true;
+    } finally {
+      if (!deletedViaEndpoint) {
+        await fetch(`${supabaseUrl}/auth/v1/admin/users/${createdUserId}`, {
+          method: 'DELETE',
+          headers: {
+            apikey: serviceKey,
+            Authorization: `Bearer ${serviceKey}`,
+          },
+        }).catch(() => {});
+      }
     }
-  }, 20000);
+  }, 45000);
 });
