@@ -1,86 +1,208 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { TrendingDown, Camera, CheckCircle, Footprints, ShieldCheck } from 'lucide-react-native';
-import { GlassCard } from '@/components/glass/GlassCard';
+import Svg, { Path, Defs, LinearGradient, Stop, Circle } from 'react-native-svg';
+import { Camera, CheckCircle, ShieldCheck } from 'lucide-react-native';
+import * as Haptics from 'expo-haptics';
+import { adaptWeekly } from '@calopace/engine';
+import { GlassCard, GlassSurface } from '@/components/glass';
+import { SapphireBackdrop } from '@/components/ui/SapphireBackdrop';
 import { useAuthStore } from '@/stores/authStore';
+import { useTodayStore } from '@/stores/todayStore';
 import { colors, radius, spacing, typography } from '@/theme/tokens';
 
 type PhotoAngle = 'front' | 'side' | 'back';
 
 export default function ProgressScreen() {
-  const { sensitiveMode } = useAuthStore();
+  const { sensitiveMode, profile } = useAuthStore();
+  const {
+    calorieTarget,
+    proteinTarget,
+    carbsTarget,
+    fatTarget,
+    waterTargetMl,
+    stepTarget,
+    setTargets,
+  } = useTodayStore();
+
   const [photoAngle, setPhotoAngle] = useState<PhotoAngle>('front');
+  const [adherencePct, setAdherencePct] = useState(88);
+  const [appliedCheckIn, setAppliedCheckIn] = useState(false);
+
+  const sex = profile?.sex ?? 'male';
+  const goal = profile?.goal ?? 'fat_loss';
+  const currentWeight = 74.2;
+  const previousWeight = 74.8;
+
+  const adaptation = useMemo(() => {
+    return adaptWeekly({
+      currentWeightKg: currentWeight,
+      previousWeightKg: previousWeight,
+      previousCalories: calorieTarget,
+      goal,
+      sex,
+      energyRating: 4,
+      hungerRating: 2,
+      sorenessRating: 2,
+      adherencePercent: adherencePct,
+      daysSinceCheckIn: 7,
+    });
+  }, [calorieTarget, goal, sex, adherencePct]);
+
+  const handleApplyAdjustment = () => {
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    setTargets({
+      calories: adaptation.newCalories,
+      protein: proteinTarget,
+      carbs: Math.max(50, carbsTarget + Math.round(adaptation.calorieChange / 4)),
+      fat: fatTarget,
+      water: waterTargetMl,
+      steps: stepTarget,
+    });
+    setAppliedCheckIn(true);
+  };
 
   return (
     <SafeAreaView style={styles.safeArea}>
+      <SapphireBackdrop />
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         {/* Header */}
-        <View style={styles.header}>
-          <Text style={styles.screenTitle}>Progress</Text>
-          <Text style={styles.screenSubtitle}>Weekly Check-in & Biometric Trends</Text>
+        <View style={styles.headerRow}>
+          <View>
+            <Text style={styles.screenTitle}>Progress</Text>
+            <Text style={styles.screenSubtitle}>Week 4 • Steady Pace</Text>
+          </View>
+          <View style={styles.onTrackPill}>
+            <Text style={styles.onTrackText}>On Track</Text>
+          </View>
         </View>
 
-        {/* Weekly Check-in Card (Stitch Spec) */}
+        {/* Vaulta-Style 2-Column Metric Glass Cards */}
+        {sensitiveMode ? (
+          <GlassSurface tier="translucent" radius={radius.xl} contentStyle={styles.sensitiveBox}>
+            <ShieldCheck color={colors.dark.sapphireIce} size={22} />
+            <View style={{ flex: 1 }}>
+              <Text style={styles.sensitiveTitle}>Adherence: {adherencePct}% (6 / 7 Days)</Text>
+              <Text style={styles.sensitiveSub}>
+                Scale weight metrics are concealed in Sensitive Mode.
+              </Text>
+            </View>
+          </GlassSurface>
+        ) : (
+          <View style={styles.grid2Col}>
+            <GlassSurface tier="translucent" radius={radius.xl} style={styles.halfCard}>
+              <View style={styles.metricTop}>
+                <Text style={styles.metricTitle}>Weight</Text>
+                <View style={styles.deltaPill}>
+                  <Text style={styles.deltaPillText}>-0.6 kg</Text>
+                </View>
+              </View>
+              <Text style={styles.metricBig}>{currentWeight} kg</Text>
+              <Text style={styles.metricGoal}>Goal: {profile?.target_weight_kg ?? 71.0} kg</Text>
+            </GlassSurface>
+
+            <GlassSurface tier="translucent" radius={radius.xl} style={styles.halfCard}>
+              <View style={styles.metricTop}>
+                <Text style={styles.metricTitle}>Adherence</Text>
+                <View style={styles.icePill}>
+                  <Text style={styles.icePillText}>+4%</Text>
+                </View>
+              </View>
+              <Text style={styles.metricBig}>{adherencePct}%</Text>
+              <Text style={styles.metricGoal}>6 / 7 days hit</Text>
+            </GlassSurface>
+          </View>
+        )}
+
+        {/* Sapphire Sparkline Trend Card */}
+        {!sensitiveMode && (
+          <GlassCard
+            tier="translucent"
+            title="7-Day Weight Trend"
+            badge={`${previousWeight} → ${currentWeight} kg`}
+          >
+            <Svg width="100%" height={110} viewBox="0 0 320 100">
+              <Defs>
+                <LinearGradient id="sparkArea" x1="0" y1="0" x2="0" y2="1">
+                  <Stop offset="0%" stopColor={colors.dark.sapphireAzure} stopOpacity="0.45" />
+                  <Stop offset="100%" stopColor={colors.dark.sapphireDeep} stopOpacity="0" />
+                </LinearGradient>
+                <LinearGradient id="sparkLine" x1="0" y1="0" x2="1" y2="0">
+                  <Stop offset="0%" stopColor={colors.dark.sapphireElectric} />
+                  <Stop offset="100%" stopColor={colors.dark.sapphireIce} />
+                </LinearGradient>
+              </Defs>
+              <Path
+                d="M10 28 C60 32, 95 45, 140 42 C185 39, 230 62, 310 74 L310 95 L10 95 Z"
+                fill="url(#sparkArea)"
+              />
+              <Path
+                d="M10 28 C60 32, 95 45, 140 42 C185 39, 230 62, 310 74"
+                stroke="url(#sparkLine)"
+                strokeWidth={3}
+                strokeLinecap="round"
+                fill="none"
+              />
+              <Circle cx={310} cy={74} r={4.5} fill={colors.dark.sapphireIce} />
+            </Svg>
+          </GlassCard>
+        )}
+
+        {/* Weekly Check-In Adaptation Card (Engine adaptWeekly) */}
         <GlassCard
           tier="blur"
-          title="Weekly check-in"
-          subtitle="Sunday, 29 November"
-          icon={<TrendingDown color={colors.dark.progress} size={20} />}
-          badge="Week 4 of 12"
+          title="Weekly Check-In Adaptation"
+          icon={<CheckCircle color={colors.dark.sapphireIce} size={18} />}
+          badge={appliedCheckIn ? 'Applied' : 'Ready'}
         >
-          {sensitiveMode ? (
-            <View style={styles.sensitiveBox}>
-              <ShieldCheck color={colors.dark.stepsNeon} size={22} />
-              <View style={styles.sensitiveTextGroup}>
-                <Text style={styles.sensitiveTitle}>Adherence: High (6 of 7 Days)</Text>
-                <Text style={styles.sensitiveSub}>
-                  Biometric scale weights are concealed in Sensitive Mode.
-                </Text>
-              </View>
+          <View style={styles.adherenceSelect}>
+            <Text style={styles.adherenceLabel}>Weekly Consistency Check:</Text>
+            <View style={styles.adherencePills}>
+              {[65, 80, 88, 95].map((pct) => (
+                <TouchableOpacity
+                  key={pct}
+                  style={[styles.adhPill, adherencePct === pct && styles.adhPillActive]}
+                  onPress={() => {
+                    setAdherencePct(pct);
+                    setAppliedCheckIn(false);
+                  }}
+                >
+                  <Text
+                    style={[styles.adhPillText, adherencePct === pct && styles.adhPillTextActive]}
+                  >
+                    {pct}%
+                  </Text>
+                </TouchableOpacity>
+              ))}
             </View>
-          ) : (
-            <View style={styles.metricsRow}>
-              <View style={styles.metricItem}>
-                <Text style={styles.metricLabel}>Weight</Text>
-                <Text style={styles.metricValue}>78.2 kg</Text>
-                <Text style={styles.metricDelta}>-0.4 kg this week</Text>
-              </View>
-              <View style={styles.metricItem}>
-                <Text style={styles.metricLabel}>Waist</Text>
-                <Text style={styles.metricValue}>84.0 cm</Text>
-                <Text style={styles.metricDelta}>-0.5 cm this week</Text>
-              </View>
-              <View style={styles.metricItem}>
-                <Text style={styles.metricLabel}>Rate</Text>
-                <Text style={styles.metricValue}>-0.51%</Text>
-                <Text style={styles.metricDeltaGood}>Optimal</Text>
-              </View>
-            </View>
-          )}
-
-          {/* Deterministic Engine Recommendation Box */}
-          <View style={styles.engineBox}>
-            <View style={styles.engineHeader}>
-              <CheckCircle color={colors.dark.progress} size={16} />
-              <Text style={styles.engineTitle}>Deterministic Engine Verdict</Text>
-            </View>
-            <Text style={styles.engineBody}>
-              Targets maintained at 1,825 kcal. Weight loss velocity (0.4 kg/wk) is within healthy
-              clinical bounds (0.5%–1.0% bodyweight per week). Calorie floor (1,500 kcal) verified.
-            </Text>
           </View>
+
+          <Text style={styles.adaptationReason}>{adaptation.reason}</Text>
+
+          {!sensitiveMode && (
+            <TouchableOpacity
+              style={[styles.acceptBtn, appliedCheckIn && styles.acceptBtnDone]}
+              onPress={handleApplyAdjustment}
+              activeOpacity={0.85}
+            >
+              <Text style={styles.acceptBtnText}>
+                {appliedCheckIn
+                  ? `Confirmed • ${adaptation.newCalories.toLocaleString()} kcal`
+                  : adaptation.calorieChange === 0
+                    ? `Maintain ${adaptation.newCalories.toLocaleString()} kcal`
+                    : `Accept ${adaptation.calorieChange > 0 ? '+' : ''}${adaptation.calorieChange} kcal (${adaptation.newCalories} kcal)`}
+              </Text>
+            </TouchableOpacity>
+          )}
         </GlassCard>
 
-        {/* Progress Photos & Ghost Overlay Card */}
+        {/* On-Device Progress Photos */}
         <GlassCard
           tier="translucent"
-          title="Progress photos"
-          subtitle="Ghost alignment comparison"
-          icon={<Camera color={colors.dark.primary} size={18} />}
-          badge="Week 4"
+          title="Progress Photos (On-Device)"
+          subtitle="Front & Side • Encrypted locally"
+          icon={<Camera color={colors.dark.sapphireIce} size={18} />}
         >
-          {/* Angle Switcher */}
           <View style={styles.angleTabsRow}>
             {(['front', 'side', 'back'] as PhotoAngle[]).map((ang) => (
               <TouchableOpacity
@@ -96,47 +218,9 @@ export default function ProgressScreen() {
               </TouchableOpacity>
             ))}
           </View>
-
-          {/* Ghost Viewport Frame */}
-          <View style={styles.photoFrame}>
-            <View style={styles.ghostSilhouette}>
-              <View style={styles.silhouetteHead} />
-              <View style={styles.silhouetteTorso} />
-            </View>
-            <View style={styles.photoOverlayBadge}>
-              <Text style={styles.photoOverlayText}>Week 4 vs Week 1 Ghost Overlay</Text>
-            </View>
-          </View>
-
-          <TouchableOpacity style={styles.takePhotoBtn} activeOpacity={0.8}>
-            <Camera color="#070B14" size={18} />
-            <Text style={styles.takePhotoBtnText}>
-              Align & Take {photoAngle.toUpperCase()} Photo
-            </Text>
+          <TouchableOpacity style={styles.addPhotoBtn} activeOpacity={0.8}>
+            <Text style={styles.addPhotoText}>Add {photoAngle.toUpperCase()} Ghost Photo</Text>
           </TouchableOpacity>
-        </GlassCard>
-
-        {/* Daily Steps Trend */}
-        <GlassCard
-          tier="translucent"
-          title="Daily steps"
-          subtitle="7-day rolling average: 8,420 steps"
-          icon={<Footprints color={colors.dark.steps} size={18} />}
-        >
-          <View style={styles.stepsTrendRow}>
-            <View style={styles.trendMetric}>
-              <Text style={styles.trendVal}>58,940</Text>
-              <Text style={styles.trendSub}>Total week steps</Text>
-            </View>
-            <View style={styles.trendMetric}>
-              <Text style={styles.trendVal}>43.2 km</Text>
-              <Text style={styles.trendSub}>Total distance</Text>
-            </View>
-            <View style={styles.trendMetric}>
-              <Text style={styles.trendValGood}>100%</Text>
-              <Text style={styles.trendSub}>Consistency</Text>
-            </View>
-          </View>
         </GlassCard>
       </ScrollView>
     </SafeAreaView>
@@ -144,202 +228,111 @@ export default function ProgressScreen() {
 }
 
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: colors.dark.bgStart,
-  },
+  safeArea: { flex: 1, backgroundColor: colors.dark.bgStart },
   scrollContent: {
     paddingHorizontal: spacing.pageMargin,
     paddingTop: spacing.xs,
     paddingBottom: spacing.xxl * 2,
     gap: spacing.md,
   },
-  header: {
-    marginBottom: spacing.xs,
+  headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  screenTitle: { ...typography.headlineMd, color: colors.dark.textPrimary },
+  screenSubtitle: { ...typography.labelMd, color: colors.dark.textSecondary },
+  onTrackPill: {
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    borderRadius: radius.pill,
+    backgroundColor: 'rgba(25, 81, 252, 0.3)',
+    borderWidth: 1,
+    borderColor: 'rgba(203, 233, 253, 0.3)',
   },
-  screenTitle: {
-    ...typography.headlineLg,
-    color: colors.dark.textPrimary,
-  },
-  screenSubtitle: {
-    ...typography.bodySm,
-    color: colors.dark.textMuted,
-    marginTop: 2,
-  },
-  metricsRow: {
+  onTrackText: { ...typography.labelSm, color: colors.dark.sapphireIce, fontWeight: '700' },
+  sensitiveBox: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  sensitiveTitle: { ...typography.titleMd, color: colors.dark.textPrimary },
+  sensitiveSub: { ...typography.bodySm, color: colors.dark.textSecondary },
+  grid2Col: { flexDirection: 'row', gap: spacing.gutter12 },
+  halfCard: { flex: 1 },
+  metricTop: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginVertical: spacing.sm,
-  },
-  metricItem: {
-    flex: 1,
     alignItems: 'center',
+    marginBottom: 8,
   },
-  metricLabel: {
-    ...typography.labelSm,
-    color: colors.dark.textMuted,
-  },
-  metricValue: {
-    ...typography.titleLg,
-    color: colors.dark.textPrimary,
-    marginVertical: 2,
-  },
-  metricDelta: {
-    ...typography.labelSm,
-    color: colors.dark.progress,
-    fontWeight: '700',
-  },
-  metricDeltaGood: {
-    ...typography.labelSm,
-    color: colors.dark.stepsNeon,
-    fontWeight: '700',
-  },
-  sensitiveBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    paddingVertical: spacing.sm,
-  },
-  sensitiveTextGroup: {
-    flex: 1,
-  },
-  sensitiveTitle: {
-    ...typography.titleMd,
-    color: colors.dark.textPrimary,
-  },
-  sensitiveSub: {
-    ...typography.bodySm,
-    color: colors.dark.textMuted,
-    marginTop: 2,
-  },
-  engineBox: {
-    backgroundColor: 'rgba(0, 230, 118, 0.08)',
-    borderWidth: 1,
-    borderColor: 'rgba(0, 230, 118, 0.20)',
-    borderRadius: radius.md,
-    padding: spacing.md,
-    marginTop: spacing.sm,
-  },
-  engineHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    marginBottom: 4,
-  },
-  engineTitle: {
-    ...typography.labelMd,
-    color: colors.dark.progress,
-    fontWeight: '700',
-  },
-  engineBody: {
-    ...typography.bodySm,
-    color: colors.dark.textSecondary,
-    lineHeight: 18,
-  },
-  angleTabsRow: {
-    flexDirection: 'row',
-    backgroundColor: colors.dark.surfaceLow,
+  metricTitle: { ...typography.labelMd, color: colors.dark.textSecondary },
+  deltaPill: {
+    paddingHorizontal: 8,
+    paddingVertical: 2,
     borderRadius: radius.pill,
-    padding: 3,
-    marginVertical: spacing.xs,
-    gap: 4,
+    backgroundColor: 'rgba(25, 81, 252, 0.3)',
   },
-  angleTab: {
+  deltaPillText: {
+    ...typography.labelSm,
+    color: colors.dark.sapphireIce,
+    fontVariant: ['tabular-nums'],
+  },
+  icePill: {
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: radius.pill,
+    backgroundColor: 'rgba(203, 233, 253, 0.2)',
+  },
+  icePillText: {
+    ...typography.labelSm,
+    color: colors.dark.sapphireIce,
+    fontVariant: ['tabular-nums'],
+  },
+  metricBig: {
+    ...typography.headlineMd,
+    color: colors.dark.textPrimary,
+    fontVariant: ['tabular-nums'],
+  },
+  metricGoal: { ...typography.labelSm, color: colors.dark.outline, marginTop: 4 },
+  adherenceSelect: { gap: 6, marginBottom: 10 },
+  adherenceLabel: { ...typography.labelSm, color: colors.dark.textSecondary },
+  adherencePills: { flexDirection: 'row', gap: 6 },
+  adhPill: {
     flex: 1,
     paddingVertical: 6,
     borderRadius: radius.pill,
+    backgroundColor: colors.dark.surfaceHigh,
     alignItems: 'center',
   },
-  angleTabActive: {
-    backgroundColor: colors.dark.primaryContainer,
-  },
-  angleTabText: {
-    ...typography.labelSm,
-    color: colors.dark.textMuted,
-  },
-  angleTabTextActive: {
-    color: '#FFFFFF',
-    fontWeight: '700',
-  },
-  photoFrame: {
-    height: 180,
-    borderRadius: radius.lg,
-    backgroundColor: '#0F131D',
-    borderWidth: 1,
-    borderColor: colors.dark.outlineVariant,
-    overflow: 'hidden',
-    justifyContent: 'center',
-    alignItems: 'center',
-    position: 'relative',
-    marginVertical: spacing.sm,
-  },
-  ghostSilhouette: {
-    alignItems: 'center',
-    opacity: 0.25,
-  },
-  silhouetteHead: {
-    width: 36,
+  adhPillActive: { backgroundColor: colors.dark.sapphireElectric },
+  adhPillText: { ...typography.labelSm, color: colors.dark.textSecondary },
+  adhPillTextActive: { color: '#FFFFFF', fontWeight: '700' },
+  adaptationReason: { ...typography.bodyMd, color: colors.dark.textSecondary, marginBottom: 12 },
+  acceptBtn: {
     height: 44,
-    borderRadius: 18,
-    borderWidth: 2,
-    borderStyle: 'dashed',
-    borderColor: colors.dark.stepsNeon,
-    marginBottom: 4,
-  },
-  silhouetteTorso: {
-    width: 70,
-    height: 90,
-    borderRadius: 20,
-    borderWidth: 2,
-    borderStyle: 'dashed',
-    borderColor: colors.dark.stepsNeon,
-  },
-  photoOverlayBadge: {
-    position: 'absolute',
-    bottom: 10,
-    backgroundColor: 'rgba(7, 11, 20, 0.85)',
-    paddingHorizontal: 10,
-    paddingVertical: 4,
     borderRadius: radius.pill,
-  },
-  photoOverlayText: {
-    fontSize: 10,
-    color: colors.dark.textMuted,
-  },
-  takePhotoBtn: {
-    flexDirection: 'row',
+    backgroundColor: colors.dark.sapphireIce,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: spacing.xs,
-    backgroundColor: colors.dark.stepsNeon,
-    borderRadius: radius.md,
-    paddingVertical: 12,
   },
-  takePhotoBtnText: {
-    ...typography.labelMd,
-    color: '#070B14',
+  acceptBtnDone: { backgroundColor: colors.dark.success },
+  acceptBtnText: {
+    ...typography.labelLg,
+    color: colors.dark.sapphireDeep,
     fontWeight: '800',
   },
-  stepsTrendRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingTop: spacing.xs,
-  },
-  trendMetric: {
+  angleTabsRow: { flexDirection: 'row', gap: 6, marginBottom: 12 },
+  angleTab: {
     flex: 1,
+    paddingVertical: 7,
+    borderRadius: radius.pill,
+    backgroundColor: colors.dark.surfaceHigh,
     alignItems: 'center',
   },
-  trendVal: {
-    ...typography.titleLg,
-    color: colors.dark.textPrimary,
+  angleTabActive: { backgroundColor: colors.dark.sapphireElectric },
+  angleTabText: { ...typography.labelSm, color: colors.dark.textSecondary },
+  angleTabTextActive: { color: '#FFFFFF', fontWeight: '700' },
+  addPhotoBtn: {
+    height: 42,
+    borderRadius: radius.pill,
+    backgroundColor: 'rgba(25, 81, 252, 0.3)',
+    borderWidth: 1,
+    borderColor: 'rgba(203, 233, 253, 0.3)',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  trendValGood: {
-    ...typography.titleLg,
-    color: colors.dark.progress,
-  },
-  trendSub: {
-    ...typography.labelSm,
-    color: colors.dark.textMuted,
-    marginTop: 2,
-  },
+  addPhotoText: { ...typography.labelMd, color: colors.dark.sapphireIce, fontWeight: '700' },
 });

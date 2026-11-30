@@ -3,118 +3,123 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Today — Android (Adaptive) | Calopace</title>
   <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
-  <script id="tailwind-config" data-stitch-original-src="1335e4ad7c03b251===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+  <script id="tailwind-config" data-stitch-original-src="ce754d780efa52c2===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
 globalThis.tailwind = globalThis.tailwind || {};
 globalThis.tailwind.config = {
   darkMode: 'class',
   theme: {
     extend: {
       colors: {
-        'accent-steps': '#2563EB',
-        'accent-calories': '#FF6B35',
-        'accent-water': '#00C2FF',
+        'accent-steps': '#1951fc',
+        'accent-calories': '#3781fc',
+        'accent-water': '#cbe9fd',
         'accent-progress': '#00E676',
         'macro-protein': '#8B7CFF',
-        'macro-carbs': '#FFB800',
-        'macro-fat': '#FF5C8A',
-        'bg-dark-start': '#070B14',
-        'bg-dark-end': '#0E1629',
-        'light-primary': '#004AC6',
+        'macro-carbs': '#3781fc',
+        'macro-fat': '#cbe9fd',
+        'bg-dark-start': '#06080E',
+        'bg-dark-end': '#0D1322',
+        'sapphire-deep': '#03195b',
+        'sapphire-cobalt': '#0b2cb1',
+        'sapphire-electric': '#1951fc',
+        'sapphire-azure': '#3781fc',
+        'sapphire-ice': '#cbe9fd',
+        'light-primary': '#0b2cb1',
         'light-on-primary': '#FFFFFF',
-        'light-primary-container': '#2563EB',
-        'light-on-primary-container': '#EEEFFF',
-        'light-secondary': '#AB3500',
+        'light-primary-container': '#1951fc',
+        'light-on-primary-container': '#FFFFFF',
+        'light-secondary': '#03195b',
         'light-on-secondary': '#FFFFFF',
-        'light-secondary-container': '#FE6A34',
-        'light-on-secondary-container': '#5D1900',
+        'light-secondary-container': '#3781fc',
+        'light-on-secondary-container': '#1E1E1E',
         'light-tertiary': '#006688',
         'light-on-tertiary': '#FFFFFF',
-        'light-tertiary-container': '#D6EFFF',
-        'light-on-tertiary-container': '#007298',
+        'light-tertiary-container': '#cbe9fd',
+        'light-on-tertiary-container': '#03195b',
         'light-error': '#BA1A1A',
         'light-on-error': '#FFFFFF',
         'light-error-container': '#FFDAD6',
         'light-on-error-container': '#93000A',
-        'light-background': '#FAF8FF',
-        'light-on-background': '#171B26',
-        'light-surface': '#FAF8FF',
-        'light-surface-dim': '#D7D9E8',
-        'light-surface-bright': '#FAF8FF',
+        'light-background': '#F5F9FF',
+        'light-on-background': '#0B1224',
+        'light-surface': '#F5F9FF',
+        'light-surface-dim': '#D7E3F5',
+        'light-surface-bright': '#FFFFFF',
         'light-surface-container-lowest': '#FFFFFF',
-        'light-surface-container-low': '#F1F3FF',
-        'light-surface-container': '#EBEDFC',
-        'light-surface-container-high': '#E5E7F6',
-        'light-surface-container-highest': '#DFE2F0',
-        'light-on-surface': '#171B26',
-        'light-surface-variant': '#DFE1F4',
-        'light-on-surface-variant': '#434655',
-        'light-outline': '#737686',
-        'light-outline-variant': '#C3C6D7',
-        'light-inverse-surface': '#2C303B',
-        'light-inverse-on-surface': '#EDF0FF',
-        'light-inverse-primary': '#B4C5FF',
+        'light-surface-container-low': '#EDF4FF',
+        'light-surface-container': '#E3EEFF',
+        'light-surface-container-high': '#D8E7FE',
+        'light-surface-container-highest': '#CBE9FD',
+        'light-on-surface': '#0B1224',
+        'light-surface-variant': '#D8E7FE',
+        'light-on-surface-variant': '#36415C',
+        'light-outline': '#64708D',
+        'light-outline-variant': '#B8C7E0',
+        'light-inverse-surface': '#03195b',
+        'light-inverse-on-surface': '#cbe9fd',
+        'light-inverse-primary': '#3781fc',
         'light-protein': '#5A49CB',
         'light-on-protein': '#FFFFFF',
         'light-protein-container': '#E4DFFF',
         'light-on-protein-container': '#170065',
-        'light-carbs': '#7C5800',
+        'light-carbs': '#0b2cb1',
         'light-on-carbs': '#FFFFFF',
-        'light-carbs-container': '#FFDEA8',
-        'light-on-carbs-container': '#271900',
-        'light-fat': '#B32053',
+        'light-carbs-container': '#cbe9fd',
+        'light-on-carbs-container': '#03195b',
+        'light-fat': '#006688',
         'light-on-fat': '#FFFFFF',
-        'light-fat-container': '#FFD9DF',
-        'light-on-fat-container': '#3F0017',
+        'light-fat-container': '#cbe9fd',
+        'light-on-fat-container': '#03195b',
         'light-progress': '#006D35',
         'light-on-progress': '#FFFFFF',
         'light-progress-container': '#62FF96',
         'light-on-progress-container': '#00210B',
-        'dark-primary': '#618BFF',
-        'dark-on-primary': '#00174B',
-        'dark-primary-container': '#2563EB',
+        'dark-primary': '#3781fc',
+        'dark-on-primary': '#1E1E1E',
+        'dark-primary-container': '#1951fc',
         'dark-on-primary-container': '#FFFFFF',
-        'dark-secondary': '#FFB59D',
-        'dark-on-secondary': '#5D1900',
-        'dark-secondary-container': '#B83900',
-        'dark-on-secondary-container': '#FFDDD2',
-        'dark-tertiary': '#75D1FF',
-        'dark-on-tertiary': '#003548',
-        'dark-tertiary-container': '#C2E8FF',
-        'dark-on-tertiary-container': '#006C90',
+        'dark-secondary': '#cbe9fd',
+        'dark-on-secondary': '#03195b',
+        'dark-secondary-container': '#0b2cb1',
+        'dark-on-secondary-container': '#cbe9fd',
+        'dark-tertiary': '#cbe9fd',
+        'dark-on-tertiary': '#03195b',
+        'dark-tertiary-container': '#0b2cb1',
+        'dark-on-tertiary-container': '#cbe9fd',
         'dark-error': '#FFB4AB',
         'dark-on-error': '#690005',
         'dark-error-container': '#93000A',
         'dark-on-error-container': '#FFDAD6',
-        'dark-background': '#0B0E14',
-        'dark-on-background': '#DFE2F0',
-        'dark-surface': '#0F131D',
-        'dark-surface-dim': '#0B0E14',
-        'dark-surface-bright': '#353944',
-        'dark-surface-container-lowest': '#0A0E18',
-        'dark-surface-container-low': '#171B26',
-        'dark-surface-container': '#1B1F2A',
-        'dark-surface-container-high': '#262A34',
-        'dark-surface-container-highest': '#313540',
-        'dark-on-surface': '#DFE2F0',
-        'dark-surface-variant': '#434655',
-        'dark-on-surface-variant': '#C3C6D7',
-        'dark-outline': '#8D90A0',
-        'dark-outline-variant': '#434655',
-        'dark-inverse-surface': '#DFE2F0',
-        'dark-inverse-on-surface': '#2C303B',
-        'dark-inverse-primary': '#0053DB',
+        'dark-background': '#06080E',
+        'dark-on-background': '#F1F5F9',
+        'dark-surface': '#0A0D16',
+        'dark-surface-dim': '#06080E',
+        'dark-surface-bright': '#182238',
+        'dark-surface-container-lowest': '#04060B',
+        'dark-surface-container-low': '#101522',
+        'dark-surface-container': '#141A29',
+        'dark-surface-container-high': '#1B2336',
+        'dark-surface-container-highest': '#232D45',
+        'dark-on-surface': '#F1F5F9',
+        'dark-surface-variant': '#1E273B',
+        'dark-on-surface-variant': '#CBD5E1',
+        'dark-outline': '#94A3B8',
+        'dark-outline-variant': '#28334D',
+        'dark-inverse-surface': '#FFFFFF',
+        'dark-inverse-on-surface': '#06080E',
+        'dark-inverse-primary': '#1951fc',
         'dark-protein': '#C7BFFF',
         'dark-on-protein': '#2A039D',
         'dark-protein-container': '#422DB2',
         'dark-on-protein-container': '#E4DFFF',
-        'dark-carbs': '#FFBA20',
-        'dark-on-carbs': '#412D00',
-        'dark-carbs-container': '#5E4200',
-        'dark-on-carbs-container': '#FFDEA8',
-        'dark-fat': '#FFB1C0',
-        'dark-on-fat': '#660029',
-        'dark-fat-container': '#90003D',
-        'dark-on-fat-container': '#FFD9DF',
+        'dark-carbs': '#3781fc',
+        'dark-on-carbs': '#1E1E1E',
+        'dark-carbs-container': '#0b2cb1',
+        'dark-on-carbs-container': '#cbe9fd',
+        'dark-fat': '#cbe9fd',
+        'dark-on-fat': '#03195b',
+        'dark-fat-container': '#0b2cb1',
+        'dark-on-fat-container': '#cbe9fd',
         'dark-progress': '#00E475',
         'dark-on-progress': '#003918',
         'dark-progress-container': '#005226',
@@ -186,31 +191,29 @@ globalThis.tailwind.config = {
 if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 </script>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&amp;family=Inter:wght@400;500;600&amp;family=Spline+Sans+Mono:wght@500&amp;display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
   <style>
-    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
-      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
-      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
-    }
     .tabular-nums { font-variant-numeric: tabular-nums; }
     @keyframes fadeSlideUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-    @keyframes ringDraw { from { stroke-dashoffset: 175.9; } }
-    @keyframes barGrow { from { transform: scaleX(0); transform-origin: left; } to { transform: scaleX(1); transform-origin: left; } }
+    @keyframes arcDraw { from { stroke-dashoffset: 377; } }
     .anim-enter { animation: fadeSlideUp 380ms cubic-bezier(0.22, 1, 0.36, 1) both; }
-    .anim-ring { animation: ringDraw 700ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both; }
-    .anim-bar { animation: barGrow 600ms cubic-bezier(0.22, 1, 0.36, 1) 180ms both; }
+    .anim-arc { animation: arcDraw 750ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both; }
     @media (prefers-reduced-motion: reduce) {
-      .anim-enter, .anim-ring, .anim-bar { animation: none !important; }
+      .anim-enter, .anim-arc { animation: none !important; }
     }
     .glass-card {
-      backdrop-filter: blur(20px) saturate(160%);
-      -webkit-backdrop-filter: blur(20px) saturate(160%);
-      box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.14), 0 8px 32px -8px rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(22px) saturate(165%);
+      -webkit-backdrop-filter: blur(22px) saturate(165%);
+      box-shadow: inset 0 1px 0 0 rgba(203, 233, 253, 0.22), 0 12px 32px -8px rgba(3, 25, 91, 0.55);
+    }
+    .glass-capsule {
+      backdrop-filter: blur(18px) saturate(180%);
+      -webkit-backdrop-filter: blur(18px) saturate(180%);
+      box-shadow: inset 0 1px 0 0 rgba(203, 233, 253, 0.35), 0 8px 24px -4px rgba(25, 81, 252, 0.35);
     }
     .glass-bar {
-      backdrop-filter: blur(24px) saturate(180%);
-      -webkit-backdrop-filter: blur(24px) saturate(180%);
-      box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.18), 0 12px 36px -6px rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(26px) saturate(180%);
+      -webkit-backdrop-filter: blur(26px) saturate(180%);
+      box-shadow: inset 0 1px 0 0 rgba(203, 233, 253, 0.2), 0 14px 38px -6px rgba(3, 25, 91, 0.65);
     }
   </style>
 </head>
@@ -218,366 +221,318 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
   <!-- Root App Shell (Android Edge-to-Edge Adaptive) -->
   <div class="relative min-h-screen w-full max-w-[600px] mx-auto flex flex-col bg-light-surface dark:bg-gradient-to-b dark:from-bg-dark-start dark:via-dark-surface dark:to-bg-dark-end overflow-x-hidden">
-    <!-- Subtle Ambient Glass Refraction Backdrop -->
-    <div class="pointer-events-none fixed inset-0 max-w-[600px] mx-auto bg-gradient-to-tr from-light-primary-container/15 via-transparent to-light-tertiary-container/25 dark:from-dark-primary-container/25 dark:via-transparent dark:to-accent-water/10" aria-hidden="true"></div>
+    <!-- ZIR TECH Sapphire Radial Mesh Glow -->
+    <div class="pointer-events-none fixed inset-0 max-w-[600px] mx-auto overflow-hidden" aria-hidden="true">
+      <div class="absolute -top-24 -left-16 w-80 h-80 rounded-full bg-sapphire-ice/10 blur-3xl"></div>
+      <div class="absolute top-32 right-0 w-72 h-72 rounded-full bg-sapphire-electric/15 blur-3xl"></div>
+      <div class="absolute bottom-24 left-1/4 w-64 h-64 rounded-full bg-sapphire-azure/10 blur-3xl"></div>
+    </div>
 
     <!-- Android Edge-to-Edge Status Bar -->
-    <div class="sticky top-0 z-30 bg-light-surface/95 dark:bg-bg-dark-start/95 px-gutter-md pt-gutter-sm pb-gutter-xs flex items-center justify-between">
+    <div class="sticky top-0 z-30 bg-light-surface/90 dark:bg-bg-dark-start/85 backdrop-blur-xl px-gutter-md pt-gutter-sm pb-gutter-xs flex items-center justify-between">
       <div class="flex items-center gap-gutter-sm">
-        <span data-design-text-token="label-lg" class="font-label text-label-lg tabular-nums text-light-on-surface dark:text-dark-on-surface">9:41</span>
-        <span class="w-1.5 h-1.5 rounded-full bg-light-primary dark:bg-dark-primary" aria-hidden="true"></span>
+        <span data-design-text-token="label-md" class="font-label text-label-md tabular-nums text-light-on-surface dark:text-dark-on-surface">9:41</span>
+        <span class="w-2 h-2 rounded-full bg-sapphire-azure" aria-hidden="true"></span>
       </div>
-      <div class="flex items-center gap-gutter-xs text-light-on-surface dark:text-dark-on-surface" aria-hidden="true">
-        <span data-design-text-token="label-sm" class="font-label text-label-sm">5G</span>
-        <span class="material-symbols-outlined text-[16px]">signal_cellular_alt</span>
-        <span class="material-symbols-outlined text-[16px]">wifi</span>
-        <span class="material-symbols-outlined text-[18px]">battery_5_bar</span>
+      <div class="w-3.5 h-3.5 rounded-full bg-dark-surface-container-lowest border border-sapphire-ice/20" aria-hidden="true"></div>
+      <div class="flex items-center gap-1.5 text-light-on-surface dark:text-dark-on-surface" aria-hidden="true">
+        <span data-design-text-token="label-sm" class="font-label text-label-sm tabular-nums">5G</span>
+        <svg class="w-4 h-3" viewBox="0 0 18 12" fill="currentColor"><rect x="1" y="8" width="2.5" height="4" rx="0.8"></rect><rect x="5.5" y="5.5" width="2.5" height="6.5" rx="0.8"></rect><rect x="10" y="3" width="2.5" height="9" rx="0.8"></rect><rect x="14.5" y="0.5" width="2.5" height="11.5" rx="0.8"></rect></svg>
+        <svg class="w-4 h-3" viewBox="0 0 18 12" fill="none"><rect x="1" y="1" width="14" height="10" rx="2" stroke="currentColor" stroke-width="1.3"></rect><rect x="2.5" y="2.5" width="10" height="7" rx="1" fill="currentColor"></rect><path d="M16 4v4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path></svg>
       </div>
     </div>
 
-    <!-- Android Material Top App Bar -->
-    <header class="px-page-margin pt-gutter-xs pb-gutter-sm flex items-center justify-between gap-gutter-sm">
-      <div class="flex items-center gap-gutter-12">
-        <!-- COMPONENT: avatar-image -->
-        <a href="#me" data-component-id="avatar-image" data-component-type="avatar" data-component-variant="image" aria-label="Arjun&#39;s profile" class="w-10 h-10 rounded-full overflow-hidden border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-high dark:bg-dark-surface-container-high flex items-center justify-center shrink-0">
-          <img src="https://lh3.googleusercontent.com/aida/ALJJyrDTjfQqSLFkigY_vx-iExaxL6IcLGIuGhs5tYo0xcu5452h5uvo55k00XcDEBJGoYGU5ECIVTJ-LzVTSfkhJ9l-Rx-I-GP87PX5qDB9kHDh8nE4JmTsmPHo71yAI78rnUoryXQqWKPCtQ6iTmTHk9cmaVVY-YmhVU3YW9UMuAJGTfwV0YFg-suJOvds5wkg4-bDGowGAS39XYARgvvmCm9vaVqg1vOAgRj3d52lr5UG1hBpa6BtlqiaAYn3VZ6Qr90" alt="Arjun" class="w-full h-full object-cover" data-stitch-original-src="8086e23e11c9ba3a===../../images/avatar_arjun.jpg">
-        </a>
-        <div class="flex flex-col">
-          <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">Today</h1>
-          <p data-design-text-token="label-md" class="font-label text-label-md text-light-outline dark:text-dark-outline">Sun, 29 Nov • Android</p>
+    <!-- Android Top App Bar (Calori Greeting) -->
+    <header class="relative z-10 px-page-margin pt-gutter-sm pb-gutter-xs flex items-center justify-between gap-gutter-sm">
+      <div class="flex flex-col">
+        <div class="flex items-center gap-gutter-sm">
+          <h1 data-design-text-token="headline-lg-mobile" class="font-headline text-headline-lg-mobile text-light-on-surface dark:text-dark-on-surface tracking-tight">Hi, Arjun!</h1>
+          <span class="inline-flex items-center gap-1 px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container-high/85 dark:bg-sapphire-electric/25 border border-light-outline-variant/50 dark:border-sapphire-ice/25">
+            <svg class="w-4 h-4 text-light-primary dark:text-sapphire-ice" viewBox="0 0 24 24" fill="currentColor" fill-opacity="0.25" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2L4.5 13.5h6.5L10 22l9.5-11.5h-6.5L13 2z"></path></svg>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm tabular-nums text-light-on-surface dark:text-sapphire-ice">14d</span>
+          </span>
         </div>
+        <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Sunday, 29 Nov • Android</p>
       </div>
 
       <div class="flex items-center gap-gutter-sm">
-        <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high border border-light-outline-variant/50 dark:border-dark-outline-variant/40">
-          <span class="material-symbols-outlined text-light-primary dark:text-dark-primary text-[14px]" aria-hidden="true" style="font-variation-settings: &#39;FILL&#39; 1;">bolt</span>
-          <span data-design-text-token="label-sm" class="font-label text-label-sm tabular-nums text-light-on-surface dark:text-dark-on-surface">14d</span>
-        </span>
-
-        <!-- Theme Toggle (Dark default / Light) -->
-        <button id="theme-toggle-android" type="button" aria-label="Toggle light or dark theme" data-component-id="button-icon-header" data-component-type="button" data-component-variant="icon" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-low border border-light-outline-variant/60 dark:border-dark-outline-variant/50 text-light-on-surface dark:text-dark-on-surface transition-colors duration-state-change ease-state-change active:bg-light-surface-container-highest dark:active:bg-dark-surface-container-highest">
-          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">contrast</span>
+        <button id="theme-toggle-android" type="button" aria-label="Toggle light or dark theme" class="glass-card inline-flex items-center justify-center w-11 h-11 rounded-full bg-light-surface-container-high/85 dark:bg-dark-surface-container/75 border border-light-outline-variant/60 dark:border-dark-inverse-surface/15 text-light-on-surface dark:text-sapphire-ice transition-transform duration-state-change ease-state-change active:scale-95">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z" fill="currentColor" fill-opacity="0.18"></path><path d="M17.5 4.5v3M16 6h3"></path></svg>
         </button>
+
+        <a href="../me-settings/MeSettings.html" aria-label="Arjun&#39;s profile" class="w-11 h-11 rounded-full overflow-hidden border-2 border-light-primary/40 dark:border-sapphire-ice/40 bg-light-surface-container-high dark:bg-sapphire-cobalt flex items-center justify-center shrink-0 shadow-md">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrA2w9OMRdVZXe-7gTu60KimBZ9-vWcLegKAjq1LUSsmkZGxCSOdSnF2Y50i7eLDP41iDT1vEicBQ6d4-RcWCUs5KLxk6POnH9M4p3hbZ98fJaaYRfWtDmz5Np3TjY08E4xyezJ38_sPBzhMkBh0_hf3Wc44eVZ8NOZxdS5-3CqH5jqHjZMHVfWMaKEQo1NKMN8A8fkx1PfYZlbrv2PYWQt-jEMJN1Bp-uF589VjSGxbrDE8RkFjMrJ48Tyu_e_XsXo" alt="Arjun" class="w-full h-full object-cover" data-stitch-original-src="9f79d8fccf2e9adf===../../images/avatar_arjun.jpg">
+        </a>
       </div>
     </header>
 
     <!-- Main Scrollable Content -->
-    <main class="flex-1 px-page-margin pb-24 flex flex-col gap-gutter-12">
+    <main class="relative z-10 flex-1 px-page-margin pb-28 flex flex-col gap-gutter-md">
 
-      <!-- Week Adherence Strip -->
-      <section aria-label="Weekly check-in strip" class="grid grid-cols-7 gap-gutter-xs py-gutter-xs">
-        <div class="flex flex-col items-center gap-gutter-xs">
-          <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-outline dark:text-dark-outline">Mon</span>
-          <span class="w-8 h-8 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary flex items-center justify-center">
-            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">check</span>
+      <!-- Calori-Style 7-Day Strip with Vertical Frosted Glass Capsule on Active Day -->
+      <section aria-label="Weekly check-in strip" class="grid grid-cols-7 items-center gap-gutter-xs py-gutter-xs anim-enter">
+        <div class="flex flex-col items-center gap-gutter-xs py-gutter-xs">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-outline">M</span>
+          <span class="w-8 h-8 rounded-full bg-light-surface-container-high/70 dark:bg-dark-surface-container/65 border border-light-outline-variant/40 dark:border-dark-inverse-surface/10 text-light-on-surface dark:text-dark-on-surface flex items-center justify-center">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm tabular-nums">23</span>
           </span>
         </div>
-        <div class="flex flex-col items-center gap-gutter-xs">
-          <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-outline dark:text-dark-outline">Tue</span>
-          <span class="w-8 h-8 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary flex items-center justify-center">
-            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">check</span>
+        <div class="flex flex-col items-center gap-gutter-xs py-gutter-xs">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-outline">T</span>
+          <span class="w-8 h-8 rounded-full bg-light-surface-container-high/70 dark:bg-dark-surface-container/65 border border-light-outline-variant/40 dark:border-dark-inverse-surface/10 text-light-on-surface dark:text-dark-on-surface flex items-center justify-center">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm tabular-nums">24</span>
           </span>
         </div>
-        <div class="flex flex-col items-center gap-gutter-xs">
-          <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-outline dark:text-dark-outline">Wed</span>
-          <span class="w-8 h-8 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary flex items-center justify-center">
-            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">check</span>
+        <div class="flex flex-col items-center gap-gutter-xs py-gutter-xs">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-outline">W</span>
+          <span class="w-8 h-8 rounded-full bg-light-surface-container-high/70 dark:bg-dark-surface-container/65 border border-light-outline-variant/40 dark:border-dark-inverse-surface/10 text-light-on-surface dark:text-dark-on-surface flex items-center justify-center">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm tabular-nums">25</span>
           </span>
         </div>
-        <div class="flex flex-col items-center gap-gutter-xs">
-          <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-outline dark:text-dark-outline">Thu</span>
-          <span class="w-8 h-8 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary flex items-center justify-center">
-            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">check</span>
+        <div class="flex flex-col items-center gap-gutter-xs py-gutter-xs">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-outline">T</span>
+          <span class="w-8 h-8 rounded-full bg-light-surface-container-high/70 dark:bg-dark-surface-container/65 border border-light-outline-variant/40 dark:border-dark-inverse-surface/10 text-light-on-surface dark:text-dark-on-surface flex items-center justify-center">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm tabular-nums">26</span>
           </span>
         </div>
-        <div class="flex flex-col items-center gap-gutter-xs">
-          <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-outline dark:text-dark-outline">Fri</span>
-          <span class="w-8 h-8 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface-variant dark:text-dark-on-surface-variant flex items-center justify-center">
+        <div class="flex flex-col items-center gap-gutter-xs py-gutter-xs">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-outline">F</span>
+          <span class="w-8 h-8 rounded-full bg-light-surface-container-high/70 dark:bg-dark-surface-container/65 border border-light-outline-variant/40 dark:border-dark-inverse-surface/10 text-light-on-surface dark:text-dark-on-surface flex items-center justify-center">
             <span data-design-text-token="label-sm" class="font-label text-label-sm tabular-nums">27</span>
           </span>
         </div>
-        <div class="flex flex-col items-center gap-gutter-xs">
-          <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-outline dark:text-dark-outline">Sat</span>
-          <span class="w-8 h-8 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary flex items-center justify-center">
-            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">check</span>
+        <div class="flex flex-col items-center gap-gutter-xs py-gutter-xs">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-outline">S</span>
+          <span class="w-8 h-8 rounded-full bg-light-surface-container-high/70 dark:bg-dark-surface-container/65 border border-light-outline-variant/40 dark:border-dark-inverse-surface/10 text-light-on-surface dark:text-dark-on-surface flex items-center justify-center">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm tabular-nums">28</span>
           </span>
         </div>
-        <div class="flex flex-col items-center gap-gutter-xs">
-          <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface">Sun</span>
-          <span class="w-8 h-8 rounded-full border-2 border-light-primary dark:border-dark-primary text-light-on-surface dark:text-dark-on-surface flex items-center justify-center">
-            <span data-design-text-token="label-sm" class="font-label text-label-sm tabular-nums">29</span>
+        <div class="glass-capsule flex flex-col items-center gap-gutter-xs py-gutter-sm px-gutter-xs rounded-full bg-light-primary/15 dark:bg-gradient-to-b dark:from-sapphire-azure/40 dark:to-sapphire-cobalt/50 border border-light-primary/40 dark:border-sapphire-ice/45">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-primary dark:text-sapphire-ice font-semibold">S</span>
+          <span class="w-8 h-8 rounded-full bg-light-primary dark:bg-sapphire-ice text-light-on-primary dark:text-dark-surface-container flex items-center justify-center shadow-sm">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm font-bold tabular-nums">29</span>
           </span>
         </div>
       </section>
 
-      <!-- Hero Card (Translucent Tier for 60fps Android budget): Calories & Macros -->
-      <!-- COMPONENT: card-elevated -->
-      <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="rounded-2xl bg-light-surface-container-lowest/85 dark:bg-dark-surface-container-low/85 border border-light-outline-variant/60 dark:border-dark-outline-variant/50 p-gutter-md flex flex-col gap-gutter-12 shadow-sm glass-card">
-        <header class="flex items-center justify-between gap-gutter-sm">
-          <div class="flex items-center gap-gutter-sm">
-            <span class="material-symbols-outlined text-accent-calories text-[20px]" aria-hidden="true" style="font-variation-settings: &#39;FILL&#39; 1;">local_fire_department</span>
-            <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">Nutrition</h2>
-          </div>
-          <span data-design-text-token="label-md" class="font-label text-label-md tabular-nums px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface">620 kcal left</span>
-        </header>
+      <!-- Calori-Style Centered 270° Calorie Arc flanked by Planned & Left -->
+      <section aria-label="Calorie balance" class="flex items-center justify-between gap-gutter-sm py-gutter-xs anim-enter">
+        <div class="flex flex-col items-center text-center w-20">
+          <span data-design-text-token="title-lg" class="font-headline text-title-lg tabular-nums text-light-on-surface dark:text-dark-on-surface">2,100</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant dark:text-dark-outline">Planned</span>
+        </div>
 
-        <div class="flex items-center justify-between gap-gutter-md">
-          <div class="flex flex-col gap-gutter-xs">
-            <div class="flex items-baseline gap-gutter-xs">
-              <span data-design-text-token="display-lg-mobile" class="font-display text-display-lg-mobile tabular-nums text-light-on-surface dark:text-dark-on-surface">1,480</span>
-              <span data-design-text-token="body-md" class="font-body text-body-md tabular-nums text-light-outline dark:text-dark-outline">/ 2,100 kcal</span>
-            </div>
-            <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Dal tadka, 2 rotis &amp; paneer logged</p>
-          </div>
-
-          <!-- Circular Progress Ring -->
-          <div class="relative w-16 h-16 shrink-0 flex items-center justify-center" role="img" aria-label="70% of daily calorie target">
-            <svg class="w-full h-full -rotate-90" viewBox="0 0 72 72">
-              <circle cx="36" cy="36" r="28" fill="none" stroke="currentColor" stroke-width="7" class="text-light-surface-container-high dark:text-dark-surface-container-high"></circle>
-              <circle cx="36" cy="36" r="28" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-dasharray="175.9" stroke-dashoffset="52.8" class="text-accent-calories"></circle>
-            </svg>
-            <span data-design-text-token="label-md" class="absolute font-label text-label-md tabular-nums text-light-on-surface dark:text-dark-on-surface">70%</span>
+        <div class="relative w-44 h-44 flex items-center justify-center">
+          <svg class="w-44 h-44" viewBox="0 0 160 160" aria-hidden="true">
+            <defs>
+              <linearGradient id="sapphireArcGradAnd" x1="0%" y1="100%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#0b2cb1"></stop>
+                <stop offset="45%" stop-color="#1951fc"></stop>
+                <stop offset="80%" stop-color="#3781fc"></stop>
+                <stop offset="100%" stop-color="#cbe9fd"></stop>
+              </linearGradient>
+              <filter id="arcGlowAnd" x="-20%" y="-20%" width="140%" height="140%">
+                <feGaussianBlur stdDeviation="3.5" result="blur"></feGaussianBlur>
+                <feMerge>
+                  <feMergeNode in="blur"></feMergeNode>
+                  <feMergeNode in="SourceGraphic"></feMergeNode>
+                </feMerge>
+              </filter>
+            </defs>
+            <circle cx="80" cy="80" r="64" fill="none" stroke="currentColor" class="text-light-surface-container-highest dark:text-dark-surface-container" stroke-width="11" stroke-linecap="round" stroke-dasharray="301.6 402.1" transform="rotate(135 80 80)"></circle>
+            <circle cx="80" cy="80" r="64" fill="none" stroke="url(#sapphireArcGradAnd)" stroke-width="11" stroke-linecap="round" stroke-dasharray="212.6 402.1" transform="rotate(135 80 80)" filter="url(#arcGlowAnd)"></circle>
+            <circle cx="138" cy="54" r="5" fill="#cbe9fd" filter="url(#arcGlowAnd)"></circle>
+          </svg>
+          <div class="absolute inset-0 flex flex-col items-center justify-center pt-gutter-xs">
+            <span data-design-text-token="display-lg-mobile" class="font-display text-display-lg-mobile tabular-nums text-light-on-surface dark:text-dark-on-surface">1,480</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Kcal eaten</span>
           </div>
         </div>
 
-        <!-- Macro Bars -->
-        <div class="grid grid-cols-3 gap-gutter-12 pt-gutter-xs border-t border-light-outline-variant/40 dark:border-dark-outline-variant/30">
-          <div class="flex flex-col gap-gutter-xs">
-            <div class="flex items-center justify-between">
-              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-outline dark:text-dark-outline">Protein</span>
-              <span data-design-text-token="label-sm" class="font-label text-label-sm tabular-nums text-light-on-surface dark:text-dark-on-surface">112g</span>
-            </div>
-            <div class="h-2 w-full rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high overflow-hidden">
-              <div class="h-full w-[80%] rounded-full bg-macro-protein"></div>
-            </div>
-          </div>
-
-          <div class="flex flex-col gap-gutter-xs">
-            <div class="flex items-center justify-between">
-              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-outline dark:text-dark-outline">Carbs</span>
-              <span data-design-text-token="label-sm" class="font-label text-label-sm tabular-nums text-light-on-surface dark:text-dark-on-surface">145g</span>
-            </div>
-            <div class="h-2 w-full rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high overflow-hidden">
-              <div class="h-full w-[69%] rounded-full bg-macro-carbs"></div>
-            </div>
-          </div>
-
-          <div class="flex flex-col gap-gutter-xs">
-            <div class="flex items-center justify-between">
-              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-outline dark:text-dark-outline">Fat</span>
-              <span data-design-text-token="label-sm" class="font-label text-label-sm tabular-nums text-light-on-surface dark:text-dark-on-surface">48g</span>
-            </div>
-            <div class="h-2 w-full rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high overflow-hidden">
-              <div class="h-full w-[74%] rounded-full bg-macro-fat"></div>
-            </div>
-          </div>
-        </div>
-      </article>
-
-      <!-- 2-Column Metric Grid (Translucent Tier) -->
-      <section class="grid grid-cols-2 gap-gutter-12 items-stretch" aria-label="Steps and hydration">
-        <!-- Steps Card (Health Connect) -->
-        <a href="#progress" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="h-full rounded-xl bg-light-surface-container-lowest/85 dark:bg-dark-surface-container-low/85 backdrop-blur-xl border border-light-outline-variant/60 dark:border-dark-outline-variant/50 p-gutter-md flex flex-col justify-between gap-gutter-12 shadow-md transition-all duration-state-change ease-state-change active:bg-light-surface-container-high dark:active:bg-dark-surface-container-high anim-enter">
-          <header class="flex items-center justify-between gap-gutter-xs">
-            <div class="flex items-center gap-gutter-xs">
-              <span class="material-symbols-outlined text-light-primary dark:text-dark-primary text-[18px]" aria-hidden="true">directions_walk</span>
-              <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Steps</h3>
-            </div>
-            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-outline dark:text-dark-outline">Connect</span>
-          </header>
-
-          <div class="flex items-end justify-between gap-gutter-xs h-10" aria-hidden="true">
-            <div class="w-2 h-[55%] rounded-sm bg-light-primary/40 dark:bg-dark-primary/40"></div>
-            <div class="w-2 h-[75%] rounded-sm bg-light-primary/40 dark:bg-dark-primary/40"></div>
-            <div class="w-2 h-[45%] rounded-sm bg-light-primary/40 dark:bg-dark-primary/40"></div>
-            <div class="w-2 h-[90%] rounded-sm bg-light-primary/40 dark:bg-dark-primary/40"></div>
-            <div class="w-2 h-[60%] rounded-sm bg-light-primary/40 dark:bg-dark-primary/40"></div>
-            <div class="w-2 h-[85%] rounded-sm bg-light-primary/40 dark:bg-dark-primary/40"></div>
-            <div class="w-2 h-[78%] rounded-sm bg-light-primary dark:bg-dark-primary"></div>
-          </div>
-
-          <div class="flex items-baseline justify-between gap-gutter-xs">
-            <span data-design-text-token="headline-md" class="font-headline text-headline-md tabular-nums text-light-on-surface dark:text-dark-on-surface">7,842</span>
-            <span data-design-text-token="label-sm" class="font-label text-label-sm tabular-nums text-light-outline dark:text-dark-outline whitespace-nowrap">/ 10k</span>
-          </div>
-        </a>
-
-        <!-- Water Card -->
-        <div id="water-card-android" role="button" tabindex="0" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="h-full rounded-xl bg-light-surface-container-lowest/85 dark:bg-dark-surface-container-low/85 border border-light-outline-variant/60 dark:border-dark-outline-variant/50 p-gutter-md flex flex-col justify-between gap-gutter-12 cursor-pointer transition-colors duration-state-change ease-state-change active:bg-light-surface-container-high dark:active:bg-dark-surface-container-high">
-          <header class="flex items-center justify-between gap-gutter-xs">
-            <div class="flex items-center gap-gutter-xs">
-              <span class="material-symbols-outlined text-accent-water text-[18px]" aria-hidden="true" style="font-variation-settings: &#39;FILL&#39; 1;">water_drop</span>
-              <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Water</h3>
-            </div>
-            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-tertiary dark:text-dark-tertiary whitespace-nowrap">+250 ml</span>
-          </header>
-
-          <div class="flex items-center justify-center">
-            <div class="relative w-12 h-12 flex items-center justify-center">
-              <svg class="w-full h-full -rotate-90" viewBox="0 0 48 48">
-                <circle cx="24" cy="24" r="19" fill="none" stroke="currentColor" stroke-width="5" class="text-light-surface-container-high dark:text-dark-surface-container-high"></circle>
-                <circle cx="24" cy="24" r="19" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-dasharray="119.4" stroke-dashoffset="35.8" class="text-accent-water"></circle>
-              </svg>
-              <span data-design-text-token="label-sm" class="absolute font-label text-label-sm tabular-nums text-light-on-surface dark:text-dark-on-surface">70%</span>
-            </div>
-          </div>
-
-          <div class="flex items-baseline justify-between gap-gutter-xs">
-            <span id="water-val-android" data-design-text-token="headline-md" class="font-headline text-headline-md tabular-nums text-light-on-surface dark:text-dark-on-surface">1,750</span>
-            <span data-design-text-token="label-sm" class="font-label text-label-sm tabular-nums text-light-outline dark:text-dark-outline whitespace-nowrap">/ 2.5 L</span>
-          </div>
+        <div class="flex flex-col items-center text-center w-20">
+          <span data-design-text-token="title-lg" class="font-headline text-title-lg tabular-nums text-light-primary dark:text-sapphire-ice">620</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant dark:text-dark-outline">Left</span>
         </div>
       </section>
 
-      <!-- AI Coach Chip on Today -->
-      <div class="flex items-center justify-between gap-gutter-sm">
-        <!-- COMPONENT: chip-with-icon -->
-        <button data-component-id="chip-with-icon" data-component-type="chip" data-component-variant="with-icon" type="button" class="w-full inline-flex items-center justify-between gap-gutter-sm min-h-12 px-gutter-md py-gutter-sm rounded-full bg-light-surface-container-lowest/90 dark:bg-dark-surface-container-low/90 text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant/60 dark:border-dark-outline-variant/50 shadow-sm transition-colors duration-state-change ease-state-change active:bg-light-surface-container-high dark:active:bg-dark-surface-container-high">
-          <span class="flex items-center gap-gutter-sm">
-            <span class="material-symbols-outlined text-light-primary dark:text-dark-primary text-[20px]" aria-hidden="true">auto_awesome</span>
-            <span data-design-text-token="label-lg" class="font-label text-label-lg">Ask coach: &#34;Swap dinner for protein?&#34;</span>
-          </span>
-          <span class="material-symbols-outlined text-light-outline dark:text-dark-outline text-[18px]" aria-hidden="true">chevron_right</span>
-        </button>
-      </div>
-
-      <!-- Today's Workout Card -->
-      <!-- COMPONENT: card-action -->
-      <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="rounded-xl bg-light-surface-container-lowest/85 dark:bg-dark-surface-container-low/85 border border-light-outline-variant/60 dark:border-dark-outline-variant/50 overflow-hidden flex flex-col shadow-sm glass-card">
-        <div class="relative h-24 w-full">
-          <img src="https://lh3.googleusercontent.com/aida/ALJJyrAGDCNHkY4ACXNrKlJ9co-Ephf1Zzb0qmc8Uutlo-iIMwq8GJG5UQKiaq_zG4b2QHv9D6hyPmntT1ZgeA4R0U9VeBSeet6zevSgOLns3rMVp4Pv7AUWqzhq0sz6Jzu9rF3Upc8BZL3MbqhFge-H7Iug4cEC9t_-URouXu-UjoFoQotvwH4vWPS0BKtA4nA9uKBPEGDomzvIMymmfYLxNusd-2vG6gfwNJ5MDujQjgytY8FK7W8FbQBmRD6xJq1lAx2ceQIhCA" alt="Upper body strength equipment" class="w-full h-full object-cover" data-stitch-original-src="110b39b9248983d8===../../images/workout_upper_body.jpg">
-          <div class="absolute inset-0 bg-gradient-to-t from-bg-dark-start/95 via-bg-dark-start/40 to-transparent"></div>
-          <div class="absolute bottom-gutter-12 left-gutter-md right-gutter-md flex items-end justify-between gap-gutter-sm">
-            <div>
-              <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-primary">Today&#39;s workout</span>
-              <h3 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-primary">Upper Body Strength</h3>
-            </div>
-            <span data-design-text-token="label-md" class="font-label text-label-md tabular-nums text-dark-on-surface bg-dark-surface-container/90 px-gutter-sm py-gutter-xs rounded-full">45 min</span>
+      <!-- 3-Column Frosted Macro Glass Tiles -->
+      <section aria-label="Macronutrients" class="grid grid-cols-3 items-stretch gap-gutter-12 anim-enter">
+        <div class="glass-card h-full rounded-2xl p-gutter-12 bg-light-surface-container-low/80 dark:bg-dark-surface-container/65 border border-light-outline-variant/60 dark:border-dark-inverse-surface/15 flex flex-col gap-gutter-sm">
+          <div class="flex items-center gap-gutter-xs">
+            <span class="w-7 h-7 rounded-lg bg-light-carbs-container/80 dark:bg-sapphire-azure/25 text-light-carbs dark:text-sapphire-azure flex items-center justify-center shrink-0">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2c2.5 3.5 2.5 7 0 10.5C9.5 9 9.5 5.5 12 2z"></path><path d="M7 9c2.5 2.5 2.5 5.5 0 8-2.5-2.5-2.5-5.5 0-8z"></path><path d="M17 9c2.5 2.5 2.5 5.5 0 8-2.5-2.5-2.5-5.5 0-8z"></path><path d="M12 12.5V22"></path></svg>
+            </span>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">Carbs</span>
           </div>
+          <div class="w-full h-1.5 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high overflow-hidden">
+            <div class="h-full w-3/4 rounded-full bg-light-carbs dark:bg-sapphire-azure"></div>
+          </div>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">152 / 210g</span>
         </div>
-        <div class="p-gutter-md flex items-center justify-between gap-gutter-md">
-          <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant text-pretty">5 exercises • Ready to log</p>
-          <button type="button" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="inline-flex items-center justify-center min-h-12 px-gutter-md py-gutter-sm rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary shrink-0 transition-transform duration-state-change ease-state-change active:scale-95">
-            <span data-design-text-token="label-lg" class="font-label text-label-lg">Start</span>
+
+        <div class="glass-card h-full rounded-2xl p-gutter-12 bg-light-surface-container-low/80 dark:bg-dark-surface-container/65 border border-light-outline-variant/60 dark:border-dark-inverse-surface/15 flex flex-col gap-gutter-sm">
+          <div class="flex items-center gap-gutter-xs">
+            <span class="w-7 h-7 rounded-lg bg-light-fat-container/80 dark:bg-sapphire-ice/20 text-light-fat dark:text-sapphire-ice flex items-center justify-center shrink-0">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5C12 2.5 6 10 6 14.5a6 6 0 0 0 12 0C18 10 12 2.5 12 2.5z"></path></svg>
+            </span>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">Fat</span>
+          </div>
+          <div class="w-full h-1.5 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high overflow-hidden">
+            <div class="h-full w-2/3 rounded-full bg-light-fat dark:bg-sapphire-ice"></div>
+          </div>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">44 / 65g</span>
+        </div>
+
+        <div class="glass-card h-full rounded-2xl p-gutter-12 bg-light-surface-container-low/80 dark:bg-dark-surface-container/65 border border-light-outline-variant/60 dark:border-dark-inverse-surface/15 flex flex-col gap-gutter-sm">
+          <div class="flex items-center gap-gutter-xs">
+            <span class="w-7 h-7 rounded-lg bg-light-protein-container/80 dark:bg-dark-protein-container/60 text-light-protein dark:text-dark-protein flex items-center justify-center shrink-0">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 6.5l11 11"></path><path d="M4 9l5-5"></path><path d="M15 20l5-5"></path><path d="M2.5 11.5l9-9"></path><path d="M12.5 21.5l9-9"></path></svg>
+            </span>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">Protein</span>
+          </div>
+          <div class="w-full h-1.5 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high overflow-hidden">
+            <div class="h-full w-4/5 rounded-full bg-light-protein dark:bg-dark-protein"></div>
+          </div>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">112 / 140g</span>
+        </div>
+      </section>
+
+      <!-- Full-Width Frosted Glass Pill CTA -->
+      <a href="../ai-coach/AiCoach.html" class="glass-capsule w-full min-h-[48px] px-gutter-md py-gutter-12 rounded-full glass-capsule bg-light-surface-container-high/80 dark:bg-dark-inverse-surface/10 border border-light-outline-variant/60 dark:border-dark-inverse-surface/25 text-light-on-surface dark:text-dark-on-surface flex items-center justify-between transition-transform duration-state-change ease-state-change active:scale-95 anim-enter">
+        <span class="flex items-center gap-gutter-sm">
+          <span class="w-8 h-8 rounded-full bg-sapphire-ice/20 flex items-center justify-center">
+            <svg class="w-4 h-4 text-sapphire-ice" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8L12 3z"></path><path d="M19 16l.9 2.1L22 19l-2.1.9L19 22l-.9-2.1L16 19l2.1-.9L19 16z"></path></svg>
+          </span>
+          <span data-design-text-token="label-lg" class="font-label text-label-lg text-light-on-surface dark:text-dark-on-surface">Ask AI Coach • +28g Protein Idea</span>
+        </span>
+        <svg class="w-5 h-5 text-sapphire-ice" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+      </a>
+
+      <!-- Coming Up Meal Card -->
+      <section aria-label="Coming up meal" class="flex flex-col gap-gutter-sm anim-enter">
+        <div class="flex items-center justify-between">
+          <h2 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Coming Up</h2>
+          <a href="../food-logging/FoodLogging.html" data-design-text-token="label-md" class="font-label text-label-md text-light-primary dark:text-sapphire-ice">Log meal</a>
+        </div>
+
+        <div class="glass-card rounded-2xl p-gutter-12 bg-light-surface-container-low/85 dark:bg-dark-surface-container/65 border border-light-outline-variant/60 dark:border-dark-inverse-surface/15 flex items-center justify-between gap-gutter-12">
+          <div class="flex items-center gap-gutter-12 min-w-0">
+            <div class="w-14 h-14 rounded-full overflow-hidden border border-light-outline-variant/60 dark:border-sapphire-ice/30 shrink-0">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrDXoH3rSMzWWeoU7LxBQ31F0rFxVQ7dMhtYR2_4TmJ64XAEZnlEkPXKJK1RuE1ZND_lI4GUG1NuFhCtGwjsFgBgJE0HwZY2AvWHxslxxoKfrnrTPTBNOViPuZVQXQsMnNGwEjiPCFhvi-8TSSUVJTn39AaCgbxXu5O1yxOcHP1-PFRBA4IhCbVIj2TA9INErUHxt1IlPAsqxrTBbylzLivzKqn9qq8Vx77hit9Fz3SMpN0mKCaP-HHz2kghwnv47oy653U" alt="Dal Tadka and Phulka Thali" class="w-full h-full object-cover" data-stitch-original-src="676c23e6931fcc2a===../../images/meal_thali_scan.jpg">
+            </div>
+            <div class="flex flex-col gap-gutter-xs min-w-0">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm tabular-nums text-light-primary dark:text-sapphire-ice">Dinner • 540 kcal</span>
+              <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface text-pretty">Dal Tadka &amp; 2 Phulkas</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm tabular-nums text-light-on-surface-variant dark:text-dark-outline">P 22g • C 68g • F 14g</span>
+            </div>
+          </div>
+          <button type="button" aria-label="Mark dinner as eaten" class="w-11 h-11 rounded-full bg-light-primary/15 dark:bg-sapphire-electric/30 border border-light-primary/30 dark:border-sapphire-ice/35 text-light-primary dark:text-sapphire-ice flex items-center justify-center shrink-0 transition-transform duration-state-change active:scale-95">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"></path></svg>
           </button>
         </div>
-      </article>
+      </section>
+
+      <!-- Vaulta-Style 2-Column Metric Glass Cards -->
+      <section aria-label="Steps and Hydration" class="grid grid-cols-2 items-stretch gap-gutter-12 anim-enter">
+        <div class="glass-card h-full rounded-2xl p-gutter-md bg-light-surface-container-low/85 dark:bg-dark-surface-container/65 border border-light-outline-variant/60 dark:border-dark-inverse-surface/15 flex flex-col justify-between gap-gutter-sm">
+          <div class="flex items-center justify-between gap-gutter-xs">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Steps</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm tabular-nums px-gutter-sm py-gutter-xs rounded-full bg-light-primary-container/15 dark:bg-sapphire-electric/30 text-light-primary dark:text-sapphire-ice">74%</span>
+          </div>
+          <div class="flex items-baseline gap-gutter-xs">
+            <span data-design-text-token="headline-md" class="font-headline text-headline-md tabular-nums text-light-on-surface dark:text-dark-on-surface">7,420</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-outline">/ 10k</span>
+          </div>
+          <div class="w-full h-1.5 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high overflow-hidden">
+            <div class="h-full w-3/4 rounded-full bg-gradient-to-r from-sapphire-electric to-sapphire-ice"></div>
+          </div>
+        </div>
+
+        <div class="glass-card h-full rounded-2xl p-gutter-md bg-light-surface-container-low/85 dark:bg-dark-surface-container/65 border border-light-outline-variant/60 dark:border-dark-inverse-surface/15 flex flex-col justify-between gap-gutter-sm">
+          <div class="flex items-center justify-between gap-gutter-xs">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Water</span>
+            <button id="add-water-btn-and" type="button" data-design-text-token="label-sm" class="font-label text-label-sm tabular-nums px-gutter-sm py-gutter-xs rounded-full bg-light-tertiary-container dark:bg-sapphire-ice/25 text-light-on-tertiary-container dark:text-sapphire-ice transition-transform duration-state-change active:scale-95">+250ml</button>
+          </div>
+          <div class="flex items-baseline gap-gutter-xs">
+            <span id="water-val-and" data-design-text-token="headline-md" class="font-headline text-headline-md tabular-nums text-light-on-surface dark:text-dark-on-surface">2,000</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-outline">ml</span>
+          </div>
+          <div class="w-full h-1.5 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high overflow-hidden">
+            <div class="h-full w-4/5 rounded-full bg-sapphire-ice"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Today's Workout Preview -->
+      <a href="../train-workout/TrainWorkout.html" class="glass-card rounded-2xl p-gutter-12 bg-light-surface-container-low/85 dark:bg-dark-surface-container/65 border border-light-outline-variant/60 dark:border-dark-inverse-surface/15 flex items-center justify-between gap-gutter-12 anim-enter">
+        <div class="flex items-center gap-gutter-12">
+          <div class="w-12 h-12 rounded-xl overflow-hidden border border-light-outline-variant/60 dark:border-sapphire-ice/25 shrink-0">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrDZ7UW0OwaTisDurwXECuWwhTL-wK77pdGqspzHosMVTTMSYgf-mokCgMBWbSOMbt7BqYQeaprHHB_JHRfZGUMQ3dLgBv8nZ2AfIXhbRquU-DbBII0_to9Wi59NEvaA1WYXQja7VhLLRnCIJGnL60Uhq0J6rbtxGOT1txFEpZLHsZKUuiTlyj4L6JosHsoSf6Nc_GzaQJQxfrZFMaEJ6K1wmlfTpKUiUddAASulaT50qwuaUu6ELWBO_wzkJd-NTtBlFF7a3Q" alt="Upper Body Strength" class="w-full h-full object-cover" data-stitch-original-src="90a6bca2c8a9c959===../../images/workout_upper_body.jpg">
+          </div>
+          <div class="flex flex-col">
+            <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Upper Body Strength</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md tabular-nums text-light-on-surface-variant dark:text-dark-outline">45 min • 75% complete</span>
+          </div>
+        </div>
+        <span data-design-text-token="label-lg" class="font-label text-label-lg px-gutter-md py-gutter-sm rounded-full glass-capsule bg-light-surface-container-high/80 dark:bg-dark-inverse-surface/10 border border-light-outline-variant/60 dark:border-dark-inverse-surface/25 text-light-on-surface dark:text-dark-on-surface">Resume</span>
+      </a>
 
     </main>
 
-    <!-- Android Edge-to-Edge Material Navigation Bar (Blur on API 31+) + Gesture Pill -->
-    <nav aria-label="Primary navigation" class="sticky bottom-0 z-30 bg-light-surface-container-lowest/95 dark:bg-dark-surface-container/95 backdrop-blur-xl border-t border-light-outline-variant/60 dark:border-dark-outline-variant/40 px-gutter-sm pt-gutter-sm pb-gutter-xs">
-      <div class="flex items-center justify-between gap-gutter-xs glass-bar">
-        <a href="#today" aria-current="page" class="flex-1 flex flex-col items-center justify-center min-h-12 gap-gutter-xs text-light-on-surface dark:text-dark-on-surface">
-          <span class="px-gutter-md py-gutter-xs rounded-full bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary flex items-center justify-center">
-            <span class="material-symbols-outlined text-[20px]" aria-hidden="true" style="font-variation-settings: &#39;FILL&#39; 1;">home</span>
+    <!-- Android Material Pill Frosted Navigation Bar -->
+    <nav aria-label="Primary Navigation" class="glass-bar fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[600px] z-40 bg-light-surface/90 dark:bg-bg-dark-start/85 border-t border-light-outline-variant/50 dark:border-dark-inverse-surface/15 px-gutter-sm pt-gutter-sm pb-gutter-sm">
+      <div class="grid grid-cols-5 items-center">
+        <a href="TodayAndroid.html" aria-current="page" class="flex flex-col items-center gap-gutter-xs py-gutter-xs text-light-primary dark:text-sapphire-ice">
+          <span class="w-14 h-8 rounded-full bg-light-primary/15 dark:bg-sapphire-electric/35 border border-light-primary/30 dark:border-sapphire-ice/35 flex items-center justify-center">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor" fill-opacity="0.2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1v-9.5z"></path></svg>
           </span>
-          <span data-design-text-token="label-sm" class="font-label text-label-sm">Today</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm font-semibold">Today</span>
         </a>
-        <a href="#food" class="flex-1 flex flex-col items-center justify-center min-h-12 gap-gutter-xs text-light-outline dark:text-dark-outline hover:text-light-on-surface dark:hover:text-dark-on-surface">
-          <span class="px-gutter-md py-gutter-xs rounded-full flex items-center justify-center">
-            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">restaurant</span>
+        <a href="../food-logging/FoodLogging.html" class="flex flex-col items-center gap-gutter-xs py-gutter-xs text-light-on-surface-variant dark:text-dark-outline">
+          <span class="w-14 h-8 rounded-full flex items-center justify-center">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11h16a8 8 0 0 1-16 0z"></path><path d="M8 6c0-1.5 1-2.5 1-4M12 6c0-1.5 1-2.5 1-4M16 6c0-1.5 1-2.5 1-4"></path></svg>
           </span>
           <span data-design-text-token="label-sm" class="font-label text-label-sm">Food</span>
         </a>
-
-        <!-- Centre "+" Quick Log FAB -->
-        <button id="quick-log-btn-android" type="button" aria-label="Open Quick Log" data-component-id="button-fab-android" data-component-type="button" data-component-variant="icon" class="inline-flex items-center justify-center w-12 h-12 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary shadow-md shrink-0 transition-transform duration-state-change ease-state-change active:scale-90">
-          <span class="material-symbols-outlined text-[26px]" aria-hidden="true">add</span>
-        </button>
-
-        <a href="#train" class="flex-1 flex flex-col items-center justify-center min-h-12 gap-gutter-xs text-light-outline dark:text-dark-outline hover:text-light-on-surface dark:hover:text-dark-on-surface">
-          <span class="px-gutter-md py-gutter-xs rounded-full flex items-center justify-center">
-            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">fitness_center</span>
+        <a href="../train-workout/TrainWorkout.html" class="flex flex-col items-center gap-gutter-xs py-gutter-xs text-light-on-surface-variant dark:text-dark-outline">
+          <span class="w-14 h-8 rounded-full flex items-center justify-center">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 7v10M18 7v10M3 9v6M21 9v6M6 12h12"></path></svg>
           </span>
           <span data-design-text-token="label-sm" class="font-label text-label-sm">Train</span>
         </a>
-        <a href="#progress" class="flex-1 flex flex-col items-center justify-center min-h-12 gap-gutter-xs text-light-outline dark:text-dark-outline hover:text-light-on-surface dark:hover:text-dark-on-surface">
-          <span class="px-gutter-md py-gutter-xs rounded-full flex items-center justify-center">
-            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">monitoring</span>
+        <a href="../progress-checkin/ProgressCheckin.html" class="flex flex-col items-center gap-gutter-xs py-gutter-xs text-light-on-surface-variant dark:text-dark-outline">
+          <span class="w-14 h-8 rounded-full flex items-center justify-center">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19h16"></path><path d="M6 15l4-5 4 3 5-7"></path></svg>
           </span>
           <span data-design-text-token="label-sm" class="font-label text-label-sm">Progress</span>
         </a>
+        <a href="../me-settings/MeSettings.html" class="flex flex-col items-center gap-gutter-xs py-gutter-xs text-light-on-surface-variant dark:text-dark-outline">
+          <span class="w-14 h-8 rounded-full flex items-center justify-center">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M5 20a7 7 0 0 1 14 0"></path></svg>
+          </span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">Me</span>
+        </a>
       </div>
-      <!-- Android System Gesture Bar -->
-      <div class="w-28 h-1 rounded-full bg-light-outline/40 dark:bg-dark-outline/40 mx-auto mt-gutter-sm glass-bar" aria-hidden="true"></div>
+      <!-- Android Gesture Pill -->
+      <div class="w-24 h-1 rounded-full bg-light-on-surface/25 dark:bg-sapphire-ice/35 mx-auto mt-gutter-xs" aria-hidden="true"></div>
     </nav>
-
-    <!-- Interactive Android Quick Log Modal Bottom Sheet -->
-    <div id="quick-log-sheet-android" class="hidden fixed inset-0 z-50 bg-bg-dark-start/60 flex items-end justify-center" role="dialog" aria-modal="true" aria-label="Quick Log">
-      <div class="w-full max-w-[600px] rounded-t-2xl bg-light-surface-container-lowest dark:bg-dark-surface-container border-t border-light-outline-variant/60 dark:border-dark-outline-variant/50 p-gutter-md pb-gutter-xl flex flex-col gap-gutter-md shadow-xl">
-        <div class="w-8 h-1 rounded-full bg-light-outline-variant dark:bg-dark-outline-variant mx-auto" aria-hidden="true"></div>
-        <div class="flex items-center justify-between">
-          <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">Quick log</h2>
-          <button id="close-sheet-android" type="button" aria-label="Close Quick Log" class="w-10 h-10 rounded-full flex items-center justify-center text-light-outline dark:text-dark-outline">
-            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
-          </button>
-        </div>
-        <div class="grid grid-cols-3 gap-gutter-12">
-          <button type="button" class="flex flex-col items-center justify-center gap-gutter-xs min-h-20 p-gutter-sm rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-high border border-light-outline-variant/50 dark:border-dark-outline-variant/40">
-            <span class="material-symbols-outlined text-light-primary dark:text-dark-primary text-[24px]" aria-hidden="true">photo_camera</span>
-            <span data-design-text-token="label-md" class="font-label text-label-md">Scan meal</span>
-          </button>
-          <button type="button" class="flex flex-col items-center justify-center gap-gutter-xs min-h-20 p-gutter-sm rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-high border border-light-outline-variant/50 dark:border-dark-outline-variant/40">
-            <span class="material-symbols-outlined text-accent-calories text-[24px]" aria-hidden="true">search</span>
-            <span data-design-text-token="label-md" class="font-label text-label-md">Search food</span>
-          </button>
-          <button type="button" class="flex flex-col items-center justify-center gap-gutter-xs min-h-20 p-gutter-sm rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-high border border-light-outline-variant/50 dark:border-dark-outline-variant/40">
-            <span class="material-symbols-outlined text-light-on-surface dark:text-dark-on-surface text-[24px]" aria-hidden="true">qr_code_scanner</span>
-            <span data-design-text-token="label-md" class="font-label text-label-md">Barcode</span>
-          </button>
-          <button type="button" class="flex flex-col items-center justify-center gap-gutter-xs min-h-20 p-gutter-sm rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-high border border-light-outline-variant/50 dark:border-dark-outline-variant/40">
-            <span class="material-symbols-outlined text-accent-water text-[24px]" aria-hidden="true">water_drop</span>
-            <span data-design-text-token="label-md" class="font-label text-label-md">Water</span>
-          </button>
-          <button type="button" class="flex flex-col items-center justify-center gap-gutter-xs min-h-20 p-gutter-sm rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-high border border-light-outline-variant/50 dark:border-dark-outline-variant/40">
-            <span class="material-symbols-outlined text-accent-progress text-[24px]" aria-hidden="true">monitor_weight</span>
-            <span data-design-text-token="label-md" class="font-label text-label-md">Weight</span>
-          </button>
-          <button type="button" class="flex flex-col items-center justify-center gap-gutter-xs min-h-20 p-gutter-sm rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-high border border-light-outline-variant/50 dark:border-dark-outline-variant/40">
-            <span class="material-symbols-outlined text-macro-protein text-[24px]" aria-hidden="true">fitness_center</span>
-            <span data-design-text-token="label-md" class="font-label text-label-md">Workout</span>
-          </button>
-        </div>
-      </div>
-    </div>
-
   </div>
 
   <script>
     (function () {
-      const html = document.documentElement;
-      const themeBtn = document.getElementById('theme-toggle-android');
-      if (themeBtn) {
-        themeBtn.addEventListener('click', function () {
-          html.classList.toggle('dark');
+      var toggle = document.getElementById('theme-toggle-android');
+      if (toggle) {
+        toggle.addEventListener('click', function () {
+          document.documentElement.classList.toggle('dark');
         });
       }
-      const openBtn = document.getElementById('quick-log-btn-android');
-      const closeBtn = document.getElementById('close-sheet-android');
-      const sheet = document.getElementById('quick-log-sheet-android');
-      if (openBtn && sheet) {
-        openBtn.addEventListener('click', function () {
-          sheet.classList.remove('hidden');
-        });
-      }
-      if (closeBtn && sheet) {
-        closeBtn.addEventListener('click', function () {
-          sheet.classList.add('hidden');
-        });
-      }
-      if (sheet) {
-        sheet.addEventListener('click', function (e) {
-          if (e.target === sheet) sheet.classList.add('hidden');
-        });
-      }
-      const waterCard = document.getElementById('water-card-android');
-      const waterVal = document.getElementById('water-val-android');
-      let waterMl = 1750;
-      if (waterCard && waterVal) {
-        waterCard.addEventListener('click', function () {
-          waterMl += 250;
-          waterVal.textContent = waterMl.toLocaleString();
+      var waterBtn = document.getElementById('add-water-btn-and');
+      var waterVal = document.getElementById('water-val-and');
+      var ml = 2000;
+      if (waterBtn && waterVal) {
+        waterBtn.addEventListener('click', function () {
+          ml += 250;
+          waterVal.textContent = ml.toLocaleString();
         });
       }
     })();

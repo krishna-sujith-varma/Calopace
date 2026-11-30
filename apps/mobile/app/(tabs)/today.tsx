@@ -1,15 +1,31 @@
 import React from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Flame, Footprints, Droplets, Sparkles, Dumbbell, ChevronRight } from 'lucide-react-native';
+import { useRouter } from 'expo-router';
+import {
+  Zap,
+  Sparkles,
+  Dumbbell,
+  ChevronRight,
+  Check,
+  Wheat,
+  Droplets,
+  Plus,
+} from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
 import { colors, radius, spacing, typography } from '../../src/theme/tokens';
-import { GlassCard, GlassSurface } from '../../src/components/glass';
-import { ProgressRing, MacroBar, WeekAdherenceStrip, QuickLogModal } from '../../src/components/ui';
+import { GlassSurface } from '../../src/components/glass';
+import {
+  CalorieArcGauge,
+  SapphireBackdrop,
+  WeekAdherenceStrip,
+  QuickLogModal,
+} from '../../src/components/ui';
 import { useTodayStore } from '../../src/stores/todayStore';
 import { useAuthStore } from '../../src/stores/authStore';
 
 export default function TodayScreen() {
+  const router = useRouter();
   const {
     caloriesLogged,
     calorieTarget,
@@ -23,231 +39,267 @@ export default function TodayScreen() {
     waterTargetMl,
     stepCount,
     stepTarget,
+    dinnerLogged,
     quickLogOpen,
     setQuickLogOpen,
     logWater,
+    toggleComingUpDinner,
   } = useTodayStore();
 
   const { sensitiveMode, streakDays } = useAuthStore();
 
-  const caloriesLeft = Math.max(0, calorieTarget - caloriesLogged);
+  const stepPercent = Math.min(Math.round((stepCount / (stepTarget || 1)) * 100), 100);
+  const waterPercent = Math.min(Math.round((waterMl / (waterTargetMl || 1)) * 100), 100);
+  const carbsPercent = Math.min(Math.round((carbsLogged / (carbsTarget || 1)) * 100), 100);
+  const fatPercent = Math.min(Math.round((fatLogged / (fatTarget || 1)) * 100), 100);
+  const proteinPercent = Math.min(Math.round((proteinLogged / (proteinTarget || 1)) * 100), 100);
 
   const handleWaterPress = () => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     logWater(250);
   };
 
-  const stepsHistogram = [
-    { height: 45 },
-    { height: 75 },
-    { height: 50 },
-    { height: 85 },
-    { height: 60 },
-    { height: 90 },
-    { height: 78, active: true },
-  ];
+  const handleDinnerCheck = () => {
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    toggleComingUpDinner();
+  };
 
   return (
     <SafeAreaView style={styles.safeArea}>
+      <SapphireBackdrop />
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        {/* iOS Large-Title Header */}
+        {/* Calori-Style Greeting Header */}
         <View style={styles.headerRow}>
           <View>
             <View style={styles.titleRow}>
-              <Text style={styles.headerTitle}>Today</Text>
+              <Text style={styles.headerTitle}>Hi, Arjun!</Text>
               <View style={styles.streakBadge}>
-                <Flame color={colors.dark.stepsNeon} size={14} fill={colors.dark.stepsNeon} />
-                <Text style={styles.streakText}>{streakDays}</Text>
+                <Zap color={colors.dark.sapphireIce} size={13} fill={colors.dark.sapphireIce} />
+                <Text style={styles.streakText}>{streakDays}d</Text>
               </View>
             </View>
-            <Text style={styles.headerSubtitle}>Sunday, 29 November • iOS Adaptive</Text>
+            <Text style={styles.headerSubtitle}>Sunday, 29 Nov • Sapphire</Text>
           </View>
 
-          <View style={styles.avatar}>
+          <TouchableOpacity
+            style={styles.avatar}
+            activeOpacity={0.8}
+            onPress={() => router.push('/(tabs)/me')}
+          >
             <Text style={styles.avatarText}>AR</Text>
-          </View>
+          </TouchableOpacity>
         </View>
 
-        {/* 7-Day Week Adherence Strip */}
+        {/* 7-Day Strip with Vertical Frosted Glass Capsule on Active Day */}
         <WeekAdherenceStrip />
 
-        {/* Nutrition Hero Card (Blur Tier) */}
-        <GlassCard tier="blur" style={styles.sectionMargin}>
-          <View style={styles.cardHeader}>
-            <View style={styles.cardTitleGroup}>
-              <Flame color={colors.dark.calories} size={20} fill={colors.dark.calories} />
-              <Text style={styles.cardTitle}>Nutrition</Text>
-            </View>
-            <View style={styles.remainingPill}>
-              <Text style={styles.remainingPillText}>
-                {sensitiveMode ? 'On Target' : `${caloriesLeft.toLocaleString()} kcal left`}
+        {/* Centered 270° Sapphire Calorie Arc Gauge flanked by Planned & Left */}
+        <CalorieArcGauge
+          eaten={caloriesLogged}
+          planned={calorieTarget}
+          sensitiveMode={sensitiveMode}
+        />
+
+        {/* 3-Column Frosted Macro Glass Tiles */}
+        {!sensitiveMode && (
+          <View style={styles.macroTilesRow}>
+            {/* Carbs */}
+            <GlassSurface tier="translucent" radius={radius.xl} style={styles.macroTile}>
+              <View style={styles.macroTileHeader}>
+                <View
+                  style={[styles.macroIconBox, { backgroundColor: 'rgba(55, 129, 252, 0.25)' }]}
+                >
+                  <Wheat color={colors.dark.macroCarbs} size={14} />
+                </View>
+                <Text style={styles.macroTileLabel}>Carbs</Text>
+              </View>
+              <View style={styles.macroTrack}>
+                <View
+                  style={[
+                    styles.macroFill,
+                    { width: `${carbsPercent}%`, backgroundColor: colors.dark.macroCarbs },
+                  ]}
+                />
+              </View>
+              <Text style={styles.macroTileNums}>
+                {Math.round(carbsLogged)} / {carbsTarget}g
+              </Text>
+            </GlassSurface>
+
+            {/* Fat */}
+            <GlassSurface tier="translucent" radius={radius.xl} style={styles.macroTile}>
+              <View style={styles.macroTileHeader}>
+                <View
+                  style={[styles.macroIconBox, { backgroundColor: 'rgba(203, 233, 253, 0.20)' }]}
+                >
+                  <Droplets color={colors.dark.macroFat} size={14} />
+                </View>
+                <Text style={styles.macroTileLabel}>Fat</Text>
+              </View>
+              <View style={styles.macroTrack}>
+                <View
+                  style={[
+                    styles.macroFill,
+                    { width: `${fatPercent}%`, backgroundColor: colors.dark.macroFat },
+                  ]}
+                />
+              </View>
+              <Text style={styles.macroTileNums}>
+                {Math.round(fatLogged)} / {fatTarget}g
+              </Text>
+            </GlassSurface>
+
+            {/* Protein */}
+            <GlassSurface tier="translucent" radius={radius.xl} style={styles.macroTile}>
+              <View style={styles.macroTileHeader}>
+                <View style={[styles.macroIconBox, { backgroundColor: 'rgba(66, 45, 178, 0.55)' }]}>
+                  <Dumbbell color={colors.dark.macroProtein} size={14} />
+                </View>
+                <Text style={styles.macroTileLabel}>Protein</Text>
+              </View>
+              <View style={styles.macroTrack}>
+                <View
+                  style={[
+                    styles.macroFill,
+                    { width: `${proteinPercent}%`, backgroundColor: colors.dark.macroProtein },
+                  ]}
+                />
+              </View>
+              <Text style={styles.macroTileNums}>
+                {Math.round(proteinLogged)} / {proteinTarget}g
+              </Text>
+            </GlassSurface>
+          </View>
+        )}
+
+        {/* Full-Width Frosted Glass Pill CTA (Ask AI Coach) */}
+        <TouchableOpacity
+          activeOpacity={0.85}
+          onPress={() => {
+            void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            router.push('/coach');
+          }}
+        >
+          <GlassSurface tier="capsule" radius={radius.pill} contentStyle={styles.coachPillContent}>
+            <View style={styles.coachLeft}>
+              <View style={styles.coachIconCircle}>
+                <Sparkles color={colors.dark.sapphireIce} size={16} />
+              </View>
+              <Text style={styles.coachText}>
+                {sensitiveMode
+                  ? 'Ask AI Coach • Habit Check-in'
+                  : 'Ask AI Coach • +28g Protein Idea'}
               </Text>
             </View>
+            <ChevronRight color={colors.dark.sapphireIce} size={18} />
+          </GlassSurface>
+        </TouchableOpacity>
+
+        {/* Coming Up Meal Card */}
+        <View style={styles.sectionBlock}>
+          <View style={styles.sectionHeaderRow}>
+            <Text style={styles.sectionHeading}>Coming Up</Text>
+            <TouchableOpacity onPress={() => router.push('/(tabs)/food')}>
+              <Text style={styles.sectionLink}>Log meal</Text>
+            </TouchableOpacity>
           </View>
 
-          <View style={styles.nutritionRow}>
-            <View style={styles.calorieTexts}>
-              {sensitiveMode ? (
-                <Text style={styles.calorieValue}>Consistent</Text>
-              ) : (
-                <View style={styles.calorieNumbers}>
-                  <Text style={styles.calorieValue}>{caloriesLogged.toLocaleString()}</Text>
-                  <Text style={styles.calorieTarget}> / {calorieTarget.toLocaleString()} kcal</Text>
-                </View>
-              )}
-              <Text style={styles.calorieSubtext}>Dal tadka, 2 rotis & paneer logged</Text>
-            </View>
-
-            <ProgressRing
-              size={64}
-              strokeWidth={7}
-              current={caloriesLogged}
-              target={calorieTarget}
-              color={colors.dark.calories}
-              showCenterText={!sensitiveMode}
-            />
-          </View>
-
-          {/* Macro Breakdown Bars */}
-          {!sensitiveMode && (
-            <View style={styles.macroGrid}>
-              <View style={styles.macroCol}>
-                <MacroBar
-                  label="Protein"
-                  currentGrams={proteinLogged}
-                  targetGrams={proteinTarget}
-                  color={colors.dark.macroProtein}
-                />
+          <GlassSurface tier="translucent" radius={radius.xl} contentStyle={styles.comingUpContent}>
+            <View style={styles.comingUpLeft}>
+              <View style={styles.mealThumbCircle}>
+                <Text style={styles.mealThumbEmoji}>🍲</Text>
               </View>
-              <View style={styles.macroCol}>
-                <MacroBar
-                  label="Carbs"
-                  currentGrams={carbsLogged}
-                  targetGrams={carbsTarget}
-                  color={colors.dark.macroCarbs}
-                />
-              </View>
-              <View style={styles.macroCol}>
-                <MacroBar
-                  label="Fat"
-                  currentGrams={fatLogged}
-                  targetGrams={fatTarget}
-                  color={colors.dark.macroFat}
-                />
+              <View style={styles.comingUpInfo}>
+                <Text style={styles.comingUpTag}>
+                  {sensitiveMode ? 'Dinner • Balanced' : 'Dinner • 540 kcal'}
+                </Text>
+                <Text style={styles.comingUpTitle}>Dal Tadka & 2 Phulkas</Text>
+                {!sensitiveMode && <Text style={styles.comingUpMacros}>P 22g • C 68g • F 14g</Text>}
               </View>
             </View>
-          )}
-        </GlassCard>
+            <TouchableOpacity
+              style={[styles.checkCircleBtn, dinnerLogged && styles.checkCircleBtnDone]}
+              activeOpacity={0.8}
+              onPress={handleDinnerCheck}
+            >
+              <Check color={dinnerLogged ? '#06080E' : colors.dark.sapphireIce} size={18} />
+            </TouchableOpacity>
+          </GlassSurface>
+        </View>
 
-        {/* 2-Column Grid: Steps & Water */}
+        {/* 2-Column Steps & Hydration Glass Cards */}
         <View style={styles.grid2Col}>
-          {/* Steps Card */}
-          <GlassSurface tier="translucent" style={styles.halfCard}>
-            <View style={styles.halfCardInner}>
-              <View style={styles.halfCardHeader}>
-                <View style={styles.cardTitleGroup}>
-                  <Footprints color={colors.dark.steps} size={16} />
-                  <Text style={styles.halfCardTitle}>Steps</Text>
-                </View>
-                <Text style={styles.badgeText}>HealthKit</Text>
+          {/* Steps */}
+          <GlassSurface tier="translucent" radius={radius.xl} style={styles.halfCard}>
+            <View style={styles.halfHeader}>
+              <Text style={styles.halfTitle}>Steps</Text>
+              <View style={styles.stepPillBadge}>
+                <Text style={styles.stepPillText}>{stepPercent}%</Text>
               </View>
-
-              {/* Mini Histogram */}
-              <View style={styles.histogram}>
-                {stepsHistogram.map((bar, i) => (
-                  <View
-                    key={i}
-                    style={[
-                      styles.histBar,
-                      { height: `${bar.height}%` },
-                      bar.active && styles.histBarActive,
-                    ]}
-                  />
-                ))}
-              </View>
-
-              <View style={styles.statLine}>
-                <Text style={styles.statBig}>{stepCount.toLocaleString()}</Text>
-                <Text style={styles.statSub}>/ {(stepTarget / 1000).toFixed(0)}k</Text>
-              </View>
+            </View>
+            <View style={styles.statLine}>
+              <Text style={styles.statBig}>{stepCount.toLocaleString()}</Text>
+              <Text style={styles.statSub}> / {(stepTarget / 1000).toFixed(0)}k</Text>
+            </View>
+            <View style={styles.miniProgressTrack}>
+              <View
+                style={[
+                  styles.miniProgressFill,
+                  { width: `${stepPercent}%`, backgroundColor: colors.dark.sapphireAzure },
+                ]}
+              />
             </View>
           </GlassSurface>
 
-          {/* Water Card (Interactive: tap to add 250ml) */}
-          <TouchableOpacity activeOpacity={0.8} onPress={handleWaterPress} style={styles.halfCard}>
-            <GlassSurface tier="translucent" style={styles.fillHeight}>
-              <View style={styles.halfCardInner}>
-                <View style={styles.halfCardHeader}>
-                  <View style={styles.cardTitleGroup}>
-                    <Droplets color={colors.dark.water} size={16} />
-                    <Text style={styles.halfCardTitle}>Water</Text>
-                  </View>
-                  <Text style={[styles.badgeText, { color: colors.dark.water, fontWeight: '700' }]}>
-                    +250 ml
-                  </Text>
+          {/* Water (Interactive +250ml) */}
+          <TouchableOpacity activeOpacity={0.85} onPress={handleWaterPress} style={styles.halfCard}>
+            <GlassSurface tier="translucent" radius={radius.xl} style={styles.fillHeight}>
+              <View style={styles.halfHeader}>
+                <Text style={styles.halfTitle}>Water</Text>
+                <View style={styles.waterAddPill}>
+                  <Text style={styles.waterAddText}>+250ml</Text>
                 </View>
-
-                <View style={styles.ringCenter}>
-                  <ProgressRing
-                    size={46}
-                    strokeWidth={5}
-                    current={waterMl}
-                    target={waterTargetMl}
-                    color={colors.dark.water}
-                    showCenterText={true}
-                  />
-                </View>
-
-                <View style={styles.statLine}>
-                  <Text style={styles.statBig}>{waterMl.toLocaleString()}</Text>
-                  <Text style={styles.statSub}>/ {(waterTargetMl / 1000).toFixed(1)} L</Text>
-                </View>
+              </View>
+              <View style={styles.statLine}>
+                <Text style={styles.statBig}>{waterMl.toLocaleString()}</Text>
+                <Text style={styles.statSub}> ml</Text>
+              </View>
+              <View style={styles.miniProgressTrack}>
+                <View
+                  style={[
+                    styles.miniProgressFill,
+                    { width: `${waterPercent}%`, backgroundColor: colors.dark.sapphireIce },
+                  ]}
+                />
               </View>
             </GlassSurface>
           </TouchableOpacity>
         </View>
 
-        {/* AI Coach Suggestion Pill Card */}
-        <TouchableOpacity activeOpacity={0.8}>
-          <GlassSurface tier="translucent" radius={radius.pill} style={styles.coachPill}>
-            <View style={styles.coachPillInner}>
-              <View style={styles.coachLeft}>
-                <Sparkles color={colors.dark.stepsNeon} size={18} />
-                <Text style={styles.coachText}>Ask coach: "Swap dinner for protein?"</Text>
+        {/* Today's Workout Preview */}
+        <TouchableOpacity activeOpacity={0.85} onPress={() => router.push('/(tabs)/train')}>
+          <GlassSurface
+            tier="translucent"
+            radius={radius.xl}
+            contentStyle={styles.workoutPreviewContent}
+          >
+            <View style={styles.workoutLeft}>
+              <View style={styles.workoutThumb}>
+                <Dumbbell color={colors.dark.sapphireIce} size={20} />
               </View>
-              <ChevronRight color={colors.dark.textMuted} size={16} />
+              <View>
+                <Text style={styles.workoutTitle}>Upper Body Strength</Text>
+                <Text style={styles.workoutSub}>45 min • 75% complete</Text>
+              </View>
+            </View>
+            <View style={styles.resumePill}>
+              <Text style={styles.resumeText}>Resume</Text>
             </View>
           </GlassSurface>
         </TouchableOpacity>
-
-        {/* Today's Workout Card */}
-        <GlassCard tier="blur" style={styles.workoutCard}>
-          <View style={styles.workoutHeader}>
-            <View>
-              <Text style={styles.workoutTag}>TODAY'S WORKOUT</Text>
-              <Text style={styles.workoutTitle}>Upper Body Strength</Text>
-            </View>
-            <View style={styles.timeBadge}>
-              <Text style={styles.timeBadgeText}>45 min</Text>
-            </View>
-          </View>
-          <View style={styles.workoutFooter}>
-            <Text style={styles.workoutSubtitle}>5 exercises • Progression ready</Text>
-            <TouchableOpacity
-              style={styles.startButton}
-              activeOpacity={0.8}
-              onPress={() => {
-                void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-              }}
-            >
-              <Dumbbell color="#FFFFFF" size={14} />
-              <Text style={styles.startButtonText}>Start</Text>
-            </TouchableOpacity>
-          </View>
-        </GlassCard>
       </ScrollView>
 
-      {/* Floating Center Action Button for Quick Log */}
+      {/* Floating Quick Log FAB */}
       <View style={styles.fabContainer} pointerEvents="box-none">
         <TouchableOpacity
           style={styles.fabButton}
@@ -257,11 +309,10 @@ export default function TodayScreen() {
             setQuickLogOpen(true);
           }}
         >
-          <Text style={styles.fabIcon}>+</Text>
+          <Plus color={colors.dark.sapphireDeep} size={26} strokeWidth={2.5} />
         </TouchableOpacity>
       </View>
 
-      {/* Quick Log Modal Sheet */}
       <QuickLogModal
         visible={quickLogOpen}
         onClose={() => setQuickLogOpen(false)}
@@ -279,14 +330,13 @@ const styles = StyleSheet.create({
   scrollContent: {
     paddingHorizontal: spacing.pageMargin,
     paddingTop: spacing.xs,
-    paddingBottom: 90,
+    paddingBottom: 96,
     gap: spacing.md,
   },
   headerRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: spacing.xs,
   },
   titleRow: {
     flexDirection: 'row',
@@ -304,262 +354,301 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: radius.pill,
-    backgroundColor: colors.dark.surfaceHigh,
+    backgroundColor: 'rgba(25, 81, 252, 0.25)',
     borderWidth: 1,
-    borderColor: colors.dark.outlineVariant,
+    borderColor: 'rgba(203, 233, 253, 0.25)',
   },
   streakText: {
     ...typography.labelSm,
-    fontWeight: '800',
-    color: colors.dark.stepsNeon,
+    color: colors.dark.sapphireIce,
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
   },
   headerSubtitle: {
     ...typography.bodyMd,
-    color: colors.dark.textMuted,
+    color: colors.dark.textSecondary,
     marginTop: 2,
   },
   avatar: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: colors.dark.surfaceHigh,
-    borderWidth: 1,
-    borderColor: colors.dark.outlineVariant,
-    alignItems: 'center',
+    width: 44,
+    height: 44,
+    borderRadius: radius.pill,
+    backgroundColor: colors.dark.sapphireCobalt,
+    borderWidth: 2,
+    borderColor: 'rgba(203, 233, 253, 0.45)',
     justifyContent: 'center',
+    alignItems: 'center',
   },
   avatarText: {
-    ...typography.labelMd,
+    ...typography.labelLg,
+    color: colors.dark.sapphireIce,
     fontWeight: '800',
-    color: colors.dark.primary,
   },
-  sectionMargin: {
-    marginTop: spacing.xs,
-  },
-  cardHeader: {
+  macroTilesRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: spacing.sm,
+    gap: spacing.gutter12,
   },
-  cardTitleGroup: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  cardTitle: {
-    ...typography.titleLg,
-    color: colors.dark.textPrimary,
-  },
-  remainingPill: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: radius.pill,
-    backgroundColor: 'rgba(255, 255, 255, 0.10)',
-  },
-  remainingPillText: {
-    ...typography.labelSm,
-    color: colors.dark.textSecondary,
-    fontWeight: '600',
-  },
-  nutritionRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingVertical: spacing.xs,
-  },
-  calorieTexts: {
+  macroTile: {
     flex: 1,
   },
-  calorieNumbers: {
+  macroTileHeader: {
     flexDirection: 'row',
-    alignItems: 'baseline',
-  },
-  calorieValue: {
-    ...typography.displayLg,
-    color: colors.dark.textPrimary,
-  },
-  calorieTarget: {
-    ...typography.bodyMd,
-    color: colors.dark.textMuted,
-    marginLeft: 4,
-  },
-  calorieSubtext: {
-    ...typography.bodySm,
-    color: colors.dark.textMuted,
-    marginTop: 2,
-  },
-  macroGrid: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-    paddingTop: spacing.md,
-    borderTopWidth: 1,
-    borderTopColor: 'rgba(255, 255, 255, 0.08)',
-  },
-  macroCol: {
-    flex: 1,
-  },
-  grid2Col: {
-    flexDirection: 'row',
-    gap: spacing.md,
-  },
-  halfCard: {
-    flex: 1,
-    borderRadius: radius.xl,
-  },
-  fillHeight: {
-    flex: 1,
-    borderRadius: radius.xl,
-  },
-  halfCardInner: {
-    padding: spacing.md,
-    gap: spacing.sm,
-  },
-  halfCardHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
+    gap: 6,
+    marginBottom: 8,
   },
-  halfCardTitle: {
-    ...typography.titleMd,
-    color: colors.dark.textPrimary,
-  },
-  badgeText: {
-    ...typography.labelSm,
-    color: colors.dark.textMuted,
-  },
-  histogram: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    justifyContent: 'space-between',
-    height: 38,
-    paddingHorizontal: 2,
-  },
-  histBar: {
-    width: 6,
-    borderRadius: radius.pill,
-    backgroundColor: 'rgba(37, 99, 235, 0.35)',
-  },
-  histBarActive: {
-    backgroundColor: colors.dark.steps,
-  },
-  ringCenter: {
+  macroIconBox: {
+    width: 26,
+    height: 26,
+    borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 2,
   },
-  statLine: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    justifyContent: 'space-between',
-  },
-  statBig: {
-    ...typography.titleLg,
-    fontWeight: '800',
+  macroTileLabel: {
+    ...typography.labelMd,
     color: colors.dark.textPrimary,
+    fontWeight: '600',
   },
-  statSub: {
+  macroTrack: {
+    width: '100%',
+    height: 6,
+    borderRadius: radius.pill,
+    backgroundColor: colors.dark.surfaceHigh,
+    overflow: 'hidden',
+    marginBottom: 8,
+  },
+  macroFill: {
+    height: '100%',
+    borderRadius: radius.pill,
+  },
+  macroTileNums: {
     ...typography.labelSm,
-    color: colors.dark.textMuted,
+    color: colors.dark.textSecondary,
+    fontVariant: ['tabular-nums'],
   },
-  coachPill: {
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm + 2,
-  },
-  coachPillInner: {
+  coachPillContent: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    paddingVertical: 10,
+    paddingHorizontal: 14,
   },
   coachLeft: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
   },
+  coachIconCircle: {
+    width: 32,
+    height: 32,
+    borderRadius: radius.pill,
+    backgroundColor: 'rgba(203, 233, 253, 0.2)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   coachText: {
-    ...typography.labelMd,
+    ...typography.labelLg,
     color: colors.dark.textPrimary,
-    fontWeight: '600',
   },
-  workoutCard: {
-    marginBottom: spacing.sm,
+  sectionBlock: {
+    gap: spacing.sm,
   },
-  workoutHeader: {
+  sectionHeaderRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    marginBottom: spacing.sm,
+    alignItems: 'center',
   },
-  workoutTag: {
+  sectionHeading: {
+    ...typography.titleMd,
+    color: colors.dark.textPrimary,
+  },
+  sectionLink: {
+    ...typography.labelMd,
+    color: colors.dark.sapphireIce,
+    fontWeight: '600',
+  },
+  comingUpContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: 12,
+  },
+  comingUpLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    flex: 1,
+  },
+  mealThumbCircle: {
+    width: 52,
+    height: 52,
+    borderRadius: radius.pill,
+    backgroundColor: colors.dark.surfaceHigh,
+    borderWidth: 1,
+    borderColor: 'rgba(203, 233, 253, 0.3)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  mealThumbEmoji: {
+    fontSize: 22,
+  },
+  comingUpInfo: {
+    flex: 1,
+    gap: 2,
+  },
+  comingUpTag: {
     ...typography.labelSm,
-    color: colors.dark.primary,
+    color: colors.dark.sapphireIce,
+    fontVariant: ['tabular-nums'],
+  },
+  comingUpTitle: {
+    ...typography.titleMd,
+    color: colors.dark.textPrimary,
+  },
+  comingUpMacros: {
+    ...typography.labelSm,
+    color: colors.dark.outline,
+    fontVariant: ['tabular-nums'],
+  },
+  checkCircleBtn: {
+    width: 42,
+    height: 42,
+    borderRadius: radius.pill,
+    backgroundColor: 'rgba(25, 81, 252, 0.3)',
+    borderWidth: 1,
+    borderColor: 'rgba(203, 233, 253, 0.35)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  checkCircleBtnDone: {
+    backgroundColor: colors.dark.sapphireIce,
+  },
+  grid2Col: {
+    flexDirection: 'row',
+    gap: spacing.gutter12,
+  },
+  halfCard: {
+    flex: 1,
+  },
+  fillHeight: {
+    flex: 1,
+  },
+  halfHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  halfTitle: {
+    ...typography.labelMd,
+    color: colors.dark.textSecondary,
+  },
+  stepPillBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: radius.pill,
+    backgroundColor: 'rgba(25, 81, 252, 0.3)',
+  },
+  stepPillText: {
+    ...typography.labelSm,
+    color: colors.dark.sapphireIce,
+    fontVariant: ['tabular-nums'],
+  },
+  waterAddPill: {
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: radius.pill,
+    backgroundColor: 'rgba(203, 233, 253, 0.25)',
+  },
+  waterAddText: {
+    ...typography.labelSm,
+    color: colors.dark.sapphireIce,
     fontWeight: '700',
-    letterSpacing: 0.5,
+    fontVariant: ['tabular-nums'],
+  },
+  statLine: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    marginBottom: 10,
+  },
+  statBig: {
+    ...typography.headlineMd,
+    color: colors.dark.textPrimary,
+    fontVariant: ['tabular-nums'],
+  },
+  statSub: {
+    ...typography.labelSm,
+    color: colors.dark.outline,
+  },
+  miniProgressTrack: {
+    width: '100%',
+    height: 6,
+    borderRadius: radius.pill,
+    backgroundColor: colors.dark.surfaceHigh,
+    overflow: 'hidden',
+  },
+  miniProgressFill: {
+    height: '100%',
+    borderRadius: radius.pill,
+  },
+  workoutPreviewContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: 12,
+  },
+  workoutLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  workoutThumb: {
+    width: 48,
+    height: 48,
+    borderRadius: radius.md,
+    backgroundColor: 'rgba(11, 44, 177, 0.45)',
+    borderWidth: 1,
+    borderColor: 'rgba(203, 233, 253, 0.25)',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   workoutTitle: {
     ...typography.titleMd,
     color: colors.dark.textPrimary,
-    marginTop: 2,
   },
-  timeBadge: {
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: radius.pill,
-    backgroundColor: 'rgba(0, 0, 0, 0.4)',
-  },
-  timeBadgeText: {
-    ...typography.labelSm,
-    color: colors.dark.textSecondary,
-    fontWeight: '700',
-  },
-  workoutFooter: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingTop: spacing.xs,
-  },
-  workoutSubtitle: {
-    ...typography.bodySm,
-    color: colors.dark.textMuted,
-  },
-  startButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: radius.md,
-    backgroundColor: colors.dark.primaryContainer,
-  },
-  startButtonText: {
+  workoutSub: {
     ...typography.labelMd,
-    color: '#FFFFFF',
-    fontWeight: '700',
+    color: colors.dark.outline,
+    fontVariant: ['tabular-nums'],
+  },
+  resumePill: {
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: radius.pill,
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    borderWidth: 1,
+    borderColor: 'rgba(203, 233, 253, 0.3)',
+  },
+  resumeText: {
+    ...typography.labelLg,
+    color: colors.dark.textPrimary,
   },
   fabContainer: {
     position: 'absolute',
-    bottom: 24,
-    left: 0,
-    right: 0,
-    alignItems: 'center',
+    bottom: 20,
+    right: 20,
   },
   fabButton: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: colors.dark.primaryContainer,
-    alignItems: 'center',
+    width: 54,
+    height: 54,
+    borderRadius: radius.pill,
+    backgroundColor: colors.dark.sapphireIce,
     justifyContent: 'center',
-    shadowColor: colors.dark.primaryContainer,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.45,
-    shadowRadius: 14,
-    elevation: 10,
-  },
-  fabIcon: {
-    color: '#FFFFFF',
-    fontSize: 28,
-    fontWeight: '700',
-    lineHeight: 32,
+    alignItems: 'center',
+    shadowColor: colors.dark.sapphireElectric,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.5,
+    shadowRadius: 16,
+    elevation: 8,
   },
 });

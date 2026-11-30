@@ -1,15 +1,16 @@
 import React from 'react';
 import { Tabs } from 'expo-router';
 import { StyleSheet, Platform } from 'react-native';
-import { Flame, Utensils, Dumbbell, TrendingUp, User } from 'lucide-react-native';
+import { Home, Utensils, Dumbbell, TrendingUp, User } from 'lucide-react-native';
+import { colors } from '../../src/theme/tokens';
 
 export default function TabsLayout() {
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: '#D4FB44',
-        tabBarInactiveTintColor: '#64748B',
+        tabBarActiveTintColor: colors.dark.sapphireIce,
+        tabBarInactiveTintColor: colors.dark.outline,
         tabBarStyle: styles.tabBar,
         tabBarLabelStyle: styles.tabBarLabel,
       }}
@@ -18,7 +19,7 @@ export default function TabsLayout() {
         name="today"
         options={{
           title: 'Today',
-          tabBarIcon: ({ color, size }) => <Flame color={color} size={size ?? 22} />,
+          tabBarIcon: ({ color, size }) => <Home color={color} size={size ?? 22} />,
         }}
       />
       <Tabs.Screen
@@ -55,8 +56,8 @@ export default function TabsLayout() {
 
 const styles = StyleSheet.create({
   tabBar: {
-    backgroundColor: '#121622',
-    borderTopColor: 'rgba(255, 255, 255, 0.08)',
+    backgroundColor: 'rgba(6, 8, 14, 0.92)',
+    borderTopColor: 'rgba(203, 233, 253, 0.16)',
     borderTopWidth: 1,
     height: Platform.OS === 'ios' ? 88 : 68,
     paddingTop: 8,

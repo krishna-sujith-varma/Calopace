@@ -1,113 +1,137 @@
 /**
- * Calopace Design System Tokens
+ * Calopace Design System Tokens — ZIR TECH Sapphire Palette
  * Ported directly from Google Stitch specifications and Brand Single Source of Truth.
  */
 
-export const colors = {
-  dark: {
-    // Backgrounds & Gradients
-    bgStart: '#070B14',
-    bgEnd: '#0E1629',
-    surface: '#0F131D',
-    surfaceLow: '#171B26',
-    surfaceContainer: '#1B1F2A',
-    surfaceHigh: '#262A34',
-    surfaceHighest: '#313540',
+export const sapphire = {
+  deep: '#03195b',
+  cobalt: '#0b2cb1',
+  electric: '#1951fc',
+  azure: '#3781fc',
+  ice: '#cbe9fd',
+} as const;
 
-    // Glass Surfaces
-    glassBlur: 'rgba(23, 27, 38, 0.85)',
-    glassTranslucent: 'rgba(255, 255, 255, 0.05)',
-    glassSolid: '#0F131D',
-    glassBorder: 'rgba(255, 255, 255, 0.10)',
-    glassBorderHighlight: 'rgba(255, 255, 255, 0.16)',
+export const colors = {
+  sapphire,
+  dark: {
+    // Sapphire Core
+    sapphireDeep: sapphire.deep,
+    sapphireCobalt: sapphire.cobalt,
+    sapphireElectric: sapphire.electric,
+    sapphireAzure: sapphire.azure,
+    sapphireIce: sapphire.ice,
+
+    // Backgrounds & Gradients
+    bgStart: '#06080E',
+    bgEnd: '#0D1322',
+    surface: '#0A0D16',
+    surfaceLow: '#101522',
+    surfaceContainer: '#141A29',
+    surfaceHigh: '#1B2336',
+    surfaceHighest: '#232D45',
+
+    // Glass Surfaces (Sapphire Frosted System)
+    glassBlur: 'rgba(20, 26, 41, 0.72)',
+    glassTranslucent: 'rgba(20, 26, 41, 0.58)',
+    glassCapsule: 'rgba(255, 255, 255, 0.10)',
+    glassSolid: '#0A0D16',
+    glassBorder: 'rgba(255, 255, 255, 0.14)',
+    glassBorderHighlight: 'rgba(203, 233, 253, 0.28)',
 
     // Primaries & Accents
-    primary: '#618BFF',
-    primaryContainer: '#2563EB',
-    onPrimary: '#00174B',
+    primary: '#3781fc',
+    primaryContainer: '#1951fc',
+    onPrimary: '#06080E',
     onPrimaryContainer: '#FFFFFF',
 
-    secondary: '#FFB59D',
-    secondaryContainer: '#B83900',
-    onSecondary: '#5D1900',
+    secondary: '#cbe9fd',
+    secondaryContainer: '#0b2cb1',
+    onSecondary: '#03195b',
 
-    tertiary: '#75D1FF',
-    tertiaryContainer: '#C2E8FF',
+    tertiary: '#cbe9fd',
+    tertiaryContainer: '#0b2cb1',
 
-    outline: '#8D90A0',
-    outlineVariant: '#434655',
+    outline: '#94A3B8',
+    outlineVariant: '#28334D',
 
-    // Calopace Functional Metrics
-    calories: '#FF6B35', // Warm orange
-    water: '#00C2FF', // Hydro cyan
-    progress: '#00E676', // Emerald
-    steps: '#2563EB', // Stitch Blue
-    stepsNeon: '#D4FB44', // Neon lime accent
+    // Calopace Functional Metrics (Sapphire Unified)
+    calories: '#3781fc', // Sapphire Azure arc & calorie accent
+    water: '#cbe9fd', // Sapphire Ice
+    progress: '#00E676', // Emerald positive delta
+    steps: '#1951fc', // Electric Sapphire
+    stepsNeon: '#cbe9fd', // Luminous Sapphire Ice
 
     // Macros
-    macroProtein: '#8B7CFF', // Soft Purple
-    macroCarbs: '#FFB800', // Gold
-    macroFat: '#FF5C8A', // Coral Pink
+    macroProtein: '#C7BFFF', // Soft Luminous Violet
+    macroCarbs: '#3781fc', // Sapphire Azure
+    macroFat: '#cbe9fd', // Sapphire Ice
 
     // Text & Content
     textPrimary: '#FFFFFF',
-    textSecondary: '#DFE2F0',
-    textMuted: '#8D90A0',
-    textDim: '#434655',
+    textSecondary: '#CBD5E1',
+    textMuted: '#94A3B8',
+    textDim: '#28334D',
 
     // Status
-    success: '#00E676',
-    warning: '#FFB800',
+    success: '#00E475',
+    warning: '#3781fc',
     error: '#FFB4AB',
     errorContainer: '#93000A',
   },
   light: {
-    bgStart: '#FAF8FF',
-    bgEnd: '#EBEDFC',
-    surface: '#FAF8FF',
-    surfaceLow: '#F1F3FF',
-    surfaceContainer: '#EBEDFC',
-    surfaceHigh: '#E5E7F6',
-    surfaceHighest: '#DFE2F0',
+    sapphireDeep: sapphire.deep,
+    sapphireCobalt: sapphire.cobalt,
+    sapphireElectric: sapphire.electric,
+    sapphireAzure: sapphire.azure,
+    sapphireIce: sapphire.ice,
+
+    bgStart: '#F5F9FF',
+    bgEnd: '#E3EEFF',
+    surface: '#F5F9FF',
+    surfaceLow: '#EDF4FF',
+    surfaceContainer: '#E3EEFF',
+    surfaceHigh: '#D8E7FE',
+    surfaceHighest: '#CBE9FD',
 
     glassBlur: 'rgba(255, 255, 255, 0.88)',
-    glassTranslucent: 'rgba(0, 0, 0, 0.03)',
+    glassTranslucent: 'rgba(237, 244, 255, 0.82)',
+    glassCapsule: 'rgba(216, 231, 254, 0.85)',
     glassSolid: '#FFFFFF',
-    glassBorder: 'rgba(0, 0, 0, 0.08)',
-    glassBorderHighlight: 'rgba(0, 0, 0, 0.12)',
+    glassBorder: 'rgba(184, 199, 224, 0.6)',
+    glassBorderHighlight: 'rgba(25, 81, 252, 0.25)',
 
-    primary: '#004AC6',
-    primaryContainer: '#2563EB',
+    primary: '#0b2cb1',
+    primaryContainer: '#1951fc',
     onPrimary: '#FFFFFF',
-    onPrimaryContainer: '#EEEFFF',
+    onPrimaryContainer: '#FFFFFF',
 
-    secondary: '#AB3500',
-    secondaryContainer: '#FE6A34',
+    secondary: '#03195b',
+    secondaryContainer: '#3781fc',
     onSecondary: '#FFFFFF',
 
     tertiary: '#006688',
-    tertiaryContainer: '#D6EFFF',
+    tertiaryContainer: '#cbe9fd',
 
-    outline: '#737686',
-    outlineVariant: '#C3C6D7',
+    outline: '#64708D',
+    outlineVariant: '#B8C7E0',
 
-    calories: '#D84918',
-    water: '#0083B0',
-    progress: '#008A45',
-    steps: '#2563EB',
-    stepsNeon: '#5A7D00',
+    calories: '#1951fc',
+    water: '#006688',
+    progress: '#006D35',
+    steps: '#1951fc',
+    stepsNeon: '#0b2cb1',
 
     macroProtein: '#5A49CB',
-    macroCarbs: '#7C5800',
-    macroFat: '#B32053',
+    macroCarbs: '#0b2cb1',
+    macroFat: '#006688',
 
-    textPrimary: '#171B26',
-    textSecondary: '#434655',
-    textMuted: '#737686',
-    textDim: '#C3C6D7',
+    textPrimary: '#0B1224',
+    textSecondary: '#36415C',
+    textMuted: '#64708D',
+    textDim: '#B8C7E0',
 
-    success: '#008A45',
-    warning: '#7C5800',
+    success: '#006D35',
+    warning: '#0b2cb1',
     error: '#BA1A1A',
     errorContainer: '#FFDAD6',
   },
@@ -131,7 +155,7 @@ export const radius = {
   md: 14,
   lg: 16,
   xl: 20,
-  card: 22,
+  card: 20,
   xxl: 24,
   pill: 9999,
 } as const;
@@ -144,8 +168,8 @@ export const typography = {
     fontWeight: '800' as const,
   },
   headlineLg: {
-    fontSize: 26,
-    lineHeight: 32,
+    fontSize: 28,
+    lineHeight: 34,
     letterSpacing: -0.4,
     fontWeight: '700' as const,
   },
@@ -192,8 +216,8 @@ export const typography = {
     fontWeight: '500' as const,
   },
   labelSm: {
-    fontSize: 11,
-    lineHeight: 14,
+    fontSize: 12,
+    lineHeight: 16,
     letterSpacing: 0.2,
     fontWeight: '500' as const,
   },

@@ -1,28 +1,24 @@
 import React from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Switch, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import {
-  Crown,
-  ShieldCheck,
-  Download,
-  Trash2,
-  ChevronRight,
-  Sparkles,
-  Info,
-} from 'lucide-react-native';
-import { GlassCard } from '@/components/glass/GlassCard';
+import { useRouter } from 'expo-router';
+import { Crown, ShieldCheck, Download, Trash2, ChevronRight, Info } from 'lucide-react-native';
+import { GlassCard, GlassSurface } from '@/components/glass';
+import { SapphireBackdrop } from '@/components/ui/SapphireBackdrop';
 import { useAuthStore } from '@/stores/authStore';
 import { colors, radius, spacing, typography } from '@/theme/tokens';
 import { BRAND } from '@/brand';
 
 export default function MeScreen() {
+  const router = useRouter();
   const { sensitiveMode, setSensitiveMode } = useAuthStore();
   const [useMetric, setUseMetric] = React.useState(true);
+  const [indianUnits, setIndianUnits] = React.useState(true);
 
   const handleExportData = () => {
     Alert.alert(
       'Export Health Data',
-      'A full JSON archive containing your nutrition logs, weight entries, and workout history will be exported to your device.',
+      'A full JSON archive containing your nutrition logs, weight entries, and workout history will be prepared.',
       [
         { text: 'Cancel', style: 'cancel' },
         { text: 'Export JSON', onPress: () => {} },
@@ -32,84 +28,61 @@ export default function MeScreen() {
 
   const handleDeleteAccount = () => {
     Alert.alert(
-      'Delete Account',
-      'Are you sure you want to permanently delete your account and all health data? This action is irreversible.',
+      'Delete Account & Data',
+      'This will permanently erase your profile, meal logs, and biometric data. This action cannot be undone.',
       [
         { text: 'Cancel', style: 'cancel' },
-        { text: 'Delete', style: 'destructive', onPress: () => {} },
+        {
+          text: 'Sign Out & Reset',
+          style: 'destructive',
+          onPress: () => router.replace('/onboarding'),
+        },
       ],
     );
   };
 
   return (
     <SafeAreaView style={styles.safeArea}>
+      <SapphireBackdrop />
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+        <Text style={styles.screenTitle}>Profile & Settings</Text>
+
         {/* User Profile Header Card */}
-        <View style={styles.profileHeader}>
-          <View style={styles.avatarLarge}>
-            <Text style={styles.avatarLargeText}>AR</Text>
+        <GlassSurface tier="translucent" radius={radius.xl} contentStyle={styles.profileRow}>
+          <View style={styles.avatarCircle}>
+            <Text style={styles.avatarText}>AR</Text>
           </View>
           <View style={styles.profileMeta}>
-            <View style={styles.nameRow}>
-              <Text style={styles.profileName}>Arjun</Text>
-              <View style={styles.proPill}>
-                <Crown color="#070B14" size={12} />
-                <Text style={styles.proPillText}>PRO</Text>
-              </View>
+            <Text style={styles.profileName}>Arjun Mehta</Text>
+            <Text style={styles.profileEmail}>arjun@calopace.in • iOS & Android</Text>
+          </View>
+        </GlassSurface>
+
+        {/* Calopace Pro Sapphire Banner (Stitch Screen 08) */}
+        <View style={styles.proCard}>
+          <View style={styles.proLeft}>
+            <View style={styles.proTitleRow}>
+              <Crown color={colors.dark.sapphireIce} size={18} />
+              <Text style={styles.proTitle}>Calopace Pro Active</Text>
             </View>
-            <Text style={styles.profileEmail}>arjun@example.com</Text>
+            <Text style={styles.proSub}>AI Meal Scan & Adaptive Coaching</Text>
+          </View>
+          <View style={styles.proPill}>
+            <Text style={styles.proPillText}>PRO</Text>
           </View>
         </View>
 
-        {/* Pro Membership / Paywall Card */}
-        <GlassCard
-          tier="blur"
-          title="Unlimited Scans & AI Coach"
-          subtitle="Pro Tier • Renews 29 Dec 2026"
-          icon={<Sparkles color={colors.dark.stepsNeon} size={20} />}
-          badge="Active"
-        >
-          <View style={styles.paywallRow}>
-            <View style={styles.paywallFeatures}>
-              <Text style={styles.paywallFeatureText}>✓ Unlimited AI photo meal scans</Text>
-              <Text style={styles.paywallFeatureText}>✓ Uncapped conversational AI coaching</Text>
-              <Text style={styles.paywallFeatureText}>✓ Automated weekly check-in adaptations</Text>
-            </View>
-            <TouchableOpacity style={styles.managePlanBtn} activeOpacity={0.8}>
-              <Text style={styles.managePlanText}>Manage</Text>
-            </TouchableOpacity>
-          </View>
-        </GlassCard>
-
-        {/* Preferences & Safety Section */}
+        {/* Preferences Card */}
         <GlassCard
           tier="translucent"
-          title="Preferences & Safety"
-          subtitle="Clinical guardrails & sensory comfort"
-          icon={<ShieldCheck color={colors.dark.primary} size={18} />}
+          title="Preferences"
+          icon={<ShieldCheck color={colors.dark.sapphireIce} size={18} />}
         >
-          {/* Sensitive Mode Toggle */}
           <View style={styles.settingRow}>
             <View style={styles.settingLabelCol}>
-              <Text style={styles.settingTitle}>Sensitive Mode</Text>
+              <Text style={styles.settingTitle}>Units</Text>
               <Text style={styles.settingSub}>
-                Hides calorie numbers and scale weights to support eating disorder recovery.
-              </Text>
-            </View>
-            <Switch
-              value={sensitiveMode}
-              onValueChange={setSensitiveMode}
-              trackColor={{ false: 'rgba(255, 255, 255, 0.1)', true: colors.dark.stepsNeon }}
-              thumbColor={sensitiveMode ? '#070B14' : '#FFFFFF'}
-            />
-          </View>
-
-          {/* Unit System Picker */}
-          <View style={[styles.settingRow, styles.divider]}>
-            <View style={styles.settingLabelCol}>
-              <Text style={styles.settingTitle}>Unit System</Text>
-              <Text style={styles.settingSub}>
-                {useMetric ? 'Metric (kg, cm, ml)' : 'Imperial (lbs, in, fl oz)'}
+                {useMetric ? 'Metric (kcal, g, kg)' : 'Imperial (kcal, oz, lbs)'}
               </Text>
             </View>
             <TouchableOpacity
@@ -117,16 +90,43 @@ export default function MeScreen() {
               onPress={() => setUseMetric(!useMetric)}
               activeOpacity={0.7}
             >
-              <Text style={styles.unitToggleText}>{useMetric ? 'kg / cm' : 'lbs / in'}</Text>
+              <Text style={styles.unitToggleText}>{useMetric ? 'Metric' : 'Imperial'}</Text>
             </TouchableOpacity>
           </View>
 
-          {/* Calorie Floor Notice */}
+          <View style={[styles.settingRow, styles.divider]}>
+            <View style={styles.settingLabelCol}>
+              <Text style={styles.settingTitle}>Indian Household Measures</Text>
+              <Text style={styles.settingSub}>Katori, Phulka, Idli & Ghee spoons</Text>
+            </View>
+            <Switch
+              value={indianUnits}
+              onValueChange={setIndianUnits}
+              trackColor={{ false: colors.dark.surfaceHigh, true: colors.dark.sapphireElectric }}
+              thumbColor={indianUnits ? colors.dark.sapphireIce : '#FFFFFF'}
+            />
+          </View>
+
+          <View style={[styles.settingRow, styles.divider]}>
+            <View style={styles.settingLabelCol}>
+              <Text style={styles.settingTitle}>Hide Calorie Numbers (Sensitive Mode)</Text>
+              <Text style={styles.settingSub}>
+                Conceals calories & scale weights to support eating disorder recovery.
+              </Text>
+            </View>
+            <Switch
+              value={sensitiveMode}
+              onValueChange={setSensitiveMode}
+              trackColor={{ false: colors.dark.surfaceHigh, true: colors.dark.sapphireElectric }}
+              thumbColor={sensitiveMode ? colors.dark.sapphireIce : '#FFFFFF'}
+            />
+          </View>
+
           <View style={[styles.settingRow, styles.divider]}>
             <View style={styles.settingLabelCol}>
               <Text style={styles.settingTitle}>Clinical Calorie Floor</Text>
               <Text style={styles.settingSub}>
-                1,500 kcal minimum strictly enforced by deterministic engine.
+                1,500 kcal (male) / 1,200 kcal (female) strictly enforced.
               </Text>
             </View>
             <View style={styles.floorBadge}>
@@ -135,33 +135,52 @@ export default function MeScreen() {
           </View>
         </GlassCard>
 
-        {/* Data & Privacy Section */}
+        {/* Data & Privacy Card */}
         <GlassCard
           tier="translucent"
-          title="Data & Legal"
-          icon={<Download color={colors.dark.water} size={18} />}
+          title="Data & Privacy"
+          icon={<Download color={colors.dark.sapphireAzure} size={18} />}
         >
-          <TouchableOpacity style={styles.actionRow} onPress={handleExportData} activeOpacity={0.7}>
-            <Text style={styles.actionTitle}>Export Health Data (JSON)</Text>
-            <ChevronRight color={colors.dark.textMuted} size={16} />
+          <View style={styles.settingRow}>
+            <Text style={styles.actionTitle}>Apple Health & Health Connect</Text>
+            <Text style={styles.connectedText}>Connected</Text>
+          </View>
+
+          <TouchableOpacity
+            style={[styles.actionRow, styles.divider]}
+            onPress={handleExportData}
+            activeOpacity={0.7}
+          >
+            <Text style={styles.actionTitle}>Export Personal Data (JSON)</Text>
+            <ChevronRight color={colors.dark.outline} size={16} />
           </TouchableOpacity>
 
           <TouchableOpacity
             style={[styles.actionRow, styles.divider]}
-            onPress={handleDeleteAccount}
+            onPress={() => router.push('/onboarding')}
             activeOpacity={0.7}
           >
-            <Text style={styles.actionTitleDestructive}>Delete Account & Data</Text>
-            <Trash2 color={colors.dark.error} size={16} />
+            <Text style={styles.actionTitle}>Re-run Onboarding & Safety Screening</Text>
+            <ChevronRight color={colors.dark.outline} size={16} />
           </TouchableOpacity>
         </GlassCard>
 
-        {/* Medical & Clinical Disclaimer */}
+        {/* Isolated Destructive Sign Out / Delete */}
+        <TouchableOpacity
+          style={styles.signOutBtn}
+          onPress={handleDeleteAccount}
+          activeOpacity={0.8}
+        >
+          <Trash2 color={colors.dark.error} size={16} />
+          <Text style={styles.signOutText}>Sign Out & Reset Data</Text>
+        </TouchableOpacity>
+
+        {/* Medical Disclaimer */}
         <View style={styles.disclaimerContainer}>
-          <Info color={colors.dark.textMuted} size={14} />
+          <Info color={colors.dark.outline} size={14} />
           <Text style={styles.disclaimerText}>
-            {BRAND.name} is designed for healthy adults (18+) for fitness tracking and education. It
-            does not provide medical diagnosis, treatment, or clinical nutrition prescriptions.
+            {BRAND.name} is designed for adults (18+) for fitness tracking and education. Not a
+            substitute for medical diagnosis or clinical nutrition prescriptions.
           </Text>
         </View>
       </ScrollView>
@@ -180,82 +199,84 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.xxl * 2,
     gap: spacing.md,
   },
-  profileHeader: {
+  screenTitle: {
+    ...typography.headlineMd,
+    color: colors.dark.textPrimary,
+  },
+  profileRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    paddingVertical: spacing.xs,
   },
-  avatarLarge: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: colors.dark.primaryContainer,
+  avatarCircle: {
+    width: 60,
+    height: 60,
+    borderRadius: radius.pill,
+    backgroundColor: colors.dark.sapphireCobalt,
+    borderWidth: 2,
+    borderColor: 'rgba(203, 233, 253, 0.45)',
     justifyContent: 'center',
     alignItems: 'center',
-    borderWidth: 2,
-    borderColor: 'rgba(255, 255, 255, 0.2)',
   },
-  avatarLargeText: {
-    color: '#FFFFFF',
+  avatarText: {
+    color: colors.dark.sapphireIce,
     fontWeight: '800',
     fontSize: 20,
   },
   profileMeta: {
     flex: 1,
   },
-  nameRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
   profileName: {
-    ...typography.headlineMd,
+    ...typography.titleLg,
     color: colors.dark.textPrimary,
   },
-  proPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 3,
-    backgroundColor: colors.dark.stepsNeon,
-    borderRadius: radius.pill,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-  },
-  proPillText: {
-    fontSize: 10,
-    fontWeight: '800',
-    color: '#070B14',
-  },
   profileEmail: {
-    ...typography.bodySm,
-    color: colors.dark.textMuted,
+    ...typography.bodyMd,
+    color: colors.dark.textSecondary,
     marginTop: 2,
   },
-  paywallRow: {
+  proCard: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    marginTop: spacing.xs,
+    justifyContent: 'space-between',
+    padding: spacing.md,
+    borderRadius: radius.card,
+    backgroundColor: colors.dark.sapphireCobalt,
+    borderWidth: 1,
+    borderColor: 'rgba(203, 233, 253, 0.3)',
+    shadowColor: colors.dark.sapphireElectric,
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.4,
+    shadowRadius: 20,
+    elevation: 6,
   },
-  paywallFeatures: {
+  proLeft: {
     gap: 4,
     flex: 1,
   },
-  paywallFeatureText: {
-    ...typography.bodySm,
-    color: colors.dark.textSecondary,
+  proTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
   },
-  managePlanBtn: {
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
-    borderRadius: radius.md,
-    paddingHorizontal: spacing.md,
-    paddingVertical: 8,
-  },
-  managePlanText: {
-    ...typography.labelSm,
+  proTitle: {
+    ...typography.titleMd,
     color: '#FFFFFF',
-    fontWeight: '700',
+  },
+  proSub: {
+    ...typography.labelMd,
+    color: colors.dark.sapphireIce,
+  },
+  proPill: {
+    backgroundColor: colors.dark.sapphireIce,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    borderRadius: radius.pill,
+  },
+  proPillText: {
+    ...typography.labelSm,
+    fontWeight: '800',
+    color: colors.dark.sapphireDeep,
   },
   settingRow: {
     flexDirection: 'row',
@@ -265,14 +286,14 @@ const styles = StyleSheet.create({
   },
   divider: {
     borderTopWidth: 1,
-    borderTopColor: 'rgba(255, 255, 255, 0.06)',
+    borderTopColor: 'rgba(255, 255, 255, 0.08)',
   },
   settingLabelCol: {
     flex: 1,
     paddingRight: spacing.md,
   },
   settingTitle: {
-    ...typography.labelMd,
+    ...typography.labelLg,
     color: colors.dark.textPrimary,
   },
   settingSub: {
@@ -281,54 +302,68 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   unitToggleBtn: {
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
-    borderRadius: radius.sm,
+    backgroundColor: 'rgba(25, 81, 252, 0.25)',
+    borderRadius: radius.pill,
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.12)',
+    borderColor: 'rgba(203, 233, 253, 0.3)',
   },
   unitToggleText: {
     ...typography.labelSm,
-    color: colors.dark.primary,
+    color: colors.dark.sapphireIce,
     fontWeight: '700',
   },
   floorBadge: {
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    backgroundColor: 'rgba(203, 233, 253, 0.14)',
     borderRadius: radius.pill,
     paddingHorizontal: 10,
     paddingVertical: 4,
   },
   floorBadgeText: {
-    fontSize: 11,
+    ...typography.labelSm,
+    color: colors.dark.sapphireIce,
     fontWeight: '600',
-    color: colors.dark.textMuted,
   },
   actionRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingVertical: spacing.sm + 2,
+    paddingVertical: 12,
   },
   actionTitle: {
     ...typography.bodyMd,
     color: colors.dark.textPrimary,
   },
-  actionTitleDestructive: {
-    ...typography.bodyMd,
+  connectedText: {
+    ...typography.labelMd,
+    color: colors.dark.sapphireIce,
+    fontWeight: '600',
+  },
+  signOutBtn: {
+    height: 48,
+    borderRadius: radius.pill,
+    backgroundColor: 'rgba(147, 0, 10, 0.35)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 180, 171, 0.35)',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  signOutText: {
+    ...typography.labelLg,
     color: colors.dark.error,
+    fontWeight: '700',
   },
   disclaimerContainer: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: spacing.xs,
-    paddingHorizontal: 4,
-    marginTop: spacing.xs,
+    gap: spacing.sm,
+    padding: spacing.sm,
   },
   disclaimerText: {
-    fontSize: 11,
-    color: colors.dark.textDim,
-    lineHeight: 16,
+    ...typography.bodySm,
+    color: colors.dark.outline,
     flex: 1,
   },
 });
