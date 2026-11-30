@@ -45,18 +45,18 @@
 | Condition / Flag                      | Engine Action                                                                                                                                       | Clinical Rationale                                                        | Review Status              |
 | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | -------------------------- |
 | **Under 18 Years Old**                | Hard block at age gate; zero data stored                                                                                                            | Pediatric development and store legal compliance (COPPA/GDPR-K)           | `[NEEDS DIETITIAN REVIEW]` |
-| **History of Eating Disorders**       | **Blocked from calorie/macro tracking**; forced **Sensitive Mode** (all weights and calorie figures hidden); supportive helpline resources provided | Prevention of relapse, obsessive tracking, or restrictive eating behavior | `[NEEDS DIETITIAN REVIEW]` |
-| **BMI < 18.5 Seeking Fat Loss**       | **Blocked from weight loss plan**; targets withheld; supportive referral to medical professional                                                    | Underweight individuals attempting deficit carry severe health risks      | `[NEEDS DIETITIAN REVIEW]` |
-| **Pregnancy / Nursing**               | **Blocked from calorie deficit plans**; advised to consult OB/GYN                                                                                   | Gestational and lactation metabolic demands prohibit caloric restriction  | `[NEEDS DIETITIAN REVIEW]` |
+| **History of Eating Disorders**       | **Blocked from calorie/macro/weight targets**; forced **Sensitive Mode** (all weights and calorie figures hidden); owner-supplied support resources | Prevention of relapse, obsessive tracking, or restrictive eating behavior | `[NEEDS DIETITIAN REVIEW]` |
+| **BMI < 18.5 Seeking Fat Loss**       | **Blocked from calorie & weight targets**; targets withheld; supportive referral to medical professional                                            | Underweight individuals attempting deficit carry severe health risks      | `[NEEDS DIETITIAN REVIEW]` |
+| **Pregnancy / Nursing**               | **Blocked from calorie & weight deficit plans**; advised to consult OB/GYN                                                                          | Gestational and lactation metabolic demands prohibit caloric restriction  | `[NEEDS DIETITIAN REVIEW]` |
 | **Injuries (Back / Shoulder / Knee)** | Exercise filtering excludes compromised mechanics; flags alert in workout planner                                                                   | Biomechanical protection                                                  | `[NEEDS DIETITIAN REVIEW]` |
 
 ---
 
-## 5. Eating Disorder Helpline Directory
+## 5. Eating Disorder Helpline Directory (Owner-Supplied Config)
 
-_Note: Helpline telephone numbers must be validated and owner-provided per operational jurisdiction before deployment._
+_Policy: No helpline phone numbers are hard-coded in source code (`PROJECT_SPEC.md` §3). All country-specific helpline numbers and URLs must be populated and verified by the project owner inside:_
 
-- **India:** Tele-MANAS (Govt of India National Mental Health Programme): 14416 / 1800-891-4416
-- **USA:** National Alliance for Eating Disorders: 1-866-662-1235
-- **UK:** Beat Eating Disorders: 0808 801 0677
-- **International:** Befrienders Worldwide (befrienders.org)
+- `config/helplines.default.json`
+- `config/helplines.IN.json`
+- `config/helplines.US.json`
+- `config/helplines.UK.json`

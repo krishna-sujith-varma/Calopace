@@ -1,15 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
-  TextInput,
-  Switch,
-  Alert,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { View, Text, StyleSheet, TouchableOpacity, TextInput, Switch, Alert } from 'react-native';
 import { useRouter } from 'expo-router';
 import {
   ShieldCheck,
@@ -23,27 +13,31 @@ import {
 } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
 import {
-  calculateBmr,
-  calculateTdee,
   calculateBmi,
   calculateTargets,
   screen,
+  STEP_GOALS,
+  WATER_ML_PER_KG,
+  MIN_WATER_ML,
+  MAX_WATER_ML,
   type Sex,
   type Goal,
   type ActivityLevel,
   type PlanTargets,
 } from '@calopace/engine';
-import { colors, radius, spacing, typography } from '../src/theme/tokens';
+import { useTheme } from '../src/theme';
 import { GlassCard, GlassSurface } from '../src/components/glass';
-import { SapphireBackdrop } from '../src/components/ui/SapphireBackdrop';
+import { Screen } from '../src/components/ui/Screen';
 import { useAuthStore } from '../src/stores/authStore';
 import { useTodayStore } from '../src/stores/todayStore';
+import { getHelplinesForCountry } from '../src/lib/helplines';
 
 type OnboardingStage = 1 | 2 | 3;
 
 export default function OnboardingScreen() {
   const router = useRouter();
-  const { setProfile, setSensitiveMode } = useAuthStore();
+  const { colors, radius, spacing, typography, reduceMotion } = useTheme();
+  const { setProfile, setSensitiveMode, setSafetyScreening } = useAuthStore();
   const { setTargets } = useTodayStore();
 
   const [stage, setStage] = useState<OnboardingStage>(1);
@@ -89,7 +83,7 @@ export default function OnboardingScreen() {
     return Math.max(0, age);
   }, [birthDay, birthMonth, birthYear]);
 
-  const isUnder18 = calculatedAge > 0 && calculatedAge < 18;
+  const isUnder18 = calculatedAge < 18;
   const numericHeight = parseFloat(heightCm) || 170;
   const numericWeight = parseFloat(weightKg) || 70;
   const bmi = useMemo(
@@ -97,18 +91,24 @@ export default function OnboardingScreen() {
     [numericWeight, numericHeight],
   );
 
+  const helplines = useMemo(() => getHelplinesForCountry('IN'), []);
+
   const screeningResult = useMemo(() => {
-    return screen({
-      ageYears: calculatedAge || 25,
-      sex,
-      heightCm: numericHeight,
-      weightKg: numericWeight,
-      targetWeightKg: parseFloat(targetWeightKg) || numericWeight,
-      goal,
-      activityLevel,
-      trainingDaysPerWeek: trainingDays,
-      flags: { eatingDisorderHistory, pregnancyOrNursing },
-    });
+    return screen(
+      {
+        ageYears: calculatedAge,
+        sex,
+        heightCm: numericHeight,
+        weightKg: numericWeight,
+        targetWeightKg: parseFloat(targetWeightKg) || undefined,
+        goal,
+        activityLevel,
+        trainingDaysPerWeek: trainingDays,
+        countryCode: 'IN',
+        flags: { eatingDisorderHistory, pregnancyOrNursing },
+      },
+      helplines,
+    );
   }, [
     calculatedAge,
     sex,
@@ -120,39 +120,31 @@ export default function OnboardingScreen() {
     trainingDays,
     eatingDisorderHistory,
     pregnancyOrNursing,
+    helplines,
   ]);
 
-  const planTargets: PlanTargets = useMemo(() => {
+  // Strictly calls @calopace/engine calculateTargets ONLY when screeningResult.allowsCalorieTargets === true
+  const planTargets: PlanTargets | null = useMemo(() => {
+    if (!screeningResult.allowsCalorieTargets) {
+      return null;
+    }
     try {
       return calculateTargets({
-        ageYears: calculatedAge || 25,
+        ageYears: calculatedAge,
         sex,
         heightCm: numericHeight,
         weightKg: numericWeight,
         targetWeightKg: parseFloat(targetWeightKg) || numericWeight,
-        goal: screeningResult.allowsCalorieTargets ? goal : 'maintenance',
+        goal,
         activityLevel,
         trainingDaysPerWeek: trainingDays,
         flags: { eatingDisorderHistory, pregnancyOrNursing },
       });
     } catch {
-      const bmr = calculateBmr(numericWeight, numericHeight, calculatedAge || 25, sex);
-      const tdee = calculateTdee(bmr, activityLevel);
-      return {
-        dailyCalories: Math.max(sex === 'male' ? 1500 : 1200, tdee - 400),
-        proteinGrams: Math.round(numericWeight * 1.8),
-        carbsGrams: 210,
-        fatGrams: 65,
-        waterMl: 2500,
-        dailySteps: 10000,
-        trainingDaysPerWeek: trainingDays,
-        bmr,
-        tdee,
-        calorieDelta: -400,
-        isFloorEnforced: false,
-      };
+      return null;
     }
   }, [
+    screeningResult.allowsCalorieTargets,
     calculatedAge,
     sex,
     numericHeight,
@@ -163,39 +155,55 @@ export default function OnboardingScreen() {
     trainingDays,
     eatingDisorderHistory,
     pregnancyOrNursing,
-    screeningResult,
   ]);
+
+  const safeWaterMl = useMemo(() => {
+    const raw = Math.round(numericWeight * WATER_ML_PER_KG);
+    return Math.max(MIN_WATER_ML, Math.min(MAX_WATER_ML, raw));
+  }, [numericWeight]);
+
+  const safeDailySteps = STEP_GOALS[activityLevel] ?? 8000;
+
+  const triggerHaptic = (style: Haptics.ImpactFeedbackStyle) => {
+    if (!reduceMotion) {
+      void Haptics.impactAsync(style);
+    }
+  };
 
   const handleProceedToStage2 = () => {
     if (isUnder18) {
       Alert.alert(
         '18+ Required',
-        'Calopace is clinically designed for adults aged 18 and older. Calorie targets are restricted for under-18 users.',
+        'Calopace is designed for adults aged 18 and older. No data is stored and calorie targets are restricted.',
       );
       return;
     }
     if (!consentHealth) {
       Alert.alert(
         'Consent Required',
-        'Health data storage consent is required to create your personalized fitness and nutrition plan.',
+        'Health data storage consent is required to personalize your fitness and activity tracking.',
       );
       return;
     }
-    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    triggerHaptic(Haptics.ImpactFeedbackStyle.Light);
     setStage(2);
   };
 
   const handleProceedToStage3 = () => {
-    if (screeningResult.status === 'blocked' && !screeningResult.sensitiveModeForced) {
-      Alert.alert('Clinical Guardrail', screeningResult.reason ?? 'Safety block triggered.');
+    if (isUnder18) {
+      Alert.alert('18+ Required', screeningResult.reason ?? 'Adults 18+ only.');
       return;
     }
-    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    triggerHaptic(Haptics.ImpactFeedbackStyle.Medium);
     setStage(3);
   };
 
   const handleCompleteOnboarding = () => {
+    if (isUnder18) return;
+
     const isSensitive = eatingDisorderHistory || screeningResult.sensitiveModeForced;
+    setSafetyScreening(screeningResult);
+    setSensitiveMode(isSensitive);
 
     setProfile({
       id: 'demo-user-1',
@@ -203,473 +211,663 @@ export default function OnboardingScreen() {
       sex,
       height_cm: numericHeight,
       weight_kg: numericWeight,
-      target_weight_kg: parseFloat(targetWeightKg) || numericWeight,
+      // Never store or expose weight targets when blocked
+      target_weight_kg: screeningResult.allowsWeightTargets
+        ? parseFloat(targetWeightKg) || null
+        : null,
       goal,
       activity_level: activityLevel,
       training_days_per_week: trainingDays,
       sensitive_mode: isSensitive,
       is_onboarded: true,
     });
-    setSensitiveMode(isSensitive);
-    setTargets({
-      calories: planTargets.dailyCalories,
-      protein: planTargets.proteinGrams,
-      carbs: planTargets.carbsGrams,
-      fat: planTargets.fatGrams,
-      water: planTargets.waterMl,
-      steps: planTargets.dailySteps,
-    });
 
-    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    if (planTargets && screeningResult.allowsCalorieTargets) {
+      setTargets({
+        calories: planTargets.dailyCalories,
+        protein: planTargets.proteinGrams,
+        carbs: planTargets.carbsGrams,
+        fat: planTargets.fatGrams,
+        water: planTargets.waterMl,
+        steps: planTargets.dailySteps,
+      });
+    } else {
+      // Blocked users get ZERO calorie, macro, or weight targets — hydration & steps only
+      setTargets({
+        calories: null,
+        protein: null,
+        carbs: null,
+        fat: null,
+        water: safeWaterMl,
+        steps: safeDailySteps,
+      });
+    }
+
+    if (!reduceMotion) {
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    }
     router.replace('/(tabs)/today');
   };
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <SapphireBackdrop />
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        {/* FitPulse-Style Sapphire Brand Banner (Stitch Screen 03) */}
-        <View style={styles.heroBanner}>
-          <Text style={styles.brandWordmark}>CALOPACE</Text>
-          <View style={styles.platformBadge}>
-            <Text style={styles.platformBadgeText}>iOS & Android</Text>
-          </View>
+    <Screen>
+      {/* Top Wordmark Banner */}
+      <View style={styles.heroBanner}>
+        <Text
+          style={[
+            typography.titleLg,
+            { color: colors.primary, letterSpacing: 1.4, fontWeight: '800' },
+          ]}
+        >
+          CALOPACE
+        </Text>
+        <View
+          style={[
+            styles.platformBadge,
+            {
+              backgroundColor: colors.overlayPill,
+              borderColor: colors.glassBorderHighlight,
+              borderRadius: radius.pill,
+            },
+          ]}
+        >
+          <Text style={[typography.labelSm, { color: colors.primary }]}>iOS & Android</Text>
         </View>
+      </View>
 
-        <View style={styles.header}>
-          <Text style={styles.title}>Welcome Back!</Text>
-          <Text style={styles.subtitle}>
-            18+ clinical age gate, adaptive Indian nutrition & strength coaching
-          </Text>
+      <View style={styles.header}>
+        <Text style={[typography.headlineLg, { color: colors.textPrimary }]}>Welcome Back!</Text>
+        <Text style={[typography.bodyMd, { color: colors.textSecondary }]}>
+          18+ clinical age gate, adaptive nutrition & strength coaching
+        </Text>
 
-          {/* Segmented Glass Pill Switcher */}
-          <View style={styles.stageTabs}>
-            <TouchableOpacity
-              style={[styles.stageTab, stage === 1 && styles.activeStageTab]}
-              onPress={() => setStage(1)}
-              activeOpacity={0.8}
-            >
-              <Text style={[styles.stageTabText, stage === 1 && styles.activeStageTabText]}>
-                1. Sign In & Age
-              </Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[styles.stageTab, stage === 2 && styles.activeStageTab]}
-              onPress={() => {
-                if (stage > 1 || (!isUnder18 && consentHealth)) setStage(2);
-              }}
-              activeOpacity={0.8}
-            >
-              <Text style={[styles.stageTabText, stage === 2 && styles.activeStageTabText]}>
-                2. Screening
-              </Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[styles.stageTab, stage === 3 && styles.activeStageTab]}
-              onPress={() => {
-                if (stage === 3) setStage(3);
-              }}
-              activeOpacity={0.8}
-            >
-              <Text style={[styles.stageTabText, stage === 3 && styles.activeStageTabText]}>
-                3. Plan & Prefs
-              </Text>
-            </TouchableOpacity>
-          </View>
+        {/* Stage Switcher */}
+        <View
+          style={[
+            styles.stageTabs,
+            {
+              backgroundColor: colors.glassBlur,
+              borderColor: colors.glassBorder,
+              borderRadius: radius.pill,
+            },
+          ]}
+        >
+          {[
+            { id: 1 as const, label: '1. Sign In & Age' },
+            { id: 2 as const, label: '2. Screening' },
+            { id: 3 as const, label: '3. Plan & Prefs' },
+          ].map((tab) => {
+            const active = stage === tab.id;
+            return (
+              <TouchableOpacity
+                key={tab.id}
+                style={[
+                  styles.stageTab,
+                  { borderRadius: radius.pill },
+                  active && {
+                    backgroundColor: colors.glassCapsule,
+                    borderWidth: 1,
+                    borderColor: colors.glassBorderHighlight,
+                  },
+                ]}
+                onPress={() => {
+                  if (tab.id === 1) setStage(1);
+                  if (tab.id === 2 && !isUnder18 && consentHealth) setStage(2);
+                  if (tab.id === 3 && stage === 3) setStage(3);
+                }}
+                activeOpacity={0.8}
+              >
+                <Text
+                  style={[
+                    typography.labelSm,
+                    {
+                      color: active ? colors.textPrimary : colors.textSecondary,
+                      fontWeight: active ? '700' : '500',
+                    },
+                  ]}
+                >
+                  {tab.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
         </View>
+      </View>
 
-        {/* STAGE 1: AUTH & 18+ GATE */}
-        {stage === 1 && (
-          <View style={styles.panelContainer}>
-            <GlassCard tier="blur" title="Date of birth (18+ required)" badge="Step 1">
-              <Text style={styles.cardDesc}>
-                Asked first so we never store data or show calorie targets for under-18 users.
-              </Text>
+      {/* STAGE 1 */}
+      {stage === 1 && (
+        <View style={{ gap: spacing.md }}>
+          <GlassCard tier="blur" title="Date of birth (18+ required)" badge="Step 1">
+            <Text style={[typography.bodyMd, { color: colors.textSecondary, marginBottom: 8 }]}>
+              Asked first so we never store data or show calorie targets for under-18 users.
+            </Text>
 
-              <View style={styles.dobRow}>
-                <View style={styles.dobCol}>
-                  <Text style={styles.inputLabel}>Day</Text>
+            <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+              {[
+                { label: 'Day', value: birthDay, set: setBirthDay, max: 2 },
+                { label: 'Month', value: birthMonth, set: setBirthMonth, max: 2 },
+                { label: 'Year', value: birthYear, set: setBirthYear, max: 4 },
+              ].map((field) => (
+                <View key={field.label} style={styles.dobCol}>
+                  <Text style={[typography.labelSm, { color: colors.textSecondary }]}>
+                    {field.label}
+                  </Text>
                   <TextInput
-                    style={styles.textInput}
-                    value={birthDay}
-                    onChangeText={setBirthDay}
+                    style={[
+                      styles.textInput,
+                      typography.titleMd,
+                      {
+                        backgroundColor: colors.surfaceHigh,
+                        borderColor: colors.glassBorderHighlight,
+                        borderRadius: radius.pill,
+                        color: colors.textPrimary,
+                      },
+                    ]}
+                    value={field.value}
+                    onChangeText={field.set}
                     keyboardType="number-pad"
-                    maxLength={2}
+                    maxLength={field.max}
                   />
                 </View>
-                <View style={styles.dobCol}>
-                  <Text style={styles.inputLabel}>Month</Text>
-                  <TextInput
-                    style={styles.textInput}
-                    value={birthMonth}
-                    onChangeText={setBirthMonth}
-                    keyboardType="number-pad"
-                    maxLength={2}
-                  />
-                </View>
-                <View style={styles.dobCol}>
-                  <Text style={styles.inputLabel}>Year</Text>
-                  <TextInput
-                    style={styles.textInput}
-                    value={birthYear}
-                    onChangeText={setBirthYear}
-                    keyboardType="number-pad"
-                    maxLength={4}
-                  />
-                </View>
+              ))}
+            </View>
+
+            {isUnder18 ? (
+              <View
+                style={[
+                  styles.banner,
+                  {
+                    backgroundColor: colors.errorSubtleBg,
+                    borderColor: colors.error,
+                    borderRadius: radius.md,
+                  },
+                ]}
+              >
+                <ShieldAlert color={colors.error} size={18} />
+                <Text style={[typography.bodySm, { color: colors.error, flex: 1 }]}>
+                  You must be at least 18 years old. Calopace stores nothing and restricts access
+                  for under-18 users.
+                </Text>
               </View>
+            ) : (
+              <View
+                style={[
+                  styles.banner,
+                  {
+                    backgroundColor: colors.overlayPill,
+                    borderColor: colors.glassBorderHighlight,
+                    borderRadius: radius.pill,
+                  },
+                ]}
+              >
+                <ShieldCheck color={colors.primary} size={16} />
+                <Text style={[typography.bodySm, { color: colors.primary, fontWeight: '600' }]}>
+                  Age verified: {calculatedAge} years old
+                </Text>
+              </View>
+            )}
+          </GlassCard>
 
-              {isUnder18 ? (
-                <View style={styles.dangerBanner}>
-                  <ShieldAlert color="#FF6B6B" size={18} />
-                  <Text style={styles.dangerText}>
-                    You must be at least 18 years old. Calopace strictly enforces adult clinical
-                    guidelines.
+          <GlassCard tier="blur" title="Sign in or Demo Access">
+            <View style={{ gap: spacing.sm }}>
+              {[
+                {
+                  id: 'demo' as const,
+                  label: 'Demo Guest Access (Instant)',
+                  icon: <UserCheck color={colors.primary} size={18} />,
+                },
+                {
+                  id: 'apple' as const,
+                  label: 'Continue with Apple (iOS)',
+                  icon: <ShieldCheck color={colors.textPrimary} size={18} />,
+                },
+                {
+                  id: 'google' as const,
+                  label: 'Continue with Google',
+                  icon: <Sparkles color={colors.primary} size={18} />,
+                },
+                {
+                  id: 'email' as const,
+                  label: 'Continue with Email',
+                  icon: <Mail color={colors.textSecondary} size={18} />,
+                },
+              ].map((opt) => {
+                const selected = authMethod === opt.id;
+                return (
+                  <TouchableOpacity
+                    key={opt.id}
+                    style={[
+                      styles.authButton,
+                      {
+                        backgroundColor: selected ? colors.overlayPill : colors.surfaceHigh,
+                        borderColor: selected ? colors.primary : colors.glassBorder,
+                        borderRadius: radius.pill,
+                      },
+                    ]}
+                    onPress={() => setAuthMethod(opt.id)}
+                  >
+                    {opt.icon}
+                    <Text style={[typography.labelLg, { color: colors.textPrimary }]}>
+                      {opt.label}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          </GlassCard>
+
+          <GlassCard tier="blur" title="Privacy & Consents">
+            {[
+              {
+                title: 'Health data (Required)',
+                desc: 'Store metrics, meals & workouts with RLS isolation.',
+                val: consentHealth,
+                set: setConsentHealth,
+              },
+              {
+                title: 'AI processing (Anonymous)',
+                desc: 'Numbers only; meal photos never stored.',
+                val: consentAI,
+                set: setConsentAI,
+              },
+              {
+                title: 'Crash analytics (Optional)',
+                desc: 'Zero health values included.',
+                val: consentAnalytics,
+                set: setConsentAnalytics,
+              },
+            ].map((row) => (
+              <View key={row.title} style={styles.consentRow}>
+                <View style={{ flex: 1 }}>
+                  <Text style={[typography.labelLg, { color: colors.textPrimary }]}>
+                    {row.title}
+                  </Text>
+                  <Text style={[typography.bodySm, { color: colors.textSecondary }]}>
+                    {row.desc}
                   </Text>
                 </View>
-              ) : (
-                calculatedAge >= 18 && (
-                  <View style={styles.verifiedBanner}>
-                    <ShieldCheck color={colors.dark.sapphireIce} size={16} />
-                    <Text style={styles.verifiedText}>Age verified: {calculatedAge} years old</Text>
-                  </View>
-                )
-              )}
-            </GlassCard>
-
-            <GlassCard tier="blur" title="Sign in or Demo Access">
-              <View style={styles.authList}>
-                <TouchableOpacity
-                  style={[styles.authButton, authMethod === 'demo' && styles.authButtonSelected]}
-                  onPress={() => setAuthMethod('demo')}
-                >
-                  <UserCheck color={colors.dark.sapphireIce} size={18} />
-                  <Text style={styles.authButtonText}>Demo Guest Access (Instant)</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={[styles.authButton, authMethod === 'apple' && styles.authButtonSelected]}
-                  onPress={() => setAuthMethod('apple')}
-                >
-                  <ShieldCheck color="#FFFFFF" size={18} />
-                  <Text style={styles.authButtonText}>Continue with Apple (iOS)</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={[styles.authButton, authMethod === 'google' && styles.authButtonSelected]}
-                  onPress={() => setAuthMethod('google')}
-                >
-                  <Sparkles color={colors.dark.sapphireAzure} size={18} />
-                  <Text style={styles.authButtonText}>Continue with Google</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={[styles.authButton, authMethod === 'email' && styles.authButtonSelected]}
-                  onPress={() => setAuthMethod('email')}
-                >
-                  <Mail color={colors.dark.textSecondary} size={18} />
-                  <Text style={styles.authButtonText}>arjun@calopace.in (Email)</Text>
-                </TouchableOpacity>
+                <Switch
+                  value={row.val}
+                  onValueChange={row.set}
+                  trackColor={{ false: colors.surfaceHigh, true: colors.primaryContainer }}
+                  thumbColor={row.val ? colors.onPrimaryContainer : colors.outline}
+                />
               </View>
-            </GlassCard>
+            ))}
+          </GlassCard>
 
-            <GlassCard tier="blur" title="Privacy & Consents">
-              <View style={styles.consentRow}>
-                <View style={styles.consentTextGroup}>
-                  <Text style={styles.consentTitle}>Health data (Required)</Text>
-                  <Text style={styles.consentDesc}>
-                    Store metrics, meals & workouts with RLS isolation.
+          <TouchableOpacity
+            style={[
+              styles.whitePillCta,
+              {
+                backgroundColor: colors.ctaSurface,
+                borderRadius: radius.pill,
+                shadowColor: colors.sapphireElectric,
+              },
+              (isUnder18 || !consentHealth) && styles.disabled,
+            ]}
+            onPress={handleProceedToStage2}
+            disabled={isUnder18 || !consentHealth}
+            activeOpacity={0.85}
+          >
+            <Text style={[typography.labelLg, { color: colors.ctaText, fontWeight: '800' }]}>
+              SIGN IN & CONTINUE
+            </Text>
+            <View style={[styles.arrowCircle, { backgroundColor: colors.ctaIconBg }]}>
+              <ArrowRight color={colors.ctaIconFg} size={18} />
+            </View>
+          </TouchableOpacity>
+        </View>
+      )}
+
+      {/* STAGE 2 */}
+      {stage === 2 && (
+        <View style={{ gap: spacing.md }}>
+          <GlassCard tier="blur" title="Stage A • Body & Goal" badge={`BMI: ${bmi}`}>
+            <View style={styles.segmentGroup}>
+              <Text style={[typography.labelSm, { color: colors.textSecondary }]}>
+                Biological Sex (BMR)
+              </Text>
+              <View
+                style={[
+                  styles.segmentRow,
+                  { backgroundColor: colors.surfaceLow, borderRadius: radius.pill },
+                ]}
+              >
+                {(['male', 'female'] as Sex[]).map((s) => (
+                  <TouchableOpacity
+                    key={s}
+                    style={[
+                      styles.segmentBtn,
+                      { borderRadius: radius.pill },
+                      sex === s && {
+                        backgroundColor: colors.overlayPill,
+                        borderWidth: 1,
+                        borderColor: colors.glassBorderHighlight,
+                      },
+                    ]}
+                    onPress={() => setSex(s)}
+                  >
+                    <Text
+                      style={[
+                        typography.labelSm,
+                        { color: sex === s ? colors.textPrimary : colors.textSecondary },
+                      ]}
+                    >
+                      {s === 'male' ? 'Male' : 'Female'}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </View>
+
+            <View style={{ flexDirection: 'row', gap: spacing.sm, marginTop: 8 }}>
+              {[
+                { label: 'Height (cm)', value: heightCm, set: setHeightCm, max: 3 },
+                { label: 'Current (kg)', value: weightKg, set: setWeightKg, max: 4 },
+                { label: 'Target (kg)', value: targetWeightKg, set: setTargetWeightKg, max: 4 },
+              ].map((f) => (
+                <View key={f.label} style={styles.dobCol}>
+                  <Text style={[typography.labelSm, { color: colors.textSecondary }]}>
+                    {f.label}
                   </Text>
+                  <TextInput
+                    style={[
+                      styles.textInput,
+                      typography.titleMd,
+                      {
+                        backgroundColor: colors.surfaceHigh,
+                        borderColor: colors.glassBorderHighlight,
+                        borderRadius: radius.pill,
+                        color: colors.textPrimary,
+                      },
+                    ]}
+                    value={f.value}
+                    onChangeText={f.set}
+                    keyboardType="numeric"
+                    maxLength={f.max}
+                  />
                 </View>
-                <Switch
-                  value={consentHealth}
-                  onValueChange={setConsentHealth}
-                  trackColor={{
-                    false: colors.dark.surfaceHigh,
-                    true: colors.dark.sapphireElectric,
-                  }}
-                  thumbColor={consentHealth ? colors.dark.sapphireIce : '#FFFFFF'}
-                />
-              </View>
-              <View style={styles.consentRow}>
-                <View style={styles.consentTextGroup}>
-                  <Text style={styles.consentTitle}>AI processing (Anonymous)</Text>
-                  <Text style={styles.consentDesc}>Numbers only; meal photos never stored.</Text>
-                </View>
-                <Switch
-                  value={consentAI}
-                  onValueChange={setConsentAI}
-                  trackColor={{
-                    false: colors.dark.surfaceHigh,
-                    true: colors.dark.sapphireElectric,
-                  }}
-                  thumbColor={consentAI ? colors.dark.sapphireIce : '#FFFFFF'}
-                />
-              </View>
-              <View style={styles.consentRow}>
-                <View style={styles.consentTextGroup}>
-                  <Text style={styles.consentTitle}>Crash analytics (Optional)</Text>
-                  <Text style={styles.consentDesc}>Zero health values included.</Text>
-                </View>
-                <Switch
-                  value={consentAnalytics}
-                  onValueChange={setConsentAnalytics}
-                  trackColor={{
-                    false: colors.dark.surfaceHigh,
-                    true: colors.dark.sapphireElectric,
-                  }}
-                  thumbColor={consentAnalytics ? colors.dark.sapphireIce : '#FFFFFF'}
-                />
-              </View>
-            </GlassCard>
+              ))}
+            </View>
 
-            {/* FitPulse Luminous White Pill CTA */}
-            <TouchableOpacity
-              style={[
-                styles.whitePillCta,
-                (isUnder18 || !consentHealth) && styles.whitePillCtaDisabled,
-              ]}
-              onPress={handleProceedToStage2}
-              disabled={isUnder18 || !consentHealth}
-              activeOpacity={0.85}
-            >
-              <Text style={styles.whitePillCtaText}>SIGN IN & CONTINUE</Text>
-              <View style={styles.whitePillArrowCircle}>
-                <ArrowRight color={colors.dark.sapphireIce} size={18} />
+            <View style={styles.segmentGroup}>
+              <Text style={[typography.labelSm, { color: colors.textSecondary }]}>
+                Primary Goal
+              </Text>
+              <View
+                style={[
+                  styles.segmentRow,
+                  { backgroundColor: colors.surfaceLow, borderRadius: radius.pill },
+                ]}
+              >
+                {(['fat_loss', 'maintenance', 'muscle_gain'] as Goal[]).map((g) => (
+                  <TouchableOpacity
+                    key={g}
+                    style={[
+                      styles.segmentBtn,
+                      { borderRadius: radius.pill },
+                      goal === g && {
+                        backgroundColor: colors.overlayPill,
+                        borderWidth: 1,
+                        borderColor: colors.glassBorderHighlight,
+                      },
+                    ]}
+                    onPress={() => setGoal(g)}
+                  >
+                    <Text
+                      style={[
+                        typography.labelSm,
+                        { color: goal === g ? colors.textPrimary : colors.textSecondary },
+                      ]}
+                    >
+                      {g === 'fat_loss' ? 'Fat Loss' : g === 'maintenance' ? 'Maintain' : 'Muscle'}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
               </View>
-            </TouchableOpacity>
-          </View>
-        )}
+            </View>
 
-        {/* STAGE 2: ESSENTIALS & CLINICAL SCREENING */}
-        {stage === 2 && (
-          <View style={styles.panelContainer}>
-            <GlassCard tier="blur" title="Stage A • Body & Goal" badge={`BMI: ${bmi}`}>
-              <View style={styles.segmentGroup}>
-                <Text style={styles.inputLabel}>Biological Sex (BMR)</Text>
-                <View style={styles.segmentRow}>
-                  {(['male', 'female'] as Sex[]).map((s) => (
+            <View style={styles.segmentGroup}>
+              <Text style={[typography.labelSm, { color: colors.textSecondary }]}>
+                Activity Level
+              </Text>
+              <View
+                style={[
+                  styles.segmentRow,
+                  { backgroundColor: colors.surfaceLow, borderRadius: radius.pill },
+                ]}
+              >
+                {(['sedentary', 'light', 'moderate', 'very_active'] as ActivityLevel[]).map(
+                  (act) => (
                     <TouchableOpacity
-                      key={s}
-                      style={[styles.segmentBtn, sex === s && styles.segmentBtnActive]}
-                      onPress={() => setSex(s)}
+                      key={act}
+                      style={[
+                        styles.segmentBtn,
+                        { borderRadius: radius.pill },
+                        activityLevel === act && {
+                          backgroundColor: colors.overlayPill,
+                          borderWidth: 1,
+                          borderColor: colors.glassBorderHighlight,
+                        },
+                      ]}
+                      onPress={() => setActivityLevel(act)}
                     >
                       <Text
-                        style={[styles.segmentBtnText, sex === s && styles.segmentBtnTextActive]}
-                      >
-                        {s === 'male' ? 'Male' : 'Female'}
-                      </Text>
-                    </TouchableOpacity>
-                  ))}
-                </View>
-              </View>
-
-              <View style={styles.dobRow}>
-                <View style={styles.dobCol}>
-                  <Text style={styles.inputLabel}>Height (cm)</Text>
-                  <TextInput
-                    style={styles.textInput}
-                    value={heightCm}
-                    onChangeText={setHeightCm}
-                    keyboardType="numeric"
-                    maxLength={3}
-                  />
-                </View>
-                <View style={styles.dobCol}>
-                  <Text style={styles.inputLabel}>Current (kg)</Text>
-                  <TextInput
-                    style={styles.textInput}
-                    value={weightKg}
-                    onChangeText={setWeightKg}
-                    keyboardType="numeric"
-                    maxLength={4}
-                  />
-                </View>
-                <View style={styles.dobCol}>
-                  <Text style={styles.inputLabel}>Target (kg)</Text>
-                  <TextInput
-                    style={styles.textInput}
-                    value={targetWeightKg}
-                    onChangeText={setTargetWeightKg}
-                    keyboardType="numeric"
-                    maxLength={4}
-                  />
-                </View>
-              </View>
-
-              <View style={styles.segmentGroup}>
-                <Text style={styles.inputLabel}>Primary Goal</Text>
-                <View style={styles.segmentRow}>
-                  {(['fat_loss', 'maintenance', 'muscle_gain'] as Goal[]).map((g) => (
-                    <TouchableOpacity
-                      key={g}
-                      style={[styles.segmentBtn, goal === g && styles.segmentBtnActive]}
-                      onPress={() => setGoal(g)}
-                    >
-                      <Text
-                        style={[styles.segmentBtnText, goal === g && styles.segmentBtnTextActive]}
-                      >
-                        {g === 'fat_loss'
-                          ? 'Fat Loss'
-                          : g === 'maintenance'
-                            ? 'Maintain'
-                            : 'Muscle'}
-                      </Text>
-                    </TouchableOpacity>
-                  ))}
-                </View>
-              </View>
-
-              <View style={styles.segmentGroup}>
-                <Text style={styles.inputLabel}>Activity Level</Text>
-                <View style={styles.segmentRow}>
-                  {(['sedentary', 'light', 'moderate', 'very_active'] as ActivityLevel[]).map(
-                    (act) => (
-                      <TouchableOpacity
-                        key={act}
                         style={[
-                          styles.segmentBtn,
-                          activityLevel === act && styles.segmentBtnActive,
+                          typography.labelSm,
+                          {
+                            color:
+                              activityLevel === act ? colors.textPrimary : colors.textSecondary,
+                          },
                         ]}
-                        onPress={() => setActivityLevel(act)}
                       >
-                        <Text
-                          style={[
-                            styles.segmentBtnText,
-                            activityLevel === act && styles.segmentBtnTextActive,
-                          ]}
-                        >
-                          {act === 'sedentary'
-                            ? 'Sedentary'
-                            : act === 'light'
-                              ? 'Light'
-                              : act === 'moderate'
-                                ? 'Moderate'
-                                : 'Active'}
-                        </Text>
-                      </TouchableOpacity>
-                    ),
+                        {act === 'sedentary'
+                          ? 'Sedentary'
+                          : act === 'light'
+                            ? 'Light'
+                            : act === 'moderate'
+                              ? 'Moderate'
+                              : 'Active'}
+                      </Text>
+                    </TouchableOpacity>
+                  ),
+                )}
+              </View>
+            </View>
+
+            <View style={styles.segmentGroup}>
+              <Text style={[typography.labelSm, { color: colors.textSecondary }]}>
+                Training Days / Week
+              </Text>
+              <View
+                style={[
+                  styles.segmentRow,
+                  { backgroundColor: colors.surfaceLow, borderRadius: radius.pill },
+                ]}
+              >
+                {[3, 4, 5, 6].map((days) => (
+                  <TouchableOpacity
+                    key={days}
+                    style={[
+                      styles.segmentBtn,
+                      { borderRadius: radius.pill },
+                      trainingDays === days && {
+                        backgroundColor: colors.overlayPill,
+                        borderWidth: 1,
+                        borderColor: colors.glassBorderHighlight,
+                      },
+                    ]}
+                    onPress={() => setTrainingDays(days)}
+                  >
+                    <Text
+                      style={[
+                        typography.labelSm,
+                        {
+                          color: trainingDays === days ? colors.textPrimary : colors.textSecondary,
+                        },
+                      ]}
+                    >
+                      {days}d
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </View>
+          </GlassCard>
+
+          <GlassCard
+            tier="blur"
+            title="Clinical Safety Screening"
+            icon={<HeartPulse color={colors.primary} size={18} />}
+          >
+            <View style={styles.consentRow}>
+              <View style={{ flex: 1 }}>
+                <Text style={[typography.labelLg, { color: colors.textPrimary }]}>
+                  History of Eating Disorder
+                </Text>
+                <Text style={[typography.bodySm, { color: colors.textSecondary }]}>
+                  Forces Sensitive Mode and withholds all calorie and weight targets.
+                </Text>
+              </View>
+              <Switch
+                value={eatingDisorderHistory}
+                onValueChange={setEatingDisorderHistory}
+                trackColor={{ false: colors.surfaceHigh, true: colors.primaryContainer }}
+                thumbColor={eatingDisorderHistory ? colors.onPrimaryContainer : colors.outline}
+              />
+            </View>
+
+            {sex === 'female' && (
+              <View style={styles.consentRow}>
+                <View style={{ flex: 1 }}>
+                  <Text style={[typography.labelLg, { color: colors.textPrimary }]}>
+                    Currently Pregnant or Nursing
+                  </Text>
+                  <Text style={[typography.bodySm, { color: colors.textSecondary }]}>
+                    Withholds calorie & weight-loss deficit targets.
+                  </Text>
+                </View>
+                <Switch
+                  value={pregnancyOrNursing}
+                  onValueChange={setPregnancyOrNursing}
+                  trackColor={{ false: colors.surfaceHigh, true: colors.primaryContainer }}
+                  thumbColor={pregnancyOrNursing ? colors.onPrimaryContainer : colors.outline}
+                />
+              </View>
+            )}
+
+            {screeningResult.status === 'blocked' && (
+              <View
+                style={[
+                  styles.banner,
+                  {
+                    backgroundColor: colors.overlayPill,
+                    borderColor: colors.primary,
+                    borderRadius: radius.md,
+                  },
+                ]}
+              >
+                <AlertTriangle color={colors.primary} size={18} />
+                <View style={{ flex: 1, gap: 4 }}>
+                  <Text style={[typography.labelLg, { color: colors.textPrimary }]}>
+                    Supportive Guidance
+                  </Text>
+                  <Text style={[typography.bodySm, { color: colors.textSecondary }]}>
+                    {screeningResult.reason}
+                  </Text>
+                  {screeningResult.helplineResources &&
+                  screeningResult.helplineResources.length > 0 ? (
+                    screeningResult.helplineResources.map((h, i) => (
+                      <Text key={i} style={[typography.labelSm, { color: colors.primary }]}>
+                        {h.name}
+                        {h.phone ? `: ${h.phone}` : ''}
+                      </Text>
+                    ))
+                  ) : (
+                    <Text style={[typography.labelSm, { color: colors.textMuted }]}>
+                      Please consult a qualified healthcare professional or your local support
+                      service.
+                    </Text>
                   )}
                 </View>
               </View>
+            )}
+          </GlassCard>
 
-              <View style={styles.segmentGroup}>
-                <Text style={styles.inputLabel}>Training Days / Week</Text>
-                <View style={styles.segmentRow}>
-                  {[3, 4, 5, 6].map((days) => (
-                    <TouchableOpacity
-                      key={days}
-                      style={[styles.segmentBtn, trainingDays === days && styles.segmentBtnActive]}
-                      onPress={() => setTrainingDays(days)}
-                    >
-                      <Text
-                        style={[
-                          styles.segmentBtnText,
-                          trainingDays === days && styles.segmentBtnTextActive,
-                        ]}
-                      >
-                        {days}d
-                      </Text>
-                    </TouchableOpacity>
-                  ))}
-                </View>
-              </View>
-            </GlassCard>
+          <TouchableOpacity
+            style={[
+              styles.whitePillCta,
+              {
+                backgroundColor: colors.ctaSurface,
+                borderRadius: radius.pill,
+                shadowColor: colors.sapphireElectric,
+              },
+            ]}
+            onPress={handleProceedToStage3}
+            activeOpacity={0.85}
+          >
+            <Text style={[typography.labelLg, { color: colors.ctaText, fontWeight: '800' }]}>
+              REVIEW MY PLAN
+            </Text>
+            <View style={[styles.arrowCircle, { backgroundColor: colors.ctaIconBg }]}>
+              <ArrowRight color={colors.ctaIconFg} size={18} />
+            </View>
+          </TouchableOpacity>
+        </View>
+      )}
 
-            <GlassCard
-              tier="blur"
-              title="Clinical Safety Screening"
-              icon={<HeartPulse color={colors.dark.sapphireIce} size={18} />}
-            >
-              <View style={styles.consentRow}>
-                <View style={styles.consentTextGroup}>
-                  <Text style={styles.consentTitle}>History of Eating Disorder</Text>
-                  <Text style={styles.consentDesc}>
-                    Forces Sensitive Mode: hides calorie numbers & focuses on habits.
-                  </Text>
-                </View>
-                <Switch
-                  value={eatingDisorderHistory}
-                  onValueChange={setEatingDisorderHistory}
-                  trackColor={{
-                    false: colors.dark.surfaceHigh,
-                    true: colors.dark.sapphireElectric,
-                  }}
-                  thumbColor={eatingDisorderHistory ? colors.dark.sapphireIce : '#FFFFFF'}
-                />
-              </View>
-
-              {eatingDisorderHistory && (
-                <View style={styles.sensitiveWarningBanner}>
-                  <ShieldAlert color={colors.dark.sapphireIce} size={18} />
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.sensitiveWarningTitle}>Sensitive Mode Enabled</Text>
-                    <Text style={styles.sensitiveWarningText}>
-                      Calorie and macro numbers will be concealed. Tele-MANAS: 14416 | Beat: 0808
-                      801 0677
+      {/* STAGE 3 */}
+      {stage === 3 && (
+        <View style={{ gap: spacing.md }}>
+          <GlassCard
+            tier="blur"
+            title={
+              screeningResult.allowsCalorieTargets
+                ? 'Your Instant Plan'
+                : 'Safe Activity & Hydration Plan'
+            }
+            icon={<Sparkles color={colors.primary} size={18} />}
+            badge="Engine v1"
+          >
+            {!screeningResult.allowsCalorieTargets || !planTargets ? (
+              <View style={{ gap: spacing.sm }}>
+                <Text style={[typography.bodyMd, { color: colors.textSecondary }]}>
+                  {screeningResult.reason}
+                </Text>
+                <Text style={[typography.labelMd, { color: colors.textMuted }]}>
+                  No calorie, macro, or weight targets are generated for your profile. Hydration and
+                  movement tracking remain available:
+                </Text>
+                <View style={styles.planGrid}>
+                  <GlassSurface tier="translucent" radius={radius.md} style={styles.planMetricBox}>
+                    <Text style={[typography.labelSm, { color: colors.textSecondary }]}>
+                      Water Goal
                     </Text>
-                  </View>
+                    <Text style={[typography.headlineMd, { color: colors.water }]}>
+                      {safeWaterMl.toLocaleString()} ml
+                    </Text>
+                  </GlassSurface>
+                  <GlassSurface tier="translucent" radius={radius.md} style={styles.planMetricBox}>
+                    <Text style={[typography.labelSm, { color: colors.textSecondary }]}>
+                      Step Goal
+                    </Text>
+                    <Text style={[typography.headlineMd, { color: colors.primary }]}>
+                      {safeDailySteps.toLocaleString()}
+                    </Text>
+                  </GlassSurface>
                 </View>
-              )}
-
-              {sex === 'female' && (
-                <View style={styles.consentRow}>
-                  <View style={styles.consentTextGroup}>
-                    <Text style={styles.consentTitle}>Currently Pregnant or Nursing</Text>
-                    <Text style={styles.consentDesc}>Blocks calorie deficit targets.</Text>
-                  </View>
-                  <Switch
-                    value={pregnancyOrNursing}
-                    onValueChange={setPregnancyOrNursing}
-                    trackColor={{
-                      false: colors.dark.surfaceHigh,
-                      true: colors.dark.sapphireElectric,
-                    }}
-                    thumbColor={pregnancyOrNursing ? colors.dark.sapphireIce : '#FFFFFF'}
-                  />
-                </View>
-              )}
-
-              {bmi < 18.5 && (
-                <View style={styles.dangerBanner}>
-                  <AlertTriangle color={colors.dark.sapphireIce} size={18} />
-                  <Text style={styles.dangerText}>
-                    BMI {bmi} (underweight). Caloric deficit is blocked; maintenance enforced.
-                  </Text>
-                </View>
-              )}
-            </GlassCard>
-
-            <TouchableOpacity
-              style={styles.whitePillCta}
-              onPress={handleProceedToStage3}
-              activeOpacity={0.85}
-            >
-              <Text style={styles.whitePillCtaText}>CALCULATE DETERMINISTIC PLAN</Text>
-              <View style={styles.whitePillArrowCircle}>
-                <ArrowRight color={colors.dark.sapphireIce} size={18} />
               </View>
-            </TouchableOpacity>
-          </View>
-        )}
-
-        {/* STAGE 3: INSTANT PLAN PREVIEW & PREFS */}
-        {stage === 3 && (
-          <View style={styles.panelContainer}>
-            <GlassCard
-              tier="blur"
-              title="Your Instant Plan"
-              icon={<Sparkles color={colors.dark.sapphireIce} size={18} />}
-              badge="Engine v1"
-            >
+            ) : (
               <View style={styles.planGrid}>
                 <GlassSurface tier="translucent" radius={radius.md} style={styles.planMetricBox}>
-                  <Text style={styles.metricLabel}>Daily Calories</Text>
-                  <Text style={[styles.metricValue, { color: colors.dark.sapphireIce }]}>
-                    {eatingDisorderHistory
-                      ? 'Concealed'
-                      : `${planTargets.dailyCalories.toLocaleString()} kcal`}
+                  <Text style={[typography.labelSm, { color: colors.textSecondary }]}>
+                    Daily Calories
                   </Text>
-                  <Text style={styles.metricSub}>
+                  <Text style={[typography.headlineMd, { color: colors.calories }]}>
+                    {planTargets.dailyCalories.toLocaleString()} kcal
+                  </Text>
+                  <Text style={[typography.labelSm, { color: colors.outline }]}>
                     {planTargets.isFloorEnforced
                       ? 'Floor Enforced'
                       : `TDEE: ${planTargets.tdee} kcal`}
@@ -677,310 +875,196 @@ export default function OnboardingScreen() {
                 </GlassSurface>
 
                 <GlassSurface tier="translucent" radius={radius.md} style={styles.planMetricBox}>
-                  <Text style={styles.metricLabel}>Macros (P/C/F)</Text>
-                  <Text style={styles.metricValue}>
-                    {eatingDisorderHistory
-                      ? 'Habit Mode'
-                      : `${planTargets.proteinGrams}/${planTargets.carbsGrams}/${planTargets.fatGrams}g`}
+                  <Text style={[typography.labelSm, { color: colors.textSecondary }]}>
+                    Macros (P/C/F)
                   </Text>
-                  <Text style={styles.metricSub}>Deterministic split</Text>
+                  <Text style={[typography.headlineMd, { color: colors.textPrimary }]}>
+                    {planTargets.proteinGrams}/{planTargets.carbsGrams}/{planTargets.fatGrams}g
+                  </Text>
+                  <Text style={[typography.labelSm, { color: colors.outline }]}>
+                    Deterministic split
+                  </Text>
                 </GlassSurface>
 
                 <GlassSurface tier="translucent" radius={radius.md} style={styles.planMetricBox}>
-                  <Text style={styles.metricLabel}>Water Goal</Text>
-                  <Text style={[styles.metricValue, { color: colors.dark.sapphireIce }]}>
+                  <Text style={[typography.labelSm, { color: colors.textSecondary }]}>
+                    Water Goal
+                  </Text>
+                  <Text style={[typography.headlineMd, { color: colors.water }]}>
                     {planTargets.waterMl.toLocaleString()} ml
                   </Text>
-                  <Text style={styles.metricSub}>~35 ml / kg</Text>
+                  <Text style={[typography.labelSm, { color: colors.outline }]}>~35 ml / kg</Text>
                 </GlassSurface>
 
                 <GlassSurface tier="translucent" radius={radius.md} style={styles.planMetricBox}>
-                  <Text style={styles.metricLabel}>Step Goal</Text>
-                  <Text style={[styles.metricValue, { color: colors.dark.sapphireAzure }]}>
+                  <Text style={[typography.labelSm, { color: colors.textSecondary }]}>
+                    Step Goal
+                  </Text>
+                  <Text style={[typography.headlineMd, { color: colors.primary }]}>
                     {planTargets.dailySteps.toLocaleString()}
                   </Text>
-                  <Text style={styles.metricSub}>Daily baseline</Text>
+                  <Text style={[typography.labelSm, { color: colors.outline }]}>
+                    Daily baseline
+                  </Text>
                 </GlassSurface>
               </View>
-            </GlassCard>
+            )}
+          </GlassCard>
 
-            <GlassCard tier="blur" title="Personalize Your Plan" badge="Stage B">
-              <View style={styles.chipSection}>
-                <Text style={styles.chipSectionTitle}>Diet Preference</Text>
+          <GlassCard tier="blur" title="Personalize Your Plan" badge="Stage B">
+            {[
+              {
+                title: 'Diet Preference',
+                options: ['Vegetarian', 'Eggetarian', 'Non-Veg', 'Vegan'],
+                val: dietaryPreference,
+                set: setDietaryPreference,
+              },
+              {
+                title: 'Primary Cuisine',
+                options: ['North Indian', 'South Indian', 'Mediterranean', 'Global'],
+                val: cuisine,
+                set: setCuisine,
+              },
+              {
+                title: 'Training Equipment',
+                options: ['Full Gym', 'Dumbbells + Bench', 'Bodyweight'],
+                val: equipment,
+                set: setEquipment,
+              },
+            ].map((group) => (
+              <View key={group.title} style={styles.chipSection}>
+                <Text style={[typography.labelSm, { color: colors.textSecondary }]}>
+                  {group.title}
+                </Text>
                 <View style={styles.chipWrap}>
-                  {['Vegetarian', 'Eggetarian', 'Non-Veg', 'Vegan'].map((item) => (
-                    <TouchableOpacity
-                      key={item}
-                      style={[styles.chip, dietaryPreference === item && styles.chipActive]}
-                      onPress={() => setDietaryPreference(item)}
-                    >
-                      <Text
+                  {group.options.map((item) => {
+                    const active = group.val === item;
+                    return (
+                      <TouchableOpacity
+                        key={item}
                         style={[
-                          styles.chipText,
-                          dietaryPreference === item && styles.chipTextActive,
+                          styles.chip,
+                          {
+                            borderRadius: radius.pill,
+                            backgroundColor: active ? colors.chipActiveBg : colors.chipInactiveBg,
+                            borderColor: active
+                              ? colors.chipActiveBorder
+                              : colors.chipInactiveBorder,
+                          },
                         ]}
+                        onPress={() => group.set(item)}
                       >
-                        {item}
-                      </Text>
-                    </TouchableOpacity>
-                  ))}
+                        <Text
+                          style={[
+                            typography.labelSm,
+                            {
+                              color: active ? colors.textPrimary : colors.textSecondary,
+                              fontWeight: active ? '700' : '500',
+                            },
+                          ]}
+                        >
+                          {item}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
                 </View>
               </View>
+            ))}
+          </GlassCard>
 
-              <View style={styles.chipSection}>
-                <Text style={styles.chipSectionTitle}>Primary Cuisine</Text>
-                <View style={styles.chipWrap}>
-                  {['North Indian', 'South Indian', 'Mediterranean', 'Global'].map((item) => (
-                    <TouchableOpacity
-                      key={item}
-                      style={[styles.chip, cuisine === item && styles.chipActive]}
-                      onPress={() => setCuisine(item)}
-                    >
-                      <Text style={[styles.chipText, cuisine === item && styles.chipTextActive]}>
-                        {item}
-                      </Text>
-                    </TouchableOpacity>
-                  ))}
-                </View>
-              </View>
-
-              <View style={styles.chipSection}>
-                <Text style={styles.chipSectionTitle}>Training Equipment</Text>
-                <View style={styles.chipWrap}>
-                  {['Full Gym', 'Dumbbells + Bench', 'Bodyweight'].map((item) => (
-                    <TouchableOpacity
-                      key={item}
-                      style={[styles.chip, equipment === item && styles.chipActive]}
-                      onPress={() => setEquipment(item)}
-                    >
-                      <Text style={[styles.chipText, equipment === item && styles.chipTextActive]}>
-                        {item}
-                      </Text>
-                    </TouchableOpacity>
-                  ))}
-                </View>
-              </View>
-            </GlassCard>
-
-            <TouchableOpacity
-              style={styles.whitePillCta}
-              onPress={handleCompleteOnboarding}
-              activeOpacity={0.85}
-            >
-              <Text style={styles.whitePillCtaText}>START MY PLAN</Text>
-              <View style={styles.whitePillArrowCircle}>
-                <ArrowRight color={colors.dark.sapphireIce} size={18} />
-              </View>
-            </TouchableOpacity>
-          </View>
-        )}
-      </ScrollView>
-    </SafeAreaView>
+          <TouchableOpacity
+            style={[
+              styles.whitePillCta,
+              {
+                backgroundColor: colors.ctaSurface,
+                borderRadius: radius.pill,
+                shadowColor: colors.sapphireElectric,
+              },
+            ]}
+            onPress={handleCompleteOnboarding}
+            activeOpacity={0.85}
+          >
+            <Text style={[typography.labelLg, { color: colors.ctaText, fontWeight: '800' }]}>
+              START MY PLAN
+            </Text>
+            <View style={[styles.arrowCircle, { backgroundColor: colors.ctaIconBg }]}>
+              <ArrowRight color={colors.ctaIconFg} size={18} />
+            </View>
+          </TouchableOpacity>
+        </View>
+      )}
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: colors.dark.bgStart },
-  scrollContent: { padding: spacing.md, gap: spacing.md, paddingBottom: 40 },
   heroBanner: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingVertical: 6,
   },
-  brandWordmark: {
-    ...typography.titleLg,
-    color: colors.dark.sapphireIce,
-    letterSpacing: 1.4,
-    fontWeight: '800',
-  },
-  platformBadge: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: radius.pill,
-    backgroundColor: 'rgba(3, 25, 91, 0.7)',
-    borderWidth: 1,
-    borderColor: 'rgba(203, 233, 253, 0.3)',
-  },
-  platformBadgeText: { ...typography.labelSm, color: colors.dark.sapphireIce },
+  platformBadge: { paddingHorizontal: 10, paddingVertical: 4, borderWidth: 1 },
   header: { gap: 6 },
-  title: { ...typography.headlineLg, color: colors.dark.textPrimary },
-  subtitle: { ...typography.bodyMd, color: colors.dark.textSecondary },
-  stageTabs: {
-    flexDirection: 'row',
-    backgroundColor: 'rgba(6, 8, 14, 0.65)',
-    borderRadius: radius.pill,
-    padding: 4,
-    gap: 4,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.14)',
-    marginTop: 6,
-  },
-  stageTab: {
-    flex: 1,
-    paddingVertical: 9,
-    borderRadius: radius.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  activeStageTab: {
-    backgroundColor: 'rgba(255, 255, 255, 0.15)',
-    borderWidth: 1,
-    borderColor: 'rgba(203, 233, 253, 0.35)',
-  },
-  stageTabText: { ...typography.labelSm, color: colors.dark.textSecondary },
-  activeStageTabText: { color: '#FFFFFF', fontWeight: '700' },
-  panelContainer: { gap: spacing.md },
-  cardDesc: { ...typography.bodyMd, color: colors.dark.textSecondary, marginBottom: 8 },
-  dobRow: { flexDirection: 'row', gap: spacing.sm },
+  stageTabs: { flexDirection: 'row', padding: 4, gap: 4, borderWidth: 1, marginTop: 6 },
+  stageTab: { flex: 1, paddingVertical: 9, alignItems: 'center', justifyContent: 'center' },
   dobCol: { flex: 1, gap: 4 },
-  inputLabel: { ...typography.labelSm, color: colors.dark.textSecondary },
   textInput: {
-    backgroundColor: colors.dark.surfaceHigh,
     borderWidth: 1,
-    borderColor: 'rgba(203, 233, 253, 0.25)',
-    borderRadius: radius.pill,
-    paddingHorizontal: spacing.sm,
+    paddingHorizontal: 8,
     paddingVertical: 10,
-    color: colors.dark.textPrimary,
-    ...typography.titleMd,
     textAlign: 'center',
   },
-  dangerBanner: {
+  banner: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
-    backgroundColor: 'rgba(147, 0, 10, 0.3)',
+    gap: 8,
     borderWidth: 1,
-    borderColor: 'rgba(255, 180, 171, 0.35)',
-    borderRadius: radius.md,
-    padding: spacing.sm,
-    marginTop: spacing.xs,
+    padding: 10,
+    marginTop: 8,
   },
-  dangerText: { ...typography.bodySm, color: '#FFB4AB', flex: 1 },
-  verifiedBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    backgroundColor: 'rgba(25, 81, 252, 0.2)',
-    borderWidth: 1,
-    borderColor: 'rgba(203, 233, 253, 0.3)',
-    borderRadius: radius.pill,
-    paddingHorizontal: spacing.md,
-    paddingVertical: 8,
-    marginTop: spacing.xs,
-  },
-  verifiedText: { ...typography.bodySm, color: colors.dark.sapphireIce, fontWeight: '600' },
-  authList: { gap: spacing.sm },
   authButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
-    backgroundColor: colors.dark.surfaceHigh,
+    gap: 10,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.14)',
-    borderRadius: radius.pill,
-    paddingHorizontal: spacing.md,
+    paddingHorizontal: 16,
     paddingVertical: 12,
   },
-  authButtonSelected: {
-    borderColor: colors.dark.sapphireIce,
-    backgroundColor: 'rgba(25, 81, 252, 0.24)',
-  },
-  authButtonText: { ...typography.labelLg, color: colors.dark.textPrimary },
   consentRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: spacing.xs,
-    gap: spacing.md,
+    paddingVertical: 6,
+    gap: 16,
   },
-  consentTextGroup: { flex: 1 },
-  consentTitle: { ...typography.labelLg, color: colors.dark.textPrimary },
-  consentDesc: { ...typography.bodySm, color: colors.dark.textSecondary },
   whitePillCta: {
     height: 54,
-    borderRadius: radius.pill,
-    backgroundColor: '#FFFFFF',
     paddingLeft: 24,
     paddingRight: 8,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    shadowColor: colors.dark.sapphireElectric,
     shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.4,
-    shadowRadius: 20,
+    shadowOpacity: 0.3,
+    shadowRadius: 18,
     elevation: 6,
   },
-  whitePillCtaDisabled: { opacity: 0.45 },
-  whitePillCtaText: {
-    ...typography.labelLg,
-    color: colors.dark.bgStart,
-    fontWeight: '800',
-    letterSpacing: 0.6,
-  },
-  whitePillArrowCircle: {
+  disabled: { opacity: 0.45 },
+  arrowCircle: {
     width: 38,
     height: 38,
-    borderRadius: radius.pill,
-    backgroundColor: colors.dark.sapphireDeep,
+    borderRadius: 9999,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  segmentGroup: { gap: 6, marginTop: spacing.xs },
-  segmentRow: {
-    flexDirection: 'row',
-    backgroundColor: colors.dark.surfaceLow,
-    borderRadius: radius.pill,
-    padding: 4,
-    gap: 4,
-  },
-  segmentBtn: {
-    flex: 1,
-    paddingVertical: 8,
-    borderRadius: radius.pill,
-    alignItems: 'center',
-  },
-  segmentBtnActive: {
-    backgroundColor: 'rgba(25, 81, 252, 0.35)',
-    borderWidth: 1,
-    borderColor: 'rgba(203, 233, 253, 0.3)',
-  },
-  segmentBtnText: { ...typography.labelSm, color: colors.dark.textSecondary },
-  segmentBtnTextActive: { color: '#FFFFFF', fontWeight: '700' },
-  sensitiveWarningBanner: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-    backgroundColor: 'rgba(25, 81, 252, 0.2)',
-    borderWidth: 1,
-    borderColor: 'rgba(203, 233, 253, 0.3)',
-    borderRadius: radius.md,
-    padding: spacing.sm,
-    marginTop: spacing.xs,
-  },
-  sensitiveWarningTitle: { ...typography.labelLg, color: colors.dark.sapphireIce },
-  sensitiveWarningText: { ...typography.bodySm, color: colors.dark.textPrimary, marginTop: 2 },
-  planGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  segmentGroup: { gap: 6, marginTop: 8 },
+  segmentRow: { flexDirection: 'row', padding: 4, gap: 4 },
+  segmentBtn: { flex: 1, paddingVertical: 8, alignItems: 'center' },
+  planGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   planMetricBox: { width: '48%', gap: 4 },
-  metricLabel: { ...typography.labelSm, color: colors.dark.textSecondary },
-  metricValue: { ...typography.headlineMd, color: colors.dark.textPrimary },
-  metricSub: { ...typography.labelSm, color: colors.dark.outline },
-  chipSection: { gap: 6, marginTop: spacing.xs },
-  chipSectionTitle: { ...typography.labelSm, color: colors.dark.textSecondary },
+  chipSection: { gap: 6, marginTop: 8 },
   chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  chip: {
-    backgroundColor: colors.dark.surfaceHigh,
-    borderRadius: radius.pill,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.14)',
-  },
-  chipActive: {
-    backgroundColor: 'rgba(255, 255, 255, 0.16)',
-    borderColor: colors.dark.sapphireIce,
-  },
-  chipText: { ...typography.labelSm, color: colors.dark.textSecondary },
-  chipTextActive: { color: '#FFFFFF', fontWeight: '700' },
+  chip: { paddingHorizontal: 14, paddingVertical: 8, borderWidth: 1 },
 });

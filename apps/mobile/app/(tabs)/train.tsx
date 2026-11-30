@@ -1,24 +1,16 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
-  TextInput,
-  Switch,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { View, Text, StyleSheet, TouchableOpacity, TextInput, Switch } from 'react-native';
 import { Dumbbell, Check, RotateCcw, Search, Sparkles } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
 import { nextTarget, type WorkoutSet } from '@calopace/engine';
 import { GlassCard, GlassSurface } from '@/components/glass';
+import { Screen } from '@/components/ui/Screen';
 import { TickProgressGauge } from '@/components/ui/TickProgressGauge';
-import { SapphireBackdrop } from '@/components/ui/SapphireBackdrop';
-import { colors, radius, spacing, typography } from '@/theme/tokens';
+import { useTheme } from '@/theme';
 import { LOCAL_EXERCISE_CATALOG, type ExerciseCatalogItem } from '@/lib/catalog';
 
 export default function TrainScreen() {
+  const { colors, radius, typography, reduceMotion } = useTheme();
   const [selectedExercise, setSelectedExercise] = useState<ExerciseCatalogItem>(
     LOCAL_EXERCISE_CATALOG[1] ?? LOCAL_EXERCISE_CATALOG[0]!,
   );
@@ -33,7 +25,6 @@ export default function TrainScreen() {
   const [restSeconds, setRestSeconds] = useState(0);
   const [showLibrary, setShowLibrary] = useState(false);
 
-  // Rest countdown timer
   useEffect(() => {
     if (restSeconds <= 0) return;
     const timer = setInterval(() => {
@@ -42,7 +33,6 @@ export default function TrainScreen() {
     return () => clearInterval(timer);
   }, [restSeconds]);
 
-  // Progressive Overload Engine target
   const nextSuggestion = useMemo(() => {
     return nextTarget(selectedExercise.id, completedSets, { min: 8, max: 12 });
   }, [selectedExercise.id, completedSets]);
@@ -54,7 +44,7 @@ export default function TrainScreen() {
     const r = parseInt(currentReps, 10) || 8;
     const rpeNum = parseFloat(rpe) || 8;
 
-    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    if (!reduceMotion) void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     setCompletedSets((prev) => [
       ...prev,
       { setNumber: prev.length + 1, weightKg: w, reps: r, rpe: rpeNum },
@@ -69,281 +59,320 @@ export default function TrainScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <SapphireBackdrop />
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        {/* FitPulse-Style Header Banner */}
-        <View style={styles.header}>
-          <View style={styles.headerTopRow}>
-            <View style={styles.weekPill}>
-              <Text style={styles.weekPillText}>Week 4 • Hypertrophy</Text>
-            </View>
-          </View>
-          <Text style={styles.screenTitle}>Strength Training</Text>
-          <Text style={styles.screenSubtitle}>Upper Body Push & Pull</Text>
-        </View>
-
-        {/* 4 Circular Glass Stat Pills (Stitch Screen 05) */}
-        <View style={styles.stats4Col}>
-          <GlassSurface tier="translucent" radius={radius.xl} style={styles.statPill}>
-            <Text style={styles.statVal}>45m</Text>
-            <Text style={styles.statLabel}>Time</Text>
-          </GlassSurface>
-          <GlassSurface tier="translucent" radius={radius.xl} style={styles.statPill}>
-            <Text style={styles.statVal}>6</Text>
-            <Text style={styles.statLabel}>Moves</Text>
-          </GlassSurface>
-          <GlassSurface tier="translucent" radius={radius.xl} style={styles.statPill}>
-            <Text style={styles.statVal}>{16 + completedSets.length}</Text>
-            <Text style={styles.statLabel}>Sets</Text>
-          </GlassSurface>
-          <GlassSurface tier="translucent" radius={radius.xl} style={styles.statPill}>
-            <Text style={[styles.statVal, { color: colors.dark.sapphireIce }]}>
-              {300 + completedSets.length * 20}
-            </Text>
-            <Text style={styles.statLabel}>Kcal</Text>
-          </GlassSurface>
-        </View>
-
-        {/* FitPulse-Style Radial Tick-Mark Progress Gauge */}
-        <View style={styles.gaugeCenter}>
-          <TickProgressGauge percent={progressPercent} label="Progress" />
-        </View>
-
-        {/* Duration, Calories Burned & Smart Tracking */}
-        <GlassSurface tier="translucent" radius={radius.xl} contentStyle={styles.summaryRows}>
-          <View style={styles.summaryRow}>
-            <Text style={styles.summaryLabel}>Rest Timer</Text>
-            <View style={styles.timerRow}>
-              <Text style={styles.summaryVal}>
-                {restSeconds > 0 ? formatTimer(restSeconds) : 'Ready'}
-              </Text>
-              {restSeconds > 0 && (
-                <TouchableOpacity onPress={() => setRestSeconds(0)}>
-                  <RotateCcw color={colors.dark.sapphireIce} size={15} />
-                </TouchableOpacity>
-              )}
-            </View>
-          </View>
-          <View style={styles.summaryRow}>
-            <Text style={styles.summaryLabel}>Next Session Overload</Text>
-            <Text style={[styles.summaryVal, { color: colors.dark.sapphireIce }]}>
-              {nextSuggestion.suggestedWeightKg} kg × {nextSuggestion.suggestedReps}
+    <Screen>
+      <View style={styles.header}>
+        <View style={styles.headerTopRow}>
+          <View
+            style={[
+              styles.weekPill,
+              {
+                backgroundColor: colors.overlayPill,
+                borderColor: colors.glassBorderHighlight,
+                borderRadius: radius.pill,
+              },
+            ]}
+          >
+            <Text style={[typography.labelMd, { color: colors.primary }]}>
+              Week 4 • Hypertrophy
             </Text>
           </View>
-          <View style={[styles.summaryRow, styles.summaryDivider]}>
-            <Text style={styles.summaryLabelBold}>Smart Progression Engine</Text>
-            <Switch
-              value={smartTracking}
-              onValueChange={setSmartTracking}
-              trackColor={{ false: colors.dark.surfaceHigh, true: colors.dark.sapphireElectric }}
-              thumbColor={smartTracking ? colors.dark.sapphireIce : '#FFFFFF'}
-            />
-          </View>
-        </GlassSurface>
+        </View>
+        <Text style={[typography.headlineMd, { color: colors.textPrimary }]}>
+          Strength Training
+        </Text>
+        <Text style={[typography.bodyMd, { color: colors.textSecondary }]}>
+          Upper Body Push & Pull
+        </Text>
+      </View>
 
-        {/* Active Exercise Card */}
-        <GlassCard
-          tier="blur"
-          title={selectedExercise.name}
-          subtitle={`${selectedExercise.primary_muscle} • ${selectedExercise.equipment}`}
-          icon={<Dumbbell color={colors.dark.sapphireIce} size={20} />}
-          badge="Active"
+      <View style={styles.stats4Col}>
+        {[
+          { val: '45m', label: 'Time', accent: false },
+          { val: '6', label: 'Moves', accent: false },
+          { val: String(16 + completedSets.length), label: 'Sets', accent: false },
+          { val: String(300 + completedSets.length * 20), label: 'Kcal', accent: true },
+        ].map((st) => (
+          <GlassSurface
+            key={st.label}
+            tier="translucent"
+            radius={radius.xl}
+            style={styles.statPill}
+          >
+            <Text
+              style={[
+                typography.titleMd,
+                styles.tabular,
+                { color: st.accent ? colors.primary : colors.textPrimary },
+              ]}
+            >
+              {st.val}
+            </Text>
+            <Text style={[typography.labelSm, { color: colors.outline, marginTop: 2 }]}>
+              {st.label}
+            </Text>
+          </GlassSurface>
+        ))}
+      </View>
+
+      <View style={styles.gaugeCenter}>
+        <TickProgressGauge percent={progressPercent} label="Progress" />
+      </View>
+
+      <GlassSurface tier="translucent" radius={radius.xl} contentStyle={{ gap: 10 }}>
+        <View style={styles.summaryRow}>
+          <Text style={[typography.bodyMd, { color: colors.textSecondary }]}>Rest Timer</Text>
+          <View style={styles.timerRow}>
+            <Text style={[typography.titleMd, styles.tabular, { color: colors.textPrimary }]}>
+              {restSeconds > 0 ? formatTimer(restSeconds) : 'Ready'}
+            </Text>
+            {restSeconds > 0 && (
+              <TouchableOpacity onPress={() => setRestSeconds(0)}>
+                <RotateCcw color={colors.primary} size={15} />
+              </TouchableOpacity>
+            )}
+          </View>
+        </View>
+        <View style={styles.summaryRow}>
+          <Text style={[typography.bodyMd, { color: colors.textSecondary }]}>
+            Next Session Overload
+          </Text>
+          <Text style={[typography.titleMd, styles.tabular, { color: colors.primary }]}>
+            {nextSuggestion.suggestedWeightKg} kg × {nextSuggestion.suggestedReps}
+          </Text>
+        </View>
+        <View
+          style={[styles.summaryRow, styles.summaryDivider, { borderTopColor: colors.divider }]}
         >
-          {/* Overload Advice Pill */}
-          {smartTracking && (
-            <View style={styles.overloadBanner}>
-              <Sparkles color={colors.dark.sapphireIce} size={14} />
-              <Text style={styles.overloadText}>{nextSuggestion.reason}</Text>
-            </View>
-          )}
+          <Text style={[typography.labelLg, { color: colors.textPrimary }]}>
+            Smart Progression Engine
+          </Text>
+          <Switch
+            value={smartTracking}
+            onValueChange={setSmartTracking}
+            trackColor={{ false: colors.surfaceHigh, true: colors.primaryContainer }}
+            thumbColor={smartTracking ? colors.onPrimaryContainer : colors.outline}
+          />
+        </View>
+      </GlassSurface>
 
-          {/* Completed Sets */}
-          <View style={styles.setsList}>
-            {completedSets.map((s) => (
-              <View key={s.setNumber} style={styles.setRowCompleted}>
-                <Text style={styles.setNumText}>Set {s.setNumber}</Text>
-                <Text style={styles.setMetricsText}>
-                  {s.weightKg} kg × {s.reps} reps {s.rpe ? `• RPE ${s.rpe}` : ''}
-                </Text>
-                <View style={styles.checkCircle}>
-                  <Check color={colors.dark.sapphireIce} size={14} />
-                </View>
+      <GlassCard
+        tier="blur"
+        title={selectedExercise.name}
+        subtitle={`${selectedExercise.primary_muscle} • ${selectedExercise.equipment}`}
+        icon={<Dumbbell color={colors.primary} size={20} />}
+        badge="Active"
+      >
+        {smartTracking && (
+          <View
+            style={[
+              styles.overloadBanner,
+              {
+                backgroundColor: colors.overlayPill,
+                borderColor: colors.glassBorderHighlight,
+                borderRadius: radius.md,
+              },
+            ]}
+          >
+            <Sparkles color={colors.primary} size={14} />
+            <Text style={[typography.labelSm, { color: colors.primary, flex: 1 }]}>
+              {nextSuggestion.reason}
+            </Text>
+          </View>
+        )}
+
+        <View style={{ gap: 8 }}>
+          {completedSets.map((s) => (
+            <View
+              key={s.setNumber}
+              style={[
+                styles.setRowCompleted,
+                { backgroundColor: colors.glassTranslucent, borderRadius: radius.md },
+              ]}
+            >
+              <Text style={[typography.labelMd, { color: colors.outline }]}>Set {s.setNumber}</Text>
+              <Text style={[typography.labelLg, styles.tabular, { color: colors.textSecondary }]}>
+                {s.weightKg} kg × {s.reps} reps {s.rpe ? `• RPE ${s.rpe}` : ''}
+              </Text>
+              <View style={[styles.checkCircle, { backgroundColor: colors.overlayPill }]}>
+                <Check color={colors.primary} size={14} />
               </View>
-            ))}
+            </View>
+          ))}
 
-            {/* Next Set Input Row */}
-            <View style={styles.setRowActive}>
-              <Text style={styles.setNumTextActive}>Set {completedSets.length + 1}</Text>
-              <View style={styles.inputsRow}>
-                <View style={styles.inputBox}>
-                  <TextInput
-                    style={styles.numericInput}
-                    keyboardType="numeric"
-                    value={currentWeight}
-                    onChangeText={setCurrentWeight}
-                  />
-                  <Text style={styles.unitText}>kg</Text>
-                </View>
-                <Text style={styles.multiplierText}>×</Text>
-                <View style={styles.inputBox}>
-                  <TextInput
-                    style={styles.numericInput}
-                    keyboardType="numeric"
-                    value={currentReps}
-                    onChangeText={setCurrentReps}
-                  />
-                  <Text style={styles.unitText}>reps</Text>
-                </View>
+          <View
+            style={[
+              styles.setRowActive,
+              {
+                backgroundColor: colors.overlayPill,
+                borderColor: colors.glassBorderHighlight,
+                borderRadius: radius.md,
+              },
+            ]}
+          >
+            <Text style={[typography.labelLg, { color: colors.primary, fontWeight: '700' }]}>
+              Set {completedSets.length + 1}
+            </Text>
+            <View style={styles.inputsRow}>
+              <View
+                style={[
+                  styles.inputBox,
+                  { backgroundColor: colors.surfaceHigh, borderRadius: radius.sm },
+                ]}
+              >
+                <TextInput
+                  style={[typography.titleMd, styles.numericInput, { color: colors.textPrimary }]}
+                  keyboardType="numeric"
+                  value={currentWeight}
+                  onChangeText={setCurrentWeight}
+                />
+                <Text style={[typography.labelSm, { color: colors.outline }]}>kg</Text>
+              </View>
+              <Text style={[typography.titleMd, { color: colors.outline }]}>×</Text>
+              <View
+                style={[
+                  styles.inputBox,
+                  { backgroundColor: colors.surfaceHigh, borderRadius: radius.sm },
+                ]}
+              >
+                <TextInput
+                  style={[typography.titleMd, styles.numericInput, { color: colors.textPrimary }]}
+                  keyboardType="numeric"
+                  value={currentReps}
+                  onChangeText={setCurrentReps}
+                />
+                <Text style={[typography.labelSm, { color: colors.outline }]}>reps</Text>
               </View>
             </View>
           </View>
+        </View>
 
-          {/* RPE Selector */}
-          <View style={styles.rpeSection}>
-            <Text style={styles.rpeLabel}>Set RPE (Exertion)</Text>
-            <View style={styles.rpePillsRow}>
-              {['7', '7.5', '8', '8.5', '9', '10'].map((val) => (
+        <View style={styles.rpeSection}>
+          <Text style={[typography.labelSm, { color: colors.textSecondary }]}>
+            Set RPE (Exertion)
+          </Text>
+          <View style={styles.rpePillsRow}>
+            {['7', '7.5', '8', '8.5', '9', '10'].map((val) => {
+              const active = rpe === val;
+              return (
                 <TouchableOpacity
                   key={val}
-                  style={[styles.rpePill, rpe === val && styles.rpePillActive]}
+                  style={[
+                    styles.rpePill,
+                    {
+                      borderRadius: radius.pill,
+                      backgroundColor: active ? colors.primaryContainer : colors.surfaceHigh,
+                    },
+                  ]}
                   onPress={() => setRpe(val)}
                 >
-                  <Text style={[styles.rpePillText, rpe === val && styles.rpePillTextActive]}>
+                  <Text
+                    style={[
+                      typography.labelSm,
+                      {
+                        color: active ? colors.onPrimaryContainer : colors.textSecondary,
+                        fontWeight: active ? '700' : '500',
+                      },
+                    ]}
+                  >
                     {val}
                   </Text>
                 </TouchableOpacity>
-              ))}
-            </View>
+              );
+            })}
           </View>
+        </View>
 
-          {/* Stitch Screen 05 Primary Pill CTA */}
-          <TouchableOpacity style={styles.logSetCta} activeOpacity={0.85} onPress={handleLogSet}>
-            <Text style={styles.logSetCtaText}>Log Set & Start 90s Rest</Text>
-          </TouchableOpacity>
-        </GlassCard>
-
-        {/* Browse Verified Exercises */}
         <TouchableOpacity
-          style={styles.libraryButton}
-          activeOpacity={0.8}
-          onPress={() => setShowLibrary((v) => !v)}
+          style={[
+            styles.logSetCta,
+            {
+              backgroundColor: colors.glassCapsule,
+              borderColor: colors.glassBorderHighlight,
+              borderRadius: radius.pill,
+            },
+          ]}
+          activeOpacity={0.85}
+          onPress={handleLogSet}
         >
-          <Search color={colors.dark.sapphireIce} size={18} />
-          <Text style={styles.libraryButtonText}>
-            {showLibrary
-              ? 'Hide Verified Exercise Library'
-              : `Switch Exercise (${LOCAL_EXERCISE_CATALOG.length} Verified)`}
+          <Text style={[typography.labelLg, { color: colors.textPrimary, fontWeight: '700' }]}>
+            Log Set & Start 90s Rest
           </Text>
         </TouchableOpacity>
+      </GlassCard>
 
-        {showLibrary && (
-          <View style={styles.libraryList}>
-            {LOCAL_EXERCISE_CATALOG.slice(0, 8).map((ex) => (
-              <TouchableOpacity
-                key={ex.id}
-                onPress={() => {
-                  setSelectedExercise(ex);
-                  setShowLibrary(false);
-                }}
-              >
-                <GlassSurface tier="translucent" radius={radius.lg} contentStyle={styles.exItem}>
-                  <Text style={styles.exName}>{ex.name}</Text>
-                  <Text style={styles.exMuscle}>
-                    {ex.primary_muscle} • {ex.equipment}
-                  </Text>
-                </GlassSurface>
-              </TouchableOpacity>
-            ))}
-          </View>
-        )}
-      </ScrollView>
-    </SafeAreaView>
+      <TouchableOpacity
+        style={[
+          styles.libraryButton,
+          {
+            backgroundColor: colors.surfaceContainer,
+            borderColor: colors.glassBorder,
+            borderRadius: radius.pill,
+          },
+        ]}
+        activeOpacity={0.8}
+        onPress={() => setShowLibrary((v) => !v)}
+      >
+        <Search color={colors.primary} size={18} />
+        <Text style={[typography.labelLg, { color: colors.primary }]}>
+          {showLibrary
+            ? 'Hide Verified Exercise Library'
+            : `Switch Exercise (${LOCAL_EXERCISE_CATALOG.length} Verified)`}
+        </Text>
+      </TouchableOpacity>
+
+      {showLibrary && (
+        <View style={{ gap: 8 }}>
+          {LOCAL_EXERCISE_CATALOG.slice(0, 8).map((ex) => (
+            <TouchableOpacity
+              key={ex.id}
+              onPress={() => {
+                setSelectedExercise(ex);
+                setShowLibrary(false);
+              }}
+            >
+              <GlassSurface tier="translucent" radius={radius.lg} contentStyle={styles.exItem}>
+                <Text style={[typography.labelLg, { color: colors.textPrimary }]}>{ex.name}</Text>
+                <Text style={[typography.labelSm, { color: colors.outline }]}>
+                  {ex.primary_muscle} • {ex.equipment}
+                </Text>
+              </GlassSurface>
+            </TouchableOpacity>
+          ))}
+        </View>
+      )}
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: colors.dark.bgStart },
-  scrollContent: {
-    paddingHorizontal: spacing.pageMargin,
-    paddingTop: spacing.xs,
-    paddingBottom: spacing.xxl * 2,
-    gap: spacing.md,
-  },
   header: { alignItems: 'center', gap: 4 },
   headerTopRow: { flexDirection: 'row', justifyContent: 'center', marginBottom: 4 },
-  weekPill: {
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-    borderRadius: radius.pill,
-    backgroundColor: 'rgba(25, 81, 252, 0.35)',
-    borderWidth: 1,
-    borderColor: 'rgba(203, 233, 253, 0.35)',
-  },
-  weekPillText: { ...typography.labelMd, color: colors.dark.sapphireIce },
-  screenTitle: { ...typography.headlineMd, color: colors.dark.textPrimary },
-  screenSubtitle: { ...typography.bodyMd, color: colors.dark.textSecondary },
+  weekPill: { paddingHorizontal: 12, paddingVertical: 4, borderWidth: 1 },
   stats4Col: { flexDirection: 'row', gap: 8 },
   statPill: { flex: 1, alignItems: 'center' },
-  statVal: {
-    ...typography.titleMd,
-    color: colors.dark.textPrimary,
-    fontVariant: ['tabular-nums'],
-  },
-  statLabel: { ...typography.labelSm, color: colors.dark.outline, marginTop: 2 },
   gaugeCenter: { alignItems: 'center', justifyContent: 'center' },
-  summaryRows: { gap: 10 },
-  summaryRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  summaryDivider: {
-    paddingTop: 10,
-    borderTopWidth: 1,
-    borderTopColor: 'rgba(255, 255, 255, 0.1)',
-  },
-  summaryLabel: { ...typography.bodyMd, color: colors.dark.textSecondary },
-  summaryLabelBold: { ...typography.labelLg, color: colors.dark.textPrimary },
-  summaryVal: {
-    ...typography.titleMd,
-    color: colors.dark.textPrimary,
-    fontVariant: ['tabular-nums'],
-  },
+  summaryRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  summaryDivider: { paddingTop: 10, borderTopWidth: 1 },
   timerRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   overloadBanner: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
     padding: 10,
-    borderRadius: radius.md,
-    backgroundColor: 'rgba(25, 81, 252, 0.2)',
     borderWidth: 1,
-    borderColor: 'rgba(203, 233, 253, 0.25)',
     marginBottom: 10,
   },
-  overloadText: { ...typography.labelSm, color: colors.dark.sapphireIce, flex: 1 },
-  setsList: { gap: 8 },
   setRowCompleted: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: 'rgba(255, 255, 255, 0.04)',
-    borderRadius: radius.md,
     paddingHorizontal: 12,
     paddingVertical: 10,
-  },
-  setNumText: { ...typography.labelMd, color: colors.dark.outline },
-  setMetricsText: {
-    ...typography.labelLg,
-    color: colors.dark.textSecondary,
-    fontVariant: ['tabular-nums'],
   },
   checkCircle: {
     width: 24,
     height: 24,
-    borderRadius: radius.pill,
-    backgroundColor: 'rgba(25, 81, 252, 0.3)',
+    borderRadius: 9999,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -351,72 +380,37 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: 'rgba(25, 81, 252, 0.18)',
     borderWidth: 1,
-    borderColor: 'rgba(203, 233, 253, 0.35)',
-    borderRadius: radius.md,
     paddingHorizontal: 12,
     paddingVertical: 10,
   },
-  setNumTextActive: { ...typography.labelLg, color: colors.dark.sapphireIce, fontWeight: '700' },
   inputsRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   inputBox: {
     flexDirection: 'row',
     alignItems: 'baseline',
-    backgroundColor: colors.dark.surfaceHigh,
-    borderRadius: radius.sm,
     paddingHorizontal: 10,
     paddingVertical: 4,
     gap: 4,
   },
-  numericInput: {
-    color: colors.dark.textPrimary,
-    ...typography.titleMd,
-    minWidth: 34,
-    textAlign: 'center',
-  },
-  unitText: { ...typography.labelSm, color: colors.dark.outline },
-  multiplierText: { ...typography.titleMd, color: colors.dark.outline },
+  numericInput: { minWidth: 34, textAlign: 'center' },
   rpeSection: { marginTop: 12, gap: 6 },
-  rpeLabel: { ...typography.labelSm, color: colors.dark.textSecondary },
   rpePillsRow: { flexDirection: 'row', gap: 6 },
-  rpePill: {
-    flex: 1,
-    paddingVertical: 6,
-    borderRadius: radius.pill,
-    backgroundColor: colors.dark.surfaceHigh,
-    alignItems: 'center',
-  },
-  rpePillActive: {
-    backgroundColor: colors.dark.sapphireElectric,
-  },
-  rpePillText: { ...typography.labelSm, color: colors.dark.textSecondary },
-  rpePillTextActive: { color: '#FFFFFF', fontWeight: '700' },
+  rpePill: { flex: 1, paddingVertical: 6, alignItems: 'center' },
   logSetCta: {
     marginTop: 14,
     height: 48,
-    borderRadius: radius.pill,
-    backgroundColor: 'rgba(255, 255, 255, 0.14)',
     borderWidth: 1,
-    borderColor: 'rgba(203, 233, 253, 0.35)',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  logSetCtaText: { ...typography.labelLg, color: '#FFFFFF', fontWeight: '700' },
   libraryButton: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
     height: 46,
-    borderRadius: radius.pill,
-    backgroundColor: colors.dark.surfaceContainer,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.14)',
   },
-  libraryButtonText: { ...typography.labelLg, color: colors.dark.sapphireIce },
-  libraryList: { gap: 8 },
   exItem: { padding: 12, flexDirection: 'row', justifyContent: 'space-between' },
-  exName: { ...typography.labelLg, color: colors.dark.textPrimary },
-  exMuscle: { ...typography.labelSm, color: colors.dark.outline },
+  tabular: { fontVariant: ['tabular-nums'] },
 });

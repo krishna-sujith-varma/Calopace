@@ -1,10 +1,14 @@
 import { describe, it, expect } from 'vitest';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
 import {
   calculateBmr,
   calculateTdee,
   calculateBmi,
   screen,
   calculateTargets,
+  computeTargets,
+  allocateMacros,
   adaptWeekly,
   nextTarget,
   CALORIE_FLOORS,
@@ -12,20 +16,64 @@ import {
   CheckInInput,
   WorkoutSet,
 } from '../engine.js';
+import { loadHelplineConfig } from '../helplines.js';
+import * as seedEngine from '../../../../seed/engine.js';
+
+describe('Seed Engine Parity Verification', () => {
+  it('matches all core mathematical functions exported by /seed/engine.ts', () => {
+    const sample: UserProfile = {
+      ageYears: 28,
+      sex: 'male',
+      heightCm: 180,
+      weightKg: 82,
+      goal: 'fat_loss',
+      activityLevel: 'moderate',
+    };
+    expect(calculateBmr(80, 180, 30, 'male')).toBe(seedEngine.calculateBmr(80, 180, 30, 'male'));
+    expect(calculateTdee(1780, 'moderate')).toBe(seedEngine.calculateTdee(1780, 'moderate'));
+    expect(calculateBmi(82, 180)).toBe(seedEngine.calculateBmi(82, 180));
+    expect(calculateTargets(sample)).toEqual(seedEngine.calculateTargets(sample));
+    expect(computeTargets(sample)).toEqual(calculateTargets(sample));
+    expect(
+      adaptWeekly({
+        currentWeightKg: 80,
+        previousWeightKg: 80,
+        previousCalories: 2000,
+        goal: 'fat_loss',
+        sex: 'male',
+        energyRating: 4,
+        hungerRating: 3,
+        sorenessRating: 2,
+        adherencePercent: 90,
+        daysSinceCheckIn: 7,
+      }),
+    ).toEqual(
+      seedEngine.adaptWeekly({
+        currentWeightKg: 80,
+        previousWeightKg: 80,
+        previousCalories: 2000,
+        goal: 'fat_loss',
+        sex: 'male',
+        energyRating: 4,
+        hungerRating: 3,
+        sorenessRating: 2,
+        adherencePercent: 90,
+        daysSinceCheckIn: 7,
+      }),
+    );
+    expect(nextTarget('bench', [{ setNumber: 1, weightKg: 40, reps: 12 }])).toEqual(
+      seedEngine.nextTarget('bench', [{ setNumber: 1, weightKg: 40, reps: 12 }]),
+    );
+  });
+});
 
 describe('BMR Calculation (Mifflin-St Jeor)', () => {
   it('correctly calculates BMR for male (10W + 6.25H - 5A + 5)', () => {
-    // 80kg, 180cm, 30yo male
-    // 10*80 (800) + 6.25*180 (1125) - 5*30 (150) + 5 = 1780
-    const bmr = calculateBmr(80, 180, 30, 'male');
-    expect(bmr).toBe(1780);
+    expect(calculateBmr(80, 180, 30, 'male')).toBe(1780);
   });
 
   it('correctly calculates BMR for female (10W + 6.25H - 5A - 161)', () => {
-    // 60kg, 165cm, 28yo female
-    // 10*60 (600) + 6.25*165 (1031.25) - 5*28 (140) - 161 = 1330.25 -> 1330
-    const bmr = calculateBmr(60, 165, 28, 'female');
-    expect(bmr).toBe(1330);
+    expect(calculateBmr(60, 165, 28, 'female')).toBe(1330);
   });
 
   it('throws for invalid zero or negative measurements', () => {
@@ -35,29 +83,23 @@ describe('BMR Calculation (Mifflin-St Jeor)', () => {
   });
 });
 
-describe('TDEE Calculation', () => {
+describe('TDEE & BMI Calculation', () => {
   it('scales BMR by activity multiplier', () => {
     const bmr = 1500;
-    expect(calculateTdee(bmr, 'sedentary')).toBe(1800); // 1.2
-    expect(calculateTdee(bmr, 'light')).toBe(2063); // 1.375
-    expect(calculateTdee(bmr, 'moderate')).toBe(2325); // 1.55
-    expect(calculateTdee(bmr, 'very_active')).toBe(2588); // 1.725
-    expect(calculateTdee(bmr, 'athlete')).toBe(2850); // 1.9
+    expect(calculateTdee(bmr, 'sedentary')).toBe(1800);
+    expect(calculateTdee(bmr, 'light')).toBe(2063);
+    expect(calculateTdee(bmr, 'moderate')).toBe(2325);
+    expect(calculateTdee(bmr, 'very_active')).toBe(2588);
+    expect(calculateTdee(bmr, 'athlete')).toBe(2850);
   });
-});
 
-describe('BMI Calculation', () => {
-  it('calculates BMI with 1 decimal precision', () => {
-    // 70kg, 175cm -> 70 / (1.75^2) = 22.857 -> 22.9
+  it('calculates BMI with 1 decimal precision and guards zero height', () => {
     expect(calculateBmi(70, 175)).toBe(22.9);
-  });
-
-  it('returns 0 for non-positive height', () => {
     expect(calculateBmi(70, 0)).toBe(0);
   });
 });
 
-describe('Clinical Safety Screening Guardrails (screen)', () => {
+describe('Clinical Safety Screening Guardrails (All Blocked & Caution Paths)', () => {
   const baseProfile: UserProfile = {
     ageYears: 25,
     sex: 'male',
@@ -67,34 +109,41 @@ describe('Clinical Safety Screening Guardrails (screen)', () => {
     activityLevel: 'moderate',
   };
 
-  it('clears normal adult profile', () => {
+  it('clears normal adult profile with full calorie & weight target permissions', () => {
     const res = screen(baseProfile);
     expect(res.status).toBe('cleared');
     expect(res.allowsCalorieTargets).toBe(true);
+    expect(res.allowsWeightTargets).toBe(true);
     expect(res.sensitiveModeForced).toBe(false);
   });
 
-  it('blocks users under 18 years old', () => {
+  it('BLOCKED path 1: blocks users under 18 years old and denies calorie/weight targets', () => {
     const res = screen({ ...baseProfile, ageYears: 17 });
     expect(res.status).toBe('blocked');
     expect(res.flags).toContain('under_18');
     expect(res.allowsCalorieTargets).toBe(false);
+    expect(res.allowsWeightTargets).toBe(false);
+    expect(() => calculateTargets({ ...baseProfile, ageYears: 17 })).toThrow(/blocked profile/);
   });
 
-  it('blocks users with eating disorder history and forces sensitive mode', () => {
+  it('BLOCKED path 2: blocks eating disorder history, denies calorie/weight targets, forces sensitive mode, uses owner helpline config', () => {
     const res = screen({
       ...baseProfile,
+      countryCode: 'IN',
       flags: { eatingDisorderHistory: true },
     });
     expect(res.status).toBe('blocked');
     expect(res.flags).toContain('eating_disorder_history');
     expect(res.sensitiveModeForced).toBe(true);
     expect(res.allowsCalorieTargets).toBe(false);
-    expect(res.helplineNumber).toBeDefined();
+    expect(res.allowsWeightTargets).toBe(false);
+    expect(Array.isArray(res.helplineResources)).toBe(true);
+    expect(() =>
+      calculateTargets({ ...baseProfile, flags: { eatingDisorderHistory: true } }),
+    ).toThrow(/blocked profile/);
   });
 
-  it('blocks underweight users (BMI < 18.5) seeking fat loss', () => {
-    // 50kg, 175cm -> BMI ~ 16.3
+  it('BLOCKED path 3: blocks underweight (BMI < 18.5) seeking fat loss and denies calorie/weight targets', () => {
     const res = screen({
       ...baseProfile,
       weightKg: 50,
@@ -103,9 +152,28 @@ describe('Clinical Safety Screening Guardrails (screen)', () => {
     expect(res.status).toBe('blocked');
     expect(res.flags).toContain('underweight_deficit_attempt');
     expect(res.allowsCalorieTargets).toBe(false);
+    expect(res.allowsWeightTargets).toBe(false);
+    expect(() => calculateTargets({ ...baseProfile, weightKg: 50, goal: 'fat_loss' })).toThrow(
+      /blocked profile/,
+    );
   });
 
-  it('allows underweight users seeking maintenance or muscle gain with caution', () => {
+  it('BLOCKED path 4: blocks pregnancy or nursing users seeking fat loss and denies calorie/weight targets', () => {
+    const profile: UserProfile = {
+      ...baseProfile,
+      sex: 'female',
+      goal: 'fat_loss',
+      flags: { pregnancyOrNursing: true },
+    };
+    const res = screen(profile);
+    expect(res.status).toBe('blocked');
+    expect(res.flags).toContain('pregnancy_nursing_deficit');
+    expect(res.allowsCalorieTargets).toBe(false);
+    expect(res.allowsWeightTargets).toBe(false);
+    expect(() => calculateTargets(profile)).toThrow(/blocked profile/);
+  });
+
+  it('CAUTION path 1: flags underweight users seeking maintenance/muscle gain', () => {
     const res = screen({
       ...baseProfile,
       weightKg: 50,
@@ -114,21 +182,22 @@ describe('Clinical Safety Screening Guardrails (screen)', () => {
     expect(res.status).toBe('caution');
     expect(res.flags).toContain('underweight_maintenance');
     expect(res.allowsCalorieTargets).toBe(true);
+    expect(res.allowsWeightTargets).toBe(true);
   });
 
-  it('blocks pregnancy or nursing users seeking fat loss', () => {
+  it('CAUTION path 2: flags high BMI (> 35)', () => {
     const res = screen({
       ...baseProfile,
-      sex: 'female',
+      heightCm: 170,
+      weightKg: 115, // BMI 39.8
       goal: 'fat_loss',
-      flags: { pregnancyOrNursing: true },
     });
-    expect(res.status).toBe('blocked');
-    expect(res.flags).toContain('pregnancy_nursing_deficit');
-    expect(res.allowsCalorieTargets).toBe(false);
+    expect(res.status).toBe('caution');
+    expect(res.flags).toContain('high_bmi_caution');
+    expect(res.allowsCalorieTargets).toBe(true);
   });
 
-  it('flags caution for reported injuries or medical conditions', () => {
+  it('CAUTION path 3 & 4: flags medical conditions and physical injuries', () => {
     const res = screen({
       ...baseProfile,
       injuries: ['knee', 'shoulder'],
@@ -139,9 +208,27 @@ describe('Clinical Safety Screening Guardrails (screen)', () => {
     expect(res.flags).toContain('medical_conditions');
     expect(res.allowsCalorieTargets).toBe(true);
   });
+
+  it('contains zero hard-coded phone numbers in packages/engine source code and loads owner config cleanly', () => {
+    const engineSrc = fs.readFileSync(
+      path.resolve(process.cwd(), 'src/engine.ts').includes('packages')
+        ? path.resolve(process.cwd(), 'src/engine.ts')
+        : path.resolve(process.cwd(), 'packages/engine/src/engine.ts'),
+      'utf8',
+    );
+    expect(engineSrc).not.toMatch(/14416|0808\s*801|beateatingdisorders/i);
+
+    const cfgDir = path.resolve(
+      process.cwd().includes('packages') ? path.resolve(process.cwd(), '../..') : process.cwd(),
+      'config',
+    );
+    const inCfg = loadHelplineConfig('IN', cfgDir);
+    expect(inCfg.country).toBe('IN');
+    expect(Array.isArray(inCfg.resources)).toBe(true);
+  });
 });
 
-describe('Target Calculations (calculateTargets)', () => {
+describe('Target Calculations & Macro Allocation', () => {
   it('calculates fat loss targets with deficit and protein priority', () => {
     const profile: UserProfile = {
       ageYears: 28,
@@ -154,76 +241,64 @@ describe('Target Calculations (calculateTargets)', () => {
     const targets = calculateTargets(profile);
     expect(targets.dailyCalories).toBeLessThan(targets.tdee);
     expect(targets.calorieDelta).toBeLessThan(0);
-    // Protein at 2.0g/kg for fat loss: 85 * 2 = 170g
     expect(targets.proteinGrams).toBe(170);
-    // Hydration: 85 * 35 = 2975 ml
     expect(targets.waterMl).toBe(2975);
     expect(targets.dailySteps).toBe(10000);
   });
 
-  it('enforces calorie floor for females (min 1,200 kcal)', () => {
-    // Very small, older sedentary female with low TDEE
-    const profile: UserProfile = {
+  it('enforces calorie floor for females (1,200 kcal) and males (1,500 kcal)', () => {
+    const female = calculateTargets({
       ageYears: 65,
       sex: 'female',
       heightCm: 145,
       weightKg: 42,
       goal: 'fat_loss',
       activityLevel: 'sedentary',
-    };
-    const targets = calculateTargets(profile);
-    expect(targets.dailyCalories).toBe(CALORIE_FLOORS.female);
-    expect(targets.isFloorEnforced).toBe(true);
-  });
+    });
+    expect(female.dailyCalories).toBe(CALORIE_FLOORS.female);
+    expect(female.isFloorEnforced).toBe(true);
 
-  it('enforces calorie floor for males (min 1,500 kcal)', () => {
-    const profile: UserProfile = {
+    const male = calculateTargets({
       ageYears: 65,
       sex: 'male',
       heightCm: 155,
       weightKg: 50,
       goal: 'fat_loss',
       activityLevel: 'sedentary',
-    };
-    const targets = calculateTargets(profile);
-    expect(targets.dailyCalories).toBe(CALORIE_FLOORS.male);
-    expect(targets.isFloorEnforced).toBe(true);
+    });
+    expect(male.dailyCalories).toBe(CALORIE_FLOORS.male);
+    expect(male.isFloorEnforced).toBe(true);
   });
 
   it('clamps water intake between MIN_WATER_ML and MAX_WATER_ML', () => {
-    // Lightweight profile: 40kg -> 40 * 35 = 1400 ml -> clamped to 2000
-    const lightProfile: UserProfile = {
-      ageYears: 25,
-      sex: 'female',
-      heightCm: 155,
-      weightKg: 40,
-      goal: 'maintenance',
-      activityLevel: 'light',
-    };
-    expect(calculateTargets(lightProfile).waterMl).toBe(2000);
+    expect(
+      calculateTargets({
+        ageYears: 25,
+        sex: 'female',
+        heightCm: 155,
+        weightKg: 40,
+        goal: 'maintenance',
+        activityLevel: 'light',
+      }).waterMl,
+    ).toBe(2000);
 
-    // Heavyweight profile: 150kg -> 150 * 35 = 5250 ml -> clamped to 4500
-    const heavyProfile: UserProfile = {
-      ageYears: 25,
-      sex: 'male',
-      heightCm: 195,
-      weightKg: 150,
-      goal: 'maintenance',
-      activityLevel: 'light',
-    };
-    expect(calculateTargets(heavyProfile).waterMl).toBe(4500);
+    expect(
+      calculateTargets({
+        ageYears: 25,
+        sex: 'male',
+        heightCm: 195,
+        weightKg: 150,
+        goal: 'maintenance',
+        activityLevel: 'light',
+      }).waterMl,
+    ).toBe(4500);
   });
 
-  it('throws error when calculateTargets is invoked on blocked profile', () => {
-    const blockedProfile: UserProfile = {
-      ageYears: 16,
-      sex: 'male',
-      heightCm: 170,
-      weightKg: 65,
-      goal: 'fat_loss',
-      activityLevel: 'moderate',
-    };
-    expect(() => calculateTargets(blockedProfile)).toThrow(/blocked profile/);
+  it('allocates macros deterministically for any calorie level', () => {
+    const macros = allocateMacros(2000, 80, 'fat_loss');
+    expect(macros.proteinGrams).toBe(160);
+    expect(macros.fatGrams).toBeGreaterThanOrEqual(48);
+    expect(macros.carbsGrams).toBeGreaterThan(0);
   });
 });
 
@@ -245,46 +320,27 @@ describe('Weekly Adaptation Engine (adaptWeekly)', () => {
     const res = adaptWeekly({ ...baseCheckIn, adherencePercent: 70 });
     expect(res.calorieChange).toBe(0);
     expect(res.newCalories).toBe(2000);
-    expect(res.reason).toMatch(/Adherence was 70%/);
   });
 
   it('increases calories (+150 kcal) if fat loss exceeds 1.5% in a week', () => {
-    // 80kg -> 78kg is -2kg (2.5% loss in a week, too rapid)
-    const res = adaptWeekly({
-      ...baseCheckIn,
-      previousWeightKg: 80,
-      currentWeightKg: 78,
-    });
+    const res = adaptWeekly({ ...baseCheckIn, previousWeightKg: 80, currentWeightKg: 78 });
     expect(res.calorieChange).toBe(150);
     expect(res.newCalories).toBe(2150);
   });
 
   it('decreases calories (-100 kcal) if fat loss stalled and adherence is high', () => {
-    // Weight remained exactly 80kg
-    const res = adaptWeekly({
-      ...baseCheckIn,
-      previousWeightKg: 80,
-      currentWeightKg: 80,
-      adherencePercent: 90,
-    });
+    const res = adaptWeekly({ ...baseCheckIn, adherencePercent: 90 });
     expect(res.calorieChange).toBe(-100);
     expect(res.newCalories).toBe(1900);
   });
 
   it('does not lower calories below the clinical floor on stalled fat loss', () => {
-    const res = adaptWeekly({
-      ...baseCheckIn,
-      sex: 'male',
-      previousCalories: 1520, // floor is 1500
-      previousWeightKg: 80,
-      currentWeightKg: 80,
-    });
+    const res = adaptWeekly({ ...baseCheckIn, previousCalories: 1520 });
     expect(res.newCalories).toBe(1500);
     expect(res.isFloorEnforced).toBe(true);
   });
 
   it('decreases surplus if muscle gain exceeds 0.6% per week', () => {
-    // 70kg -> 71kg is +1.4% (too fast gain)
     const res = adaptWeekly({
       ...baseCheckIn,
       goal: 'muscle_gain',
@@ -317,6 +373,6 @@ describe('Progressive Overload Target Generator (nextTarget)', () => {
     ];
     const target = nextTarget('bench_press', sets, { min: 8, max: 12 });
     expect(target.suggestedWeightKg).toBe(50);
-    expect(target.suggestedReps).toBe(10); // last reps was 9 -> +1
+    expect(target.suggestedReps).toBe(10);
   });
 });

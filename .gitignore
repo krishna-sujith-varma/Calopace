@@ -39,6 +39,7 @@ coverage/
 *.sqlite-journal
 *.db
 *.db-journal
+backups/
 
 # Temporary / logs
 npm-debug.log*

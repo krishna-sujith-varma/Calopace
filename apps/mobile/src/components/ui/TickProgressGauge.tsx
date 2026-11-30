@@ -1,20 +1,18 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import Svg, { Line } from 'react-native-svg';
-import { colors, typography } from '../../theme/tokens';
+import { useTheme } from '../../theme';
 
 export interface TickProgressGaugeProps {
   percent: number;
   label?: string;
 }
 
-/**
- * Stitch Screen 05 Radial Tick-Mark Workout Progress Gauge
- */
 export const TickProgressGauge: React.FC<TickProgressGaugeProps> = ({
   percent,
   label = 'Progress',
 }) => {
+  const { colors, typography } = useTheme();
   const clamped = Math.min(Math.max(percent, 0), 100);
   const total = 32;
   const activeCount = Math.round((clamped / 100) * total);
@@ -33,9 +31,9 @@ export const TickProgressGauge: React.FC<TickProgressGaugeProps> = ({
       y2: 88 + r2 * Math.sin(angle),
       stroke: isActive
         ? i > total * 0.52
-          ? colors.dark.sapphireIce
-          : colors.dark.sapphireAzure
-        : '#1E336E',
+          ? colors.secondary
+          : colors.primary
+        : colors.tickInactive,
       strokeWidth: isActive ? 3.5 : 2.5,
     };
   });
@@ -57,8 +55,10 @@ export const TickProgressGauge: React.FC<TickProgressGaugeProps> = ({
         ))}
       </Svg>
       <View style={styles.centerOverlay}>
-        <Text style={styles.percentText}>{Math.round(clamped)}%</Text>
-        <Text style={styles.labelText}>{label}</Text>
+        <Text style={[typography.displayLg, styles.tabular, { color: colors.textPrimary }]}>
+          {Math.round(clamped)}%
+        </Text>
+        <Text style={[typography.labelMd, { color: colors.primary }]}>{label}</Text>
       </View>
     </View>
   );
@@ -78,13 +78,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingTop: 24,
   },
-  percentText: {
-    ...typography.displayLg,
-    color: colors.dark.textPrimary,
+  tabular: {
     fontVariant: ['tabular-nums'],
-  },
-  labelText: {
-    ...typography.labelMd,
-    color: colors.dark.sapphireIce,
   },
 });

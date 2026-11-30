@@ -148,21 +148,24 @@ Clean, premium, minimal, **glassmorphic**: deep-dark default theme with a matchi
 
 ### 7.2 Design tokens (single source of truth in `apps/mobile/src/theme`)
 
-No hard-coded colours, sizes or fonts in screens (enforce with a lint rule). Dark theme starting values:
+No hard-coded colours, sizes or fonts in screens (enforced via ESLint rule banning raw hex literals outside `apps/mobile/src/theme/`). **ZIR TECH Sapphire Palette** values:
 
-| Token             | Value                                                      | Use                    |
-| ----------------- | ---------------------------------------------------------- | ---------------------- |
-| `bg/base`         | `#0B0E14` → `#121620` gradient                             | Screen background      |
-| `surface/glass`   | `rgba(255,255,255,0.06)` + border `rgba(255,255,255,0.10)` | Cards                  |
-| `accent/steps`    | `#D4FB44`                                                  | Steps, primary actions |
-| `accent/calories` | `#FF6B35`                                                  | Calories               |
-| `accent/water`    | `#00C2FF`                                                  | Hydration              |
-| `accent/progress` | `#00E676`                                                  | Success, goals met     |
-| `macro/protein`   | `#8B7CFF`                                                  | Protein                |
-| `macro/carbs`     | `#FFB800`                                                  | Carbs                  |
-| `macro/fat`       | `#FF5C8A`                                                  | Fat                    |
+| Token             | Dark Theme Value                                        | Light Theme Value        | Use                        |
+| ----------------- | ------------------------------------------------------- | ------------------------ | -------------------------- |
+| `bg/base`         | `#06080E` → `#0D1322` (Sapphire radial mesh)            | `#F5F9FF` → `#E3EEFF`    | Screen background          |
+| `surface/glass`   | `rgba(20,26,41,0.58)` + border `rgba(255,255,255,0.14)` | `rgba(237,244,255,0.86)` | Cards                      |
+| `accent/primary`  | `#3781FC` / `#1951FC` (Sapphire Azure / Electric)       | `#0B2CB1` / `#1951FC`    | Primary accents, arcs, UI  |
+| `accent/steps`    | `#1951FC`                                               | `#1951FC`                | Steps, progression actions |
+| `accent/calories` | `#3781FC`                                               | `#0B2CB1`                | Calorie arc & metrics      |
+| `accent/water`    | `#CBE9FD` (Sapphire Ice)                                | `#005E80`                | Hydration                  |
+| `accent/progress` | `#00E676`                                               | `#006D35`                | Positive delta, goals met  |
+| `macro/protein`   | `#C7BFFF`                                               | `#5A49CB`                | Protein                    |
+| `macro/carbs`     | `#3781FC`                                               | `#0B2CB1`                | Carbs                      |
+| `macro/fat`       | `#CBE9FD`                                               | `#005E80`                | Fat                        |
 
-Derive a **light theme** with darker accent variants (bright lime fails contrast on white). Verify contrast with a script in CI: body text ≥ 4.5:1, large text and UI components ≥ 3:1, in both themes. **Never use colour alone** to convey meaning (rings and macro bars also carry labels/values). **Do not use red for going over a target** — use a neutral or amber tone and kind wording.
+> **Open Item — Stitch Licensing & Terms Check:** Screen layouts in `docs/stitch/` were exported from Google Stitch (`projects/6579326575588049384`). Verify Google Stitch export and commercial redistribution terms before public store submission (`[NEEDS LEGAL REVIEW]`).
+
+Verify contrast with `pnpm contrast:check` in CI: body text ≥ 4.5:1, large text and UI components ≥ 3:1, in both themes. **Never use colour alone** to convey meaning (rings and macro bars also carry labels/values). **Do not use red for going over a target** — use a neutral or Sapphire tone and kind wording.
 
 ### 7.3 The `GlassSurface` component and performance rules
 

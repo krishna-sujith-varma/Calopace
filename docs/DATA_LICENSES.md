@@ -69,3 +69,4 @@ This document tracks all third-party datasets, fonts, icon packs, and media asse
 
 - **Strict Prohibition:** No AGPLv3-licensed packages, fonts, or datasets may be imported into any workspace package, edge worker, or mobile client.
 - **No Trademark Infringement:** UI layouts, color palettes, animations, and icons must be original and distinct; no direct copies of competitor trademarks or proprietary graphics (e.g. MyFitnessPal, Fitbod, Cal AI, Whoop, Apple Fitness).
+- **Open Item — Google Stitch Terms Review:** Screen blueprints in `docs/stitch/` were exported from Google Stitch (`projects/6579326575588049384`). Verify Google Stitch commercial export/distribution terms before public store submission (`[NEEDS LEGAL REVIEW]`).

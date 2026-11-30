@@ -8,7 +8,7 @@ on:
 
 jobs:
   validate:
-    name: Lint, Typecheck & Test
+    name: Lint, Format, Contrast, Typecheck & Test
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -40,6 +40,15 @@ jobs:
 
       - name: Install dependencies
         run: pnpm install
+
+      - name: Run ESLint
+        run: pnpm lint
+
+      - name: Verify Prettier formatting
+        run: pnpm format:check
+
+      - name: Verify WCAG Theme Contrast
+        run: pnpm contrast:check
 
       - name: Run TypeScript typecheck
         run: pnpm typecheck

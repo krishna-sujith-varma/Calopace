@@ -10,9 +10,9 @@ import {
   Platform,
 } from 'react-native';
 import * as Haptics from 'expo-haptics';
-import { colors, radius, spacing, typography } from '../../theme/tokens';
+import { useTheme } from '../../theme';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'neon';
+export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'neon' | 'capsule';
 
 export interface ButtonProps {
   label: string;
@@ -35,64 +35,79 @@ export const Button: React.FC<ButtonProps> = ({
   style,
   labelStyle,
 }) => {
+  const { colors, radius, spacing, typography, reduceMotion } = useTheme();
+
   const handlePress = () => {
     if (disabled || loading) return;
-    if (Platform.OS !== 'web') {
+    if (!reduceMotion && Platform.OS !== 'web') {
       try {
-        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
       } catch {
-        // Haptics fallback on unsupported web/platforms
+        // Unsupported platform
       }
     }
     onPress();
   };
 
-  const getVariantContainerStyle = () => {
-    switch (variant) {
-      case 'neon':
-        return styles.neonContainer;
-      case 'secondary':
-        return styles.secondaryContainer;
-      case 'outline':
-        return styles.outlineContainer;
-      case 'primary':
-      default:
-        return styles.primaryContainer;
-    }
-  };
+  const containerVariantStyle: ViewStyle =
+    variant === 'neon'
+      ? { backgroundColor: colors.ctaSurface }
+      : variant === 'secondary'
+        ? {
+            backgroundColor: colors.surfaceHigh,
+            borderWidth: 1,
+            borderColor: colors.glassBorder,
+          }
+        : variant === 'capsule'
+          ? {
+              backgroundColor: colors.glassCapsule,
+              borderWidth: 1,
+              borderColor: colors.glassBorderHighlight,
+            }
+          : variant === 'outline'
+            ? {
+                backgroundColor: 'transparent',
+                borderWidth: 1,
+                borderColor: colors.outlineVariant,
+              }
+            : { backgroundColor: colors.primaryContainer };
 
-  const getVariantLabelStyle = () => {
-    switch (variant) {
-      case 'neon':
-        return styles.neonLabel;
-      case 'secondary':
-        return styles.secondaryLabel;
-      case 'outline':
-        return styles.outlineLabel;
-      case 'primary':
-      default:
-        return styles.primaryLabel;
-    }
-  };
+  const labelColor =
+    variant === 'neon'
+      ? colors.ctaText
+      : variant === 'primary'
+        ? colors.onPrimaryContainer
+        : variant === 'outline'
+          ? colors.textSecondary
+          : colors.textPrimary;
 
   return (
     <TouchableOpacity
       activeOpacity={0.8}
       onPress={handlePress}
       disabled={disabled || loading}
+      accessibilityRole="button"
+      accessibilityLabel={label}
       style={[
         styles.baseContainer,
-        getVariantContainerStyle(),
+        {
+          borderRadius: radius.pill,
+          paddingHorizontal: spacing.md,
+          gap: spacing.sm,
+        },
+        containerVariantStyle,
         disabled && styles.disabledContainer,
         style,
       ]}
     >
       {loading ? (
-        <ActivityIndicator size="small" color={variant === 'neon' ? '#070B14' : '#FFFFFF'} />
+        <ActivityIndicator size="small" color={labelColor} />
       ) : (
         <>
           {icon}
-          <Text style={[styles.baseLabel, getVariantLabelStyle(), labelStyle]}>{label}</Text>
+          <Text style={[typography.labelLg, { color: labelColor, fontWeight: '700' }, labelStyle]}>
+            {label}
+          </Text>
         </>
       )}
     </TouchableOpacity>
@@ -101,48 +116,12 @@ export const Button: React.FC<ButtonProps> = ({
 
 const styles = StyleSheet.create({
   baseContainer: {
-    height: 48,
-    borderRadius: radius.md,
+    minHeight: 48,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: spacing.md,
-    gap: spacing.sm,
-  },
-  baseLabel: {
-    ...typography.labelLg,
-  },
-  primaryContainer: {
-    backgroundColor: colors.dark.primaryContainer,
-  },
-  primaryLabel: {
-    color: '#FFFFFF',
-    fontWeight: '700',
-  },
-  neonContainer: {
-    backgroundColor: colors.dark.stepsNeon,
-  },
-  neonLabel: {
-    color: '#070B14',
-    fontWeight: '800',
-  },
-  secondaryContainer: {
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.12)',
-  },
-  secondaryLabel: {
-    color: colors.dark.textPrimary,
-  },
-  outlineContainer: {
-    backgroundColor: 'transparent',
-    borderWidth: 1,
-    borderColor: colors.dark.outlineVariant,
-  },
-  outlineLabel: {
-    color: colors.dark.textSecondary,
   },
   disabledContainer: {
-    opacity: 0.5,
+    opacity: 0.48,
   },
 });

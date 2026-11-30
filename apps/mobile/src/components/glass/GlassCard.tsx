@@ -1,7 +1,7 @@
 import React from 'react';
 import { StyleSheet, View, Text, StyleProp, ViewStyle, TextStyle } from 'react-native';
-import { GlassSurface, GlassTier } from './GlassSurface';
-import { colors, spacing, typography } from '../../theme/tokens';
+import { GlassSurface, type GlassTier } from './GlassSurface';
+import { useTheme } from '../../theme';
 
 export interface GlassCardProps {
   children?: React.ReactNode;
@@ -28,23 +28,41 @@ export const GlassCard: React.FC<GlassCardProps> = ({
   contentStyle,
   titleStyle,
 }) => {
+  const { colors, spacing, typography, radius } = useTheme();
   const hasHeader = Boolean(title || icon || badge || rightAction);
 
   return (
-    <GlassSurface tier={tier} style={style} contentStyle={[styles.content, contentStyle]}>
+    <GlassSurface tier={tier} style={style} contentStyle={[{ padding: spacing.md }, contentStyle]}>
       {hasHeader && (
-        <View style={styles.header}>
-          <View style={styles.titleGroup}>
+        <View style={[styles.header, { marginBottom: spacing.sm }]}>
+          <View style={[styles.titleGroup, { gap: spacing.sm }]}>
             {icon && <View style={styles.iconContainer}>{icon}</View>}
             <View>
-              {title && <Text style={[styles.title, titleStyle]}>{title}</Text>}
-              {subtitle && <Text style={styles.subtitle}>{subtitle}</Text>}
+              {title && (
+                <Text style={[typography.titleMd, { color: colors.textPrimary }, titleStyle]}>
+                  {title}
+                </Text>
+              )}
+              {subtitle && (
+                <Text style={[typography.bodySm, { color: colors.textMuted, marginTop: 2 }]}>
+                  {subtitle}
+                </Text>
+              )}
             </View>
           </View>
-          <View style={styles.actionGroup}>
+          <View style={[styles.actionGroup, { gap: spacing.sm }]}>
             {badge && (
-              <View style={styles.badgeContainer}>
-                <Text style={styles.badgeText}>{badge}</Text>
+              <View
+                style={[
+                  styles.badgeContainer,
+                  { backgroundColor: colors.overlayPill, borderRadius: radius.pill },
+                ]}
+              >
+                <Text
+                  style={[typography.labelSm, { color: colors.textSecondary, fontWeight: '600' }]}
+                >
+                  {badge}
+                </Text>
               </View>
             )}
             {rightAction}
@@ -57,47 +75,25 @@ export const GlassCard: React.FC<GlassCardProps> = ({
 };
 
 const styles = StyleSheet.create({
-  content: {
-    padding: spacing.md,
-  },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: spacing.sm,
   },
   titleGroup: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
   },
   iconContainer: {
     justifyContent: 'center',
     alignItems: 'center',
   },
-  title: {
-    ...typography.titleMd,
-    color: colors.dark.textPrimary,
-  },
-  subtitle: {
-    ...typography.bodySm,
-    color: colors.dark.textMuted,
-    marginTop: 2,
-  },
   actionGroup: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
   },
   badgeContainer: {
     paddingHorizontal: 8,
     paddingVertical: 2,
-    borderRadius: 9999,
-    backgroundColor: 'rgba(255, 255, 255, 0.10)',
-  },
-  badgeText: {
-    ...typography.labelSm,
-    color: colors.dark.textSecondary,
-    fontWeight: '600',
   },
 });

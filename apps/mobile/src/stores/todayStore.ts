@@ -71,13 +71,13 @@ const INITIAL_FOOD_LOGS: LoggedFoodItem[] = [
 
 interface TodayState {
   caloriesLogged: number;
-  calorieTarget: number;
+  calorieTarget: number | null;
   proteinLogged: number;
-  proteinTarget: number;
+  proteinTarget: number | null;
   carbsLogged: number;
-  carbsTarget: number;
+  carbsTarget: number | null;
   fatLogged: number;
-  fatTarget: number;
+  fatTarget: number | null;
   fiberLogged: number;
   fiberTarget: number;
   waterMl: number;
@@ -92,10 +92,10 @@ interface TodayState {
   addFoodLog: (item: Omit<LoggedFoodItem, 'id' | 'loggedAt'>) => void;
   toggleComingUpDinner: () => void;
   setTargets: (targets: {
-    calories: number;
-    protein: number;
-    carbs: number;
-    fat: number;
+    calories: number | null;
+    protein: number | null;
+    carbs: number | null;
+    fat: number | null;
     water: number;
     steps: number;
   }) => void;

@@ -36,4 +36,19 @@ export default [
       ],
     },
   },
+  {
+    // Ban raw hex color literals in apps/mobile outside src/theme/tokens.ts
+    files: ['apps/mobile/**/*.ts', 'apps/mobile/**/*.tsx'],
+    ignores: ['apps/mobile/src/theme/**'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'Literal[value=/^#(?:[0-9a-fA-F]{3,8})$/]',
+          message:
+            'Raw hex color literals are banned outside apps/mobile/src/theme/tokens.ts. Use useTheme().colors instead.',
+        },
+      ],
+    },
+  },
 ];

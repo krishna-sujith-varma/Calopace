@@ -1,6 +1,7 @@
 /**
  * Calopace Design System Tokens — ZIR TECH Sapphire Palette
- * Ported directly from Google Stitch specifications and Brand Single Source of Truth.
+ * Single source of truth for all colors, fonts, typography, spacing, and radii.
+ * No hex literals are permitted outside apps/mobile/src/theme/.
  */
 
 export const sapphire = {
@@ -11,17 +12,108 @@ export const sapphire = {
   ice: '#cbe9fd',
 } as const;
 
-export const colors = {
+export const fonts = {
+  display: 'PlusJakartaSans_800ExtraBold',
+  headline: 'PlusJakartaSans_700Bold',
+  title: 'PlusJakartaSans_600SemiBold',
+  body: 'Inter_400Regular',
+  bodyMedium: 'Inter_500Medium',
+  label: 'Inter_600SemiBold',
+  bold: 'Inter_700Bold',
+} as const;
+
+export interface ThemePalette {
+  sapphireDeep: string;
+  sapphireCobalt: string;
+  sapphireElectric: string;
+  sapphireAzure: string;
+  sapphireIce: string;
+
+  bgStart: string;
+  bgEnd: string;
+  surface: string;
+  surfaceLow: string;
+  surfaceContainer: string;
+  surfaceHigh: string;
+  surfaceHighest: string;
+
+  glassBlur: string;
+  glassTranslucent: string;
+  glassCapsule: string;
+  glassSolid: string;
+  glassBorder: string;
+  glassBorderHighlight: string;
+  tabBarBackground: string;
+  tabBarBorder: string;
+  modalBackdrop: string;
+  divider: string;
+  overlayPill: string;
+  tickInactive: string;
+
+  primary: string;
+  primaryContainer: string;
+  onPrimary: string;
+  onPrimaryContainer: string;
+
+  secondary: string;
+  secondaryContainer: string;
+  onSecondary: string;
+
+  tertiary: string;
+  tertiaryContainer: string;
+
+  outline: string;
+  outlineVariant: string;
+
+  calories: string;
+  water: string;
+  progress: string;
+  steps: string;
+  stepsNeon: string;
+
+  macroProtein: string;
+  macroProteinBg: string;
+  macroCarbs: string;
+  macroCarbsBg: string;
+  macroFat: string;
+  macroFatBg: string;
+
+  textPrimary: string;
+  textSecondary: string;
+  textMuted: string;
+  textDim: string;
+  textInverse: string;
+
+  success: string;
+  warning: string;
+  error: string;
+  errorContainer: string;
+  errorSubtleBg: string;
+
+  ctaSurface: string;
+  ctaText: string;
+  ctaIconBg: string;
+  ctaIconFg: string;
+
+  chipActiveBg: string;
+  chipActiveBorder: string;
+  chipInactiveBg: string;
+  chipInactiveBorder: string;
+}
+
+export const colors: {
+  sapphire: typeof sapphire;
+  dark: ThemePalette;
+  light: ThemePalette;
+} = {
   sapphire,
   dark: {
-    // Sapphire Core
     sapphireDeep: sapphire.deep,
     sapphireCobalt: sapphire.cobalt,
     sapphireElectric: sapphire.electric,
     sapphireAzure: sapphire.azure,
     sapphireIce: sapphire.ice,
 
-    // Backgrounds & Gradients
     bgStart: '#06080E',
     bgEnd: '#0D1322',
     surface: '#0A0D16',
@@ -30,15 +122,19 @@ export const colors = {
     surfaceHigh: '#1B2336',
     surfaceHighest: '#232D45',
 
-    // Glass Surfaces (Sapphire Frosted System)
     glassBlur: 'rgba(20, 26, 41, 0.72)',
     glassTranslucent: 'rgba(20, 26, 41, 0.58)',
     glassCapsule: 'rgba(255, 255, 255, 0.10)',
-    glassSolid: '#0A0D16',
+    glassSolid: '#141A29',
     glassBorder: 'rgba(255, 255, 255, 0.14)',
     glassBorderHighlight: 'rgba(203, 233, 253, 0.28)',
+    tabBarBackground: 'rgba(6, 8, 14, 0.92)',
+    tabBarBorder: 'rgba(203, 233, 253, 0.16)',
+    modalBackdrop: 'rgba(6, 8, 14, 0.75)',
+    divider: 'rgba(255, 255, 255, 0.08)',
+    overlayPill: 'rgba(25, 81, 252, 0.28)',
+    tickInactive: '#1E336E',
 
-    // Primaries & Accents
     primary: '#3781fc',
     primaryContainer: '#1951fc',
     onPrimary: '#06080E',
@@ -54,29 +150,40 @@ export const colors = {
     outline: '#94A3B8',
     outlineVariant: '#28334D',
 
-    // Calopace Functional Metrics (Sapphire Unified)
-    calories: '#3781fc', // Sapphire Azure arc & calorie accent
-    water: '#cbe9fd', // Sapphire Ice
-    progress: '#00E676', // Emerald positive delta
-    steps: '#1951fc', // Electric Sapphire
-    stepsNeon: '#cbe9fd', // Luminous Sapphire Ice
+    calories: '#3781fc',
+    water: '#cbe9fd',
+    progress: '#00E676',
+    steps: '#1951fc',
+    stepsNeon: '#cbe9fd',
 
-    // Macros
-    macroProtein: '#C7BFFF', // Soft Luminous Violet
-    macroCarbs: '#3781fc', // Sapphire Azure
-    macroFat: '#cbe9fd', // Sapphire Ice
+    macroProtein: '#C7BFFF',
+    macroProteinBg: 'rgba(66, 45, 178, 0.55)',
+    macroCarbs: '#3781fc',
+    macroCarbsBg: 'rgba(55, 129, 252, 0.25)',
+    macroFat: '#cbe9fd',
+    macroFatBg: 'rgba(203, 233, 253, 0.20)',
 
-    // Text & Content
     textPrimary: '#FFFFFF',
     textSecondary: '#CBD5E1',
     textMuted: '#94A3B8',
     textDim: '#28334D',
+    textInverse: '#06080E',
 
-    // Status
     success: '#00E475',
     warning: '#3781fc',
     error: '#FFB4AB',
     errorContainer: '#93000A',
+    errorSubtleBg: 'rgba(147, 0, 10, 0.32)',
+
+    ctaSurface: '#FFFFFF',
+    ctaText: '#06080E',
+    ctaIconBg: '#03195b',
+    ctaIconFg: '#cbe9fd',
+
+    chipActiveBg: 'rgba(255, 255, 255, 0.16)',
+    chipActiveBorder: '#cbe9fd',
+    chipInactiveBg: '#1B2336',
+    chipInactiveBorder: 'rgba(255, 255, 255, 0.14)',
   },
   light: {
     sapphireDeep: sapphire.deep,
@@ -89,16 +196,22 @@ export const colors = {
     bgEnd: '#E3EEFF',
     surface: '#F5F9FF',
     surfaceLow: '#EDF4FF',
-    surfaceContainer: '#E3EEFF',
+    surfaceContainer: '#FFFFFF',
     surfaceHigh: '#D8E7FE',
     surfaceHighest: '#CBE9FD',
 
-    glassBlur: 'rgba(255, 255, 255, 0.88)',
-    glassTranslucent: 'rgba(237, 244, 255, 0.82)',
-    glassCapsule: 'rgba(216, 231, 254, 0.85)',
+    glassBlur: 'rgba(255, 255, 255, 0.90)',
+    glassTranslucent: 'rgba(237, 244, 255, 0.86)',
+    glassCapsule: 'rgba(216, 231, 254, 0.88)',
     glassSolid: '#FFFFFF',
-    glassBorder: 'rgba(184, 199, 224, 0.6)',
-    glassBorderHighlight: 'rgba(25, 81, 252, 0.25)',
+    glassBorder: 'rgba(184, 199, 224, 0.70)',
+    glassBorderHighlight: 'rgba(25, 81, 252, 0.28)',
+    tabBarBackground: 'rgba(245, 249, 255, 0.94)',
+    tabBarBorder: 'rgba(184, 199, 224, 0.65)',
+    modalBackdrop: 'rgba(11, 18, 36, 0.45)',
+    divider: 'rgba(11, 18, 36, 0.08)',
+    overlayPill: 'rgba(11, 44, 177, 0.12)',
+    tickInactive: '#B8C7E0',
 
     primary: '#0b2cb1',
     primaryContainer: '#1951fc',
@@ -112,30 +225,45 @@ export const colors = {
     tertiary: '#006688',
     tertiaryContainer: '#cbe9fd',
 
-    outline: '#64708D',
+    outline: '#515D78',
     outlineVariant: '#B8C7E0',
 
-    calories: '#1951fc',
-    water: '#006688',
+    calories: '#0b2cb1',
+    water: '#005E80',
     progress: '#006D35',
     steps: '#1951fc',
     stepsNeon: '#0b2cb1',
 
     macroProtein: '#5A49CB',
+    macroProteinBg: 'rgba(90, 73, 203, 0.14)',
     macroCarbs: '#0b2cb1',
-    macroFat: '#006688',
+    macroCarbsBg: 'rgba(11, 44, 177, 0.14)',
+    macroFat: '#005E80',
+    macroFatBg: 'rgba(0, 94, 128, 0.14)',
 
     textPrimary: '#0B1224',
     textSecondary: '#36415C',
-    textMuted: '#64708D',
+    textMuted: '#515D78',
     textDim: '#B8C7E0',
+    textInverse: '#FFFFFF',
 
     success: '#006D35',
     warning: '#0b2cb1',
     error: '#BA1A1A',
     errorContainer: '#FFDAD6',
+    errorSubtleBg: 'rgba(255, 218, 214, 0.65)',
+
+    ctaSurface: '#0B1224',
+    ctaText: '#FFFFFF',
+    ctaIconBg: '#cbe9fd',
+    ctaIconFg: '#03195b',
+
+    chipActiveBg: '#0b2cb1',
+    chipActiveBorder: '#0b2cb1',
+    chipInactiveBg: '#EDF4FF',
+    chipInactiveBorder: '#B8C7E0',
   },
-} as const;
+};
 
 export const spacing = {
   xs: 4,
@@ -227,74 +355,3 @@ export const typography = {
     fontWeight: '500' as const,
   },
 } as const;
-
-// Backward-compatible alias for existing consumers
-export const darkTokens = {
-  bg: {
-    baseStart: colors.dark.bgStart,
-    baseEnd: colors.dark.bgEnd,
-    elevated: colors.dark.surfaceLow,
-    card: colors.dark.glassTranslucent,
-    cardBorder: colors.dark.glassBorder,
-    surfaceTranslucent: colors.dark.glassTranslucent,
-  },
-  text: {
-    primary: colors.dark.textPrimary,
-    secondary: colors.dark.textSecondary,
-    muted: colors.dark.textMuted,
-    inverse: colors.dark.bgStart,
-  },
-  accent: {
-    steps: colors.dark.stepsNeon,
-    calories: colors.dark.calories,
-    water: colors.dark.water,
-    progress: colors.dark.progress,
-    amber: colors.dark.macroCarbs,
-  },
-  macro: {
-    protein: colors.dark.macroProtein,
-    carbs: colors.dark.macroCarbs,
-    fat: colors.dark.macroFat,
-  },
-  status: {
-    success: colors.dark.success,
-    warning: colors.dark.warning,
-    error: colors.dark.error,
-  },
-} as const;
-
-export const lightTokens = {
-  bg: {
-    baseStart: colors.light.bgStart,
-    baseEnd: colors.light.bgEnd,
-    elevated: colors.light.surface,
-    card: colors.light.glassTranslucent,
-    cardBorder: colors.light.glassBorder,
-    surfaceTranslucent: colors.light.glassTranslucent,
-  },
-  text: {
-    primary: colors.light.textPrimary,
-    secondary: colors.light.textSecondary,
-    muted: colors.light.textMuted,
-    inverse: colors.light.bgStart,
-  },
-  accent: {
-    steps: colors.light.stepsNeon,
-    calories: colors.light.calories,
-    water: colors.light.water,
-    progress: colors.light.progress,
-    amber: colors.light.macroCarbs,
-  },
-  macro: {
-    protein: colors.light.macroProtein,
-    carbs: colors.light.macroCarbs,
-    fat: colors.light.macroFat,
-  },
-  status: {
-    success: colors.light.success,
-    warning: colors.light.warning,
-    error: colors.light.error,
-  },
-} as const;
-
-export type ThemeTokens = typeof darkTokens;

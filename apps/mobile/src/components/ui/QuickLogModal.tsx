@@ -8,7 +8,7 @@ import {
   TouchableWithoutFeedback,
 } from 'react-native';
 import { Camera, Search, QrCode, Droplets, Scale, Dumbbell, X } from 'lucide-react-native';
-import { colors, radius, spacing, typography } from '../../theme/tokens';
+import { useTheme } from '../../theme';
 
 export interface QuickLogModalProps {
   visible: boolean;
@@ -19,6 +19,7 @@ export interface QuickLogModalProps {
   onLogWater?: () => void;
   onLogWeight?: () => void;
   onStartWorkout?: () => void;
+  allowsWeightTargets?: boolean;
 }
 
 export const QuickLogModal: React.FC<QuickLogModalProps> = ({
@@ -30,12 +31,15 @@ export const QuickLogModal: React.FC<QuickLogModalProps> = ({
   onLogWater,
   onLogWeight,
   onStartWorkout,
+  allowsWeightTargets = true,
 }) => {
+  const { colors, radius, spacing, typography, reduceMotion } = useTheme();
+
   const actions = [
     {
       id: 'scan',
       label: 'Scan meal',
-      icon: <Camera size={22} color={colors.dark.stepsNeon} />,
+      icon: <Camera size={22} color={colors.stepsNeon} />,
       onPress: () => {
         onClose();
         onScanMeal?.();
@@ -44,7 +48,7 @@ export const QuickLogModal: React.FC<QuickLogModalProps> = ({
     {
       id: 'search',
       label: 'Search food',
-      icon: <Search size={22} color={colors.dark.primary} />,
+      icon: <Search size={22} color={colors.primary} />,
       onPress: () => {
         onClose();
         onSearchFood?.();
@@ -53,7 +57,7 @@ export const QuickLogModal: React.FC<QuickLogModalProps> = ({
     {
       id: 'barcode',
       label: 'Barcode',
-      icon: <QrCode size={22} color={colors.dark.tertiary} />,
+      icon: <QrCode size={22} color={colors.tertiary} />,
       onPress: () => {
         onClose();
         onBarcode?.();
@@ -62,25 +66,29 @@ export const QuickLogModal: React.FC<QuickLogModalProps> = ({
     {
       id: 'water',
       label: 'Water (+250ml)',
-      icon: <Droplets size={22} color={colors.dark.water} />,
+      icon: <Droplets size={22} color={colors.water} />,
       onPress: () => {
         onClose();
         onLogWater?.();
       },
     },
-    {
-      id: 'weight',
-      label: 'Weight',
-      icon: <Scale size={22} color={colors.dark.progress} />,
-      onPress: () => {
-        onClose();
-        onLogWeight?.();
-      },
-    },
+    ...(allowsWeightTargets
+      ? [
+          {
+            id: 'weight',
+            label: 'Weight',
+            icon: <Scale size={22} color={colors.progress} />,
+            onPress: () => {
+              onClose();
+              onLogWeight?.();
+            },
+          },
+        ]
+      : []),
     {
       id: 'workout',
       label: 'Workout',
-      icon: <Dumbbell size={22} color={colors.dark.calories} />,
+      icon: <Dumbbell size={22} color={colors.calories} />,
       onPress: () => {
         onClose();
         onStartWorkout?.();
@@ -89,33 +97,74 @@ export const QuickLogModal: React.FC<QuickLogModalProps> = ({
   ];
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+    <Modal
+      visible={visible}
+      transparent
+      animationType={reduceMotion ? 'fade' : 'slide'}
+      onRequestClose={onClose}
+    >
       <TouchableWithoutFeedback onPress={onClose}>
-        <View style={styles.backdrop}>
+        <View style={[styles.backdrop, { backgroundColor: colors.modalBackdrop }]}>
           <TouchableWithoutFeedback>
-            <View style={styles.sheet}>
-              {/* Drag Handle */}
-              <View style={styles.handle} />
+            <View
+              style={[
+                styles.sheet,
+                {
+                  backgroundColor: colors.surfaceContainer,
+                  borderTopColor: colors.glassBorderHighlight,
+                  paddingHorizontal: spacing.md,
+                  paddingTop: spacing.sm,
+                  paddingBottom: spacing.xl,
+                  gap: spacing.md,
+                },
+              ]}
+            >
+              <View style={[styles.handle, { backgroundColor: colors.outlineVariant }]} />
 
-              {/* Header */}
               <View style={styles.header}>
-                <Text style={styles.title}>Quick Log</Text>
-                <TouchableOpacity onPress={onClose} style={styles.closeButton} activeOpacity={0.7}>
-                  <X size={16} color={colors.dark.textMuted} />
+                <Text style={[typography.titleLg, { color: colors.textPrimary }]}>Quick Log</Text>
+                <TouchableOpacity
+                  onPress={onClose}
+                  style={[styles.closeButton, { backgroundColor: colors.surfaceHigh }]}
+                  activeOpacity={0.7}
+                  accessibilityRole="button"
+                  accessibilityLabel="Close Quick Log"
+                >
+                  <X size={16} color={colors.textMuted} />
                 </TouchableOpacity>
               </View>
 
-              {/* Action Grid (3 columns) */}
-              <View style={styles.grid}>
+              <View style={[styles.grid, { gap: spacing.sm }]}>
                 {actions.map((item) => (
                   <TouchableOpacity
                     key={item.id}
                     onPress={item.onPress}
                     activeOpacity={0.75}
-                    style={styles.actionCard}
+                    accessibilityRole="button"
+                    accessibilityLabel={item.label}
+                    style={[
+                      styles.actionCard,
+                      {
+                        backgroundColor: colors.glassTranslucent,
+                        borderColor: colors.glassBorder,
+                        borderRadius: radius.md,
+                        paddingVertical: spacing.md,
+                        paddingHorizontal: spacing.xs,
+                        gap: spacing.sm,
+                      },
+                    ]}
                   >
-                    <View style={styles.iconCircle}>{item.icon}</View>
-                    <Text style={styles.actionLabel}>{item.label}</Text>
+                    <View style={[styles.iconCircle, { backgroundColor: colors.surfaceHigh }]}>
+                      {item.icon}
+                    </View>
+                    <Text
+                      style={[
+                        typography.labelSm,
+                        { color: colors.textSecondary, textAlign: 'center' },
+                      ]}
+                    >
+                      {item.label}
+                    </Text>
                   </TouchableOpacity>
                 ))}
               </View>
@@ -130,73 +179,47 @@ export const QuickLogModal: React.FC<QuickLogModalProps> = ({
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(7, 11, 20, 0.70)',
     justifyContent: 'flex-end',
   },
   sheet: {
-    backgroundColor: '#121622',
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
     borderTopWidth: 1,
-    borderTopColor: 'rgba(255, 255, 255, 0.12)',
-    paddingHorizontal: spacing.md,
-    paddingTop: spacing.sm,
-    paddingBottom: spacing.xl,
-    gap: spacing.md,
   },
   handle: {
     width: 36,
     height: 4,
     borderRadius: 9999,
-    backgroundColor: colors.dark.outlineVariant,
     alignSelf: 'center',
-    marginVertical: spacing.xs,
+    marginVertical: 4,
   },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
   },
-  title: {
-    ...typography.titleLg,
-    color: colors.dark.textPrimary,
-  },
   closeButton: {
     width: 28,
     height: 28,
     borderRadius: 9999,
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
     justifyContent: 'center',
     alignItems: 'center',
   },
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: spacing.sm,
     justifyContent: 'space-between',
   },
   actionCard: {
     width: '31%',
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
-    borderRadius: radius.md,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.xs,
     alignItems: 'center',
-    gap: spacing.sm,
   },
   iconCircle: {
     width: 44,
     height: 44,
     borderRadius: 9999,
-    backgroundColor: 'rgba(255, 255, 255, 0.06)',
     justifyContent: 'center',
     alignItems: 'center',
-  },
-  actionLabel: {
-    ...typography.labelSm,
-    color: colors.dark.textSecondary,
-    textAlign: 'center',
   },
 });

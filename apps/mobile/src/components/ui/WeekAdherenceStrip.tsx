@@ -1,9 +1,9 @@
 import React from 'react';
 import { StyleSheet, View, Text, TouchableOpacity } from 'react-native';
-import { colors, spacing, typography } from '../../theme/tokens';
+import { useTheme } from '../../theme';
 
 export interface DayAdherence {
-  dayName: string; // 'M', 'T', etc.
+  dayName: string;
   dateNumber: number;
   isCompleted: boolean;
   isToday: boolean;
@@ -28,8 +28,10 @@ export const WeekAdherenceStrip: React.FC<WeekAdherenceStripProps> = ({
   days = DEFAULT_DAYS,
   onSelectDay,
 }) => {
+  const { colors, spacing, typography, radius } = useTheme();
+
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { paddingVertical: spacing.xs }]}>
       {days.map((item, index) => {
         if (item.isToday) {
           return (
@@ -37,11 +39,29 @@ export const WeekAdherenceStrip: React.FC<WeekAdherenceStripProps> = ({
               key={`${item.dayName}-${index}`}
               activeOpacity={0.8}
               onPress={() => onSelectDay?.(item)}
-              style={styles.activeCapsule}
+              style={[
+                styles.activeCapsule,
+                {
+                  borderRadius: radius.pill,
+                  backgroundColor: colors.overlayPill,
+                  borderColor: colors.glassBorderHighlight,
+                  shadowColor: colors.sapphireElectric,
+                },
+              ]}
             >
-              <Text style={styles.activeDayName}>{item.dayName}</Text>
-              <View style={styles.activeDateCircle}>
-                <Text style={styles.activeDateText}>{item.dateNumber}</Text>
+              <Text style={[typography.labelSm, { color: colors.primary, fontWeight: '700' }]}>
+                {item.dayName}
+              </Text>
+              <View style={[styles.activeDateCircle, { backgroundColor: colors.primary }]}>
+                <Text
+                  style={[
+                    typography.labelSm,
+                    styles.tabular,
+                    { color: colors.onPrimary, fontWeight: '800' },
+                  ]}
+                >
+                  {item.dateNumber}
+                </Text>
               </View>
             </TouchableOpacity>
           );
@@ -54,9 +74,23 @@ export const WeekAdherenceStrip: React.FC<WeekAdherenceStripProps> = ({
             onPress={() => onSelectDay?.(item)}
             style={styles.dayColumn}
           >
-            <Text style={styles.dayName}>{item.dayName}</Text>
-            <View style={[styles.circle, item.isCompleted && styles.completedCircle]}>
-              <Text style={[styles.dateText, item.isCompleted && styles.completedDateText]}>
+            <Text style={[typography.labelSm, { color: colors.outline }]}>{item.dayName}</Text>
+            <View
+              style={[
+                styles.circle,
+                {
+                  backgroundColor: colors.glassTranslucent,
+                  borderColor: item.isCompleted ? colors.primary : colors.glassBorder,
+                },
+              ]}
+            >
+              <Text
+                style={[
+                  typography.labelSm,
+                  styles.tabular,
+                  { color: item.isCompleted ? colors.textPrimary : colors.textSecondary },
+                ]}
+              >
                 {item.dateNumber}
               </Text>
             </View>
@@ -72,7 +106,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingVertical: spacing.xs,
   },
   dayColumn: {
     alignItems: 'center',
@@ -80,63 +113,33 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     paddingHorizontal: 4,
   },
-  dayName: {
-    ...typography.labelSm,
-    color: colors.dark.outline,
-  },
   circle: {
     width: 32,
     height: 32,
     borderRadius: 9999,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: 'rgba(20, 26, 41, 0.65)',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.10)',
-  },
-  completedCircle: {
-    borderColor: 'rgba(55, 129, 252, 0.35)',
-  },
-  dateText: {
-    ...typography.labelSm,
-    color: colors.dark.textSecondary,
-    fontVariant: ['tabular-nums'],
-  },
-  completedDateText: {
-    color: colors.dark.textPrimary,
   },
   activeCapsule: {
     alignItems: 'center',
     gap: 6,
     paddingVertical: 8,
     paddingHorizontal: 5,
-    borderRadius: 9999,
-    backgroundColor: 'rgba(55, 129, 252, 0.35)',
     borderWidth: 1,
-    borderColor: 'rgba(203, 233, 253, 0.45)',
-    shadowColor: colors.dark.sapphireElectric,
     shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.35,
+    shadowOpacity: 0.25,
     shadowRadius: 12,
     elevation: 4,
-  },
-  activeDayName: {
-    ...typography.labelSm,
-    color: colors.dark.sapphireIce,
-    fontWeight: '700',
   },
   activeDateCircle: {
     width: 32,
     height: 32,
     borderRadius: 9999,
-    backgroundColor: colors.dark.sapphireIce,
     justifyContent: 'center',
     alignItems: 'center',
   },
-  activeDateText: {
-    ...typography.labelSm,
-    color: colors.dark.surfaceContainer,
-    fontWeight: '800',
+  tabular: {
     fontVariant: ['tabular-nums'],
   },
 });

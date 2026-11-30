@@ -9,6 +9,8 @@
     "test": "pnpm -r --filter=!@calopace/mobile run test && vitest run db/tests/rls.test.ts",
     "test:db": "vitest run db/tests/rls.test.ts",
     "db:seed": "tsx scripts/seed/seed-database.ts",
+    "db:backup": "tsx scripts/backup.ts",
+    "contrast:check": "tsx scripts/contrast-check.ts",
     "typecheck": "pnpm -r run typecheck",
     "lint": "eslint .",
     "format": "prettier --write \"**/*.{ts,tsx,json,md}\"",

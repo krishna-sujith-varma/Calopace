@@ -1,7 +1,7 @@
 import React from 'react';
 import { StyleSheet, View, Text } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
-import { colors, typography } from '../../theme/tokens';
+import { useTheme } from '../../theme';
 
 export interface ProgressRingProps {
   size?: number;
@@ -19,36 +19,37 @@ export const ProgressRing: React.FC<ProgressRingProps> = ({
   strokeWidth = 7,
   current,
   target,
-  color = colors.dark.calories,
-  backgroundColor = 'rgba(255, 255, 255, 0.08)',
+  color,
+  backgroundColor,
   showCenterText = true,
   centerText,
 }) => {
-  const radius = (size - strokeWidth) / 2;
-  const circumference = 2 * Math.PI * radius;
+  const { colors, typography } = useTheme();
+  const activeColor = color ?? colors.calories;
+  const trackColor = backgroundColor ?? colors.surfaceHigh;
+
+  const r = (size - strokeWidth) / 2;
+  const circumference = 2 * Math.PI * r;
   const clampedPercentage = Math.min(Math.max(current / (target || 1), 0), 1);
   const strokeDashoffset = circumference - clampedPercentage * circumference;
-
   const displayPercentage = `${Math.round(clampedPercentage * 100)}%`;
 
   return (
     <View style={[styles.container, { width: size, height: size }]}>
       <Svg width={size} height={size} style={styles.svg}>
-        {/* Background track */}
         <Circle
           cx={size / 2}
           cy={size / 2}
-          r={radius}
-          stroke={backgroundColor}
+          r={r}
+          stroke={trackColor}
           strokeWidth={strokeWidth}
           fill="none"
         />
-        {/* Progress arc */}
         <Circle
           cx={size / 2}
           cy={size / 2}
-          r={radius}
-          stroke={color}
+          r={r}
+          stroke={activeColor}
           strokeWidth={strokeWidth}
           strokeDasharray={`${circumference} ${circumference}`}
           strokeDashoffset={strokeDashoffset}
@@ -59,7 +60,9 @@ export const ProgressRing: React.FC<ProgressRingProps> = ({
       </Svg>
       {showCenterText && (
         <View style={styles.centerTextContainer}>
-          <Text style={styles.percentageText}>{centerText ?? displayPercentage}</Text>
+          <Text style={[typography.labelSm, styles.pctText, { color: colors.textPrimary }]}>
+            {centerText ?? displayPercentage}
+          </Text>
         </View>
       )}
     </View>
@@ -79,9 +82,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  percentageText: {
-    ...typography.labelSm,
+  pctText: {
     fontWeight: '800',
-    color: colors.dark.textPrimary,
+    fontVariant: ['tabular-nums'],
   },
 });

@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleSheet, View, Text, StyleProp, ViewStyle } from 'react-native';
-import { colors, spacing, typography } from '../../theme/tokens';
+import { useTheme } from '../../theme';
 
 export interface MacroBarProps {
   label: string;
@@ -17,56 +17,49 @@ export const MacroBar: React.FC<MacroBarProps> = ({
   color,
   style,
 }) => {
+  const { colors, spacing, typography, radius } = useTheme();
   const percentage = Math.min(Math.round((currentGrams / (targetGrams || 1)) * 100), 100);
 
   return (
-    <View style={[styles.container, style]}>
+    <View style={[{ gap: spacing.xs }, style]}>
       <View style={styles.header}>
-        <Text style={styles.label}>{label}</Text>
-        <Text style={styles.values}>
-          <Text style={styles.current}>{Math.round(currentGrams)}g</Text>
-          <Text style={styles.target}> / {Math.round(targetGrams)}g</Text>
+        <Text style={[typography.labelSm, { color: colors.textMuted }]}>{label}</Text>
+        <Text style={[typography.labelSm, styles.tabular]}>
+          <Text style={{ fontWeight: '700', color: colors.textPrimary }}>
+            {Math.round(currentGrams)}g
+          </Text>
+          <Text style={{ color: colors.textMuted }}> / {Math.round(targetGrams)}g</Text>
         </Text>
       </View>
-      <View style={styles.track}>
-        <View style={[styles.fill, { width: `${percentage}%`, backgroundColor: color }]} />
+      <View
+        style={[styles.track, { backgroundColor: colors.surfaceHigh, borderRadius: radius.pill }]}
+      >
+        <View
+          style={[
+            styles.fill,
+            { width: `${percentage}%`, backgroundColor: color, borderRadius: radius.pill },
+          ]}
+        />
       </View>
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    gap: spacing.xs,
-  },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'baseline',
   },
-  label: {
-    ...typography.labelSm,
-    color: colors.dark.textMuted,
-  },
-  values: {
-    ...typography.labelSm,
-  },
-  current: {
-    fontWeight: '700',
-    color: colors.dark.textPrimary,
-  },
-  target: {
-    color: colors.dark.textMuted,
+  tabular: {
+    fontVariant: ['tabular-nums'],
   },
   track: {
     height: 7,
     width: '100%',
-    backgroundColor: 'rgba(255, 255, 255, 0.10)',
-    borderRadius: 9999,
     overflow: 'hidden',
   },
   fill: {
     height: '100%',
-    borderRadius: 9999,
   },
 });

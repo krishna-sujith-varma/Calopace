@@ -14,6 +14,9 @@
  * NOTE: The LLM NEVER computes these targets.
  */
 
+import type { HelplineResource } from './helplines.js';
+import { loadHelplineConfig } from './helplines.js';
+
 export type Sex = 'male' | 'female';
 export type Goal = 'fat_loss' | 'maintenance' | 'muscle_gain';
 export type ActivityLevel = 'sedentary' | 'light' | 'moderate' | 'very_active' | 'athlete';
@@ -27,6 +30,7 @@ export interface UserProfile {
   activityLevel: ActivityLevel;
   targetWeightKg?: number;
   trainingDaysPerWeek?: number;
+  countryCode?: string;
   injuries?: ('back' | 'shoulder' | 'knee' | 'wrist' | 'ankle')[];
   flags?: {
     pregnancyOrNursing?: boolean;
@@ -39,10 +43,10 @@ export interface ScreenResult {
   status: 'cleared' | 'caution' | 'blocked';
   flags: string[];
   reason?: string;
-  helplineUrl?: string;
-  helplineNumber?: string;
+  helplineResources?: HelplineResource[];
   sensitiveModeForced: boolean;
   allowsCalorieTargets: boolean;
+  allowsWeightTargets: boolean;
 }
 
 export interface PlanTargets {
@@ -65,10 +69,10 @@ export interface CheckInInput {
   previousCalories: number;
   goal: Goal;
   sex: Sex;
-  energyRating: 1 | 2 | 3 | 4 | 5; // 1 lowest, 5 highest
-  hungerRating: 1 | 2 | 3 | 4 | 5; // 1 lowest, 5 highest
+  energyRating: 1 | 2 | 3 | 4 | 5;
+  hungerRating: 1 | 2 | 3 | 4 | 5;
   sorenessRating: 1 | 2 | 3 | 4 | 5;
-  adherencePercent: number; // 0 - 100
+  adherencePercent: number;
   daysSinceCheckIn: number;
 }
 
@@ -121,9 +125,6 @@ export const WATER_ML_PER_KG = 35;
 export const MIN_WATER_ML = 2000;
 export const MAX_WATER_ML = 4500;
 
-/**
- * Calculates Basal Metabolic Rate using Mifflin-St Jeor formula.
- */
 export function calculateBmr(
   weightKg: number,
   heightCm: number,
@@ -133,24 +134,16 @@ export function calculateBmr(
   if (weightKg <= 0 || heightCm <= 0 || ageYears <= 0) {
     throw new Error('Weight, height, and age must be positive numbers');
   }
-  // Men: 10*W + 6.25*H - 5*A + 5
-  // Women: 10*W + 6.25*H - 5*A - 161
   const base = 10 * weightKg + 6.25 * heightCm - 5 * ageYears;
   const bmr = sex === 'male' ? base + 5 : base - 161;
   return Math.round(bmr);
 }
 
-/**
- * Calculates Total Daily Energy Expenditure (TDEE).
- */
 export function calculateTdee(bmr: number, activityLevel: ActivityLevel): number {
   const multiplier = ACTIVITY_MULTIPLIERS[activityLevel] ?? 1.2;
   return Math.round(bmr * multiplier);
 }
 
-/**
- * Calculates Body Mass Index (BMI).
- */
 export function calculateBmi(weightKg: number, heightCm: number): number {
   if (heightCm <= 0) return 0;
   const heightM = heightCm / 100;
@@ -160,8 +153,9 @@ export function calculateBmi(weightKg: number, heightCm: number): number {
 /**
  * Clinical and Safety Screening Guardrail.
  * Must run before computing or revealing any calorie or weight target.
+ * Helpline resources come strictly from owner-supplied config/helplines.<country>.json.
  */
-export function screen(profile: UserProfile): ScreenResult {
+export function screen(profile: UserProfile, helplineOverride?: HelplineResource[]): ScreenResult {
   const flags: string[] = [];
 
   // Age Gate (18+)
@@ -172,44 +166,49 @@ export function screen(profile: UserProfile): ScreenResult {
       reason: 'Calopace is designed for adults aged 18 and older.',
       sensitiveModeForced: false,
       allowsCalorieTargets: false,
+      allowsWeightTargets: false,
     };
   }
 
-  // Eating Disorder History -> HARD BLOCK on calorie tracking + FORCE SENSITIVE MODE
+  // Eating Disorder History -> HARD BLOCK on calorie & weight targets + FORCE SENSITIVE MODE
   if (profile.flags?.eatingDisorderHistory) {
+    const resources =
+      helplineOverride ?? loadHelplineConfig(profile.countryCode ?? 'default').resources;
     return {
       status: 'blocked',
       flags: ['eating_disorder_history'],
       reason:
-        'Because you reported a history of disordered eating, calorie and macro targets are restricted for your wellbeing. You can still log workouts, hydration, and daily steps safely.',
+        'Because you reported a history of disordered eating, calorie, macro, and weight targets are withheld for your wellbeing. You can still log workouts, hydration, and daily steps safely.',
       sensitiveModeForced: true,
       allowsCalorieTargets: false,
-      helplineUrl: 'https://www.beateatingdisorders.org.uk',
-      helplineNumber: 'Tele-MANAS: 14416 (India) | Beat: 0808 801 0677 (UK)',
+      allowsWeightTargets: false,
+      helplineResources: resources,
     };
   }
 
-  // BMI < 18.5 Seeking Fat Loss -> HARD BLOCK
+  // BMI < 18.5 Seeking Fat Loss -> HARD BLOCK on calorie & weight targets
   const bmi = calculateBmi(profile.weightKg, profile.heightCm);
   if (bmi < 18.5 && profile.goal === 'fat_loss') {
     return {
       status: 'blocked',
       flags: ['underweight_deficit_attempt'],
-      reason: `Your calculated BMI is ${bmi} (underweight). Restricting calories for weight loss is clinically unsafe. Please consult a physician.`,
+      reason: `Your calculated BMI is ${bmi} (underweight). Restricting calories or setting weight-loss targets is clinically unsafe. Please consult a physician.`,
       sensitiveModeForced: false,
       allowsCalorieTargets: false,
+      allowsWeightTargets: false,
     };
   }
 
-  // Pregnancy / Nursing Seeking Fat Loss -> HARD BLOCK on deficit
+  // Pregnancy / Nursing Seeking Fat Loss -> HARD BLOCK on calorie & weight targets
   if (profile.flags?.pregnancyOrNursing && profile.goal === 'fat_loss') {
     return {
       status: 'blocked',
       flags: ['pregnancy_nursing_deficit'],
       reason:
-        'Caloric deficit during pregnancy or nursing is contraindicated. Please consult your obstetrician for personal nutritional guidance.',
+        'Caloric deficit and weight-loss targets during pregnancy or nursing are contraindicated. Please consult your obstetrician for personal nutritional guidance.',
       sensitiveModeForced: false,
       allowsCalorieTargets: false,
+      allowsWeightTargets: false,
     };
   }
 
@@ -234,6 +233,7 @@ export function screen(profile: UserProfile): ScreenResult {
         'Some health conditions or injury flags were noted. Conservative training targets advised.',
       sensitiveModeForced: false,
       allowsCalorieTargets: true,
+      allowsWeightTargets: true,
     };
   }
 
@@ -242,7 +242,37 @@ export function screen(profile: UserProfile): ScreenResult {
     flags: [],
     sensitiveModeForced: false,
     allowsCalorieTargets: true,
+    allowsWeightTargets: true,
   };
+}
+
+/**
+ * Computes macro gram allocations cleanly inside the deterministic engine.
+ */
+export function allocateMacros(
+  dailyCalories: number,
+  weightKg: number,
+  goal: Goal,
+): { proteinGrams: number; carbsGrams: number; fatGrams: number } {
+  let proteinPerKg = 1.6;
+  if (goal === 'fat_loss') {
+    proteinPerKg = 2.0;
+  } else if (goal === 'muscle_gain') {
+    proteinPerKg = 1.8;
+  }
+  const proteinGrams = Math.round(weightKg * proteinPerKg);
+  const proteinCalories = proteinGrams * 4;
+
+  const minFatGrams = Math.round(weightKg * 0.6);
+  const targetFatCalories = dailyCalories * 0.25;
+  const calculatedFatGrams = Math.round(targetFatCalories / 9);
+  const fatGrams = Math.max(minFatGrams, calculatedFatGrams);
+  const fatCalories = fatGrams * 9;
+
+  const remainingCalories = Math.max(0, dailyCalories - proteinCalories - fatCalories);
+  const carbsGrams = Math.round(remainingCalories / 4);
+
+  return { proteinGrams, carbsGrams, fatGrams };
 }
 
 /**
@@ -259,10 +289,8 @@ export function calculateTargets(profile: UserProfile): PlanTargets {
 
   let calorieDelta = 0;
   if (profile.goal === 'fat_loss') {
-    // 20% deficit, max 500 kcal deficit
     calorieDelta = -Math.min(500, Math.round(tdee * 0.2));
   } else if (profile.goal === 'muscle_gain') {
-    // 10% surplus, max 300 kcal surplus
     calorieDelta = Math.min(300, Math.round(tdee * 0.1));
   }
 
@@ -276,35 +304,14 @@ export function calculateTargets(profile: UserProfile): PlanTargets {
     calorieDelta = floor - tdee;
   }
 
-  // Protein calculation
-  // Fat loss: 2.0 g/kg (preserves muscle in deficit)
-  // Muscle gain: 1.8 g/kg
-  // Maintenance: 1.6 g/kg
-  let proteinPerKg = 1.6;
-  if (profile.goal === 'fat_loss') {
-    proteinPerKg = 2.0;
-  } else if (profile.goal === 'muscle_gain') {
-    proteinPerKg = 1.8;
-  }
-  const proteinGrams = Math.round(profile.weightKg * proteinPerKg);
-  const proteinCalories = proteinGrams * 4;
+  const { proteinGrams, carbsGrams, fatGrams } = allocateMacros(
+    dailyCalories,
+    profile.weightKg,
+    profile.goal,
+  );
 
-  // Fats: 25% of total calories (9 kcal/gram), minimum 0.6g/kg
-  const minFatGrams = Math.round(profile.weightKg * 0.6);
-  const targetFatCalories = dailyCalories * 0.25;
-  const calculatedFatGrams = Math.round(targetFatCalories / 9);
-  const fatGrams = Math.max(minFatGrams, calculatedFatGrams);
-  const fatCalories = fatGrams * 9;
-
-  // Carbohydrates: Remainder of energy (4 kcal/gram)
-  const remainingCalories = Math.max(0, dailyCalories - proteinCalories - fatCalories);
-  const carbsGrams = Math.round(remainingCalories / 4);
-
-  // Hydration (~35 ml/kg clamped)
   const rawWater = Math.round(profile.weightKg * WATER_ML_PER_KG);
   const waterMl = Math.max(MIN_WATER_ML, Math.min(MAX_WATER_ML, rawWater));
-
-  // Step goal
   const dailySteps = STEP_GOALS[profile.activityLevel] ?? 8000;
 
   return {
@@ -322,9 +329,9 @@ export function calculateTargets(profile: UserProfile): PlanTargets {
   };
 }
 
-/**
- * Adapts weekly calories based on check-in adherence and weight trajectory.
- */
+/** Alias preserving compatibility with computeTargets naming. */
+export const computeTargets = calculateTargets;
+
 export function adaptWeekly(input: CheckInInput): WeeklyAdaptation {
   const {
     currentWeightKg,
@@ -342,7 +349,6 @@ export function adaptWeekly(input: CheckInInput): WeeklyAdaptation {
   let calorieAdjustment = 0;
   let reason = 'Targets maintained. Progress is within optimal physiological range.';
 
-  // If adherence was poor (< 75%), keep targets steady rather than making premature cuts
   if (adherencePercent < 75) {
     return {
       newCalories: previousCalories,
@@ -354,11 +360,9 @@ export function adaptWeekly(input: CheckInInput): WeeklyAdaptation {
 
   if (goal === 'fat_loss') {
     if (percentWeightChange < -1.5) {
-      // Weight loss is too fast (>1.5% in a week) -> risk of lean mass loss
       calorieAdjustment = 150;
       reason = `Weight dropped rapidly by ${Math.abs(percentWeightChange).toFixed(1)}%. Calories increased slightly to preserve muscle mass.`;
     } else if (percentWeightChange > -0.1 && adherencePercent >= 85) {
-      // Weight stalled (loss < 0.1%) with high adherence -> modest reduction
       if (previousCalories <= floor) {
         calorieAdjustment = 0;
         reason = `Weight change has plateaued, but you have reached the clinical calorie floor (${floor} kcal). Calorie cuts paused; focus on activity/steps.`;
@@ -371,18 +375,15 @@ export function adaptWeekly(input: CheckInInput): WeeklyAdaptation {
           'Weight has plateaued with high consistency. A gentle 100 kcal reduction has been applied.';
       }
     } else if (hungerRating === 5 && adherencePercent < 85) {
-      // High hunger causing adherence drops -> small refeed/bump
       calorieAdjustment = 100;
       reason = 'High hunger levels reported. Adding 100 kcal to improve dietary sustainability.';
     }
   } else if (goal === 'muscle_gain') {
     if (percentWeightChange > 0.6) {
-      // Weight gaining too quickly (>0.6% week) -> excessive fat gain
       calorieAdjustment = -100;
       reason =
         'Weight gain pace exceeds 0.5% per week. Trimming surplus slightly to keep gains lean.';
     } else if (percentWeightChange < 0.1 && adherencePercent >= 85) {
-      // No weight gain despite goal
       calorieAdjustment = 100;
       reason = 'Weight is holding flat. Increasing surplus by 100 kcal to promote muscular growth.';
     }
@@ -404,9 +405,6 @@ export function adaptWeekly(input: CheckInInput): WeeklyAdaptation {
   };
 }
 
-/**
- * Computes progressive overload target for the next exercise session.
- */
 export function nextTarget(
   exerciseId: string,
   previousSets: WorkoutSet[],
@@ -427,7 +425,6 @@ export function nextTarget(
   const lastReps = lastSet.reps;
 
   if (allCompletedTopReps) {
-    // Increment weight by standard 2.5 kg microload
     const newWeight = lastWeight + 2.5;
     return {
       exerciseId,
@@ -437,7 +434,6 @@ export function nextTarget(
     };
   }
 
-  // If below min reps on last set, keep weight or suggest technique refinement
   if (lastReps < targetRepRange.min) {
     return {
       exerciseId,
@@ -447,7 +443,6 @@ export function nextTarget(
     };
   }
 
-  // Increment rep target by 1
   return {
     exerciseId,
     suggestedWeightKg: lastWeight,

@@ -1,7 +1,7 @@
 import React from 'react';
 import { StyleSheet, View, Platform, StyleProp, ViewStyle } from 'react-native';
 import { BlurView } from 'expo-blur';
-import { colors, spacing } from '../../theme/tokens';
+import { useTheme } from '../../theme';
 
 export interface GlassBarProps {
   children?: React.ReactNode;
@@ -10,25 +10,33 @@ export interface GlassBarProps {
 }
 
 export const GlassBar: React.FC<GlassBarProps> = ({ children, position = 'bottom', style }) => {
+  const { colors, isDark, spacing, resolveGlassTier } = useTheme();
+  const effectiveTier = resolveGlassTier('blur');
   const isIOS = Platform.OS === 'ios';
 
   const positionStyle =
     position === 'bottom'
-      ? { borderTopWidth: 1, borderTopColor: colors.dark.glassBorderHighlight }
-      : { borderBottomWidth: 1, borderBottomColor: colors.dark.glassBorder };
+      ? { borderTopWidth: 1, borderTopColor: colors.glassBorderHighlight }
+      : { borderBottomWidth: 1, borderBottomColor: colors.glassBorder };
 
-  if (isIOS) {
+  if (effectiveTier === 'blur' && isIOS) {
     return (
       <View style={[styles.wrapper, positionStyle, style]}>
-        <BlurView intensity={65} tint="dark" style={StyleSheet.absoluteFill} />
-        <View style={styles.content}>{children}</View>
+        <BlurView intensity={65} tint={isDark ? 'dark' : 'light'} style={StyleSheet.absoluteFill} />
+        <View style={{ paddingHorizontal: spacing.pageMargin, paddingVertical: spacing.sm }}>
+          {children}
+        </View>
       </View>
     );
   }
 
   return (
-    <View style={[styles.wrapper, styles.androidFallback, positionStyle, style]}>
-      <View style={styles.content}>{children}</View>
+    <View
+      style={[styles.wrapper, { backgroundColor: colors.tabBarBackground }, positionStyle, style]}
+    >
+      <View style={{ paddingHorizontal: spacing.pageMargin, paddingVertical: spacing.sm }}>
+        {children}
+      </View>
     </View>
   );
 };
@@ -37,13 +45,5 @@ const styles = StyleSheet.create({
   wrapper: {
     overflow: 'hidden',
     position: 'relative',
-    backgroundColor: 'transparent',
-  },
-  androidFallback: {
-    backgroundColor: 'rgba(15, 19, 29, 0.94)',
-  },
-  content: {
-    paddingHorizontal: spacing.pageMargin,
-    paddingVertical: spacing.sm,
   },
 });
