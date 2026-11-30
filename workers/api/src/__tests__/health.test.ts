@@ -348,13 +348,30 @@ function envArgMatcher() {
   return expect.objectContaining({ ENVIRONMENT: 'test' });
 }
 
-const runLiveAuth = process.env.RUN_LIVE_AUTH_TEST === '1';
+function getNodeProcess() {
+  return (
+    globalThis as {
+      process?: {
+        env?: Record<string, string | undefined>;
+        cwd?: () => string;
+        getBuiltinModule?: (id: string) => unknown;
+      };
+    }
+  ).process;
+}
+
+const runLiveAuth = getNodeProcess()?.env?.['RUN_LIVE_AUTH_TEST'] === '1';
 
 describe.runIf(runLiveAuth)('Live Supabase Login Token & Account Deletion Verification', () => {
   it('accepts a real project login ES256 token, rejects project anon key, and deletes only the token sub', async () => {
-    const fs = await import('node:fs');
-    const path = await import('node:path');
-    const envPath = path.resolve(__dirname, '../../../../.env');
+    const proc = getNodeProcess();
+    const fs = proc?.getBuiltinModule?.('node:fs') as {
+      readFileSync: (p: string, enc: string) => string;
+    };
+    const path = proc?.getBuiltinModule?.('node:path') as { resolve: (...s: string[]) => string };
+    const envPath = path.resolve(proc?.cwd?.() ?? '.', '.env').includes('workers')
+      ? path.resolve(proc?.cwd?.() ?? '.', '../../.env')
+      : path.resolve(proc?.cwd?.() ?? '.', '.env');
     const rawEnv = fs.readFileSync(envPath, 'utf8');
     const parsedEnv: Record<string, string> = {};
     for (const line of rawEnv.split(/\r?\n/)) {

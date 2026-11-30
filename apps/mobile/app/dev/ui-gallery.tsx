@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View, TouchableOpacity, StyleSheet } from 'react-native';
-import { useRouter } from 'expo-router';
+import { Redirect, useRouter } from 'expo-router';
 import { ChevronLeft, Sparkles, Search, Dumbbell } from 'lucide-react-native';
 import { useTheme, type ThemeMode, type VisualEffectsMode } from '../../src/theme';
 import { GlassCard, GlassSurface } from '../../src/components/glass';
@@ -26,6 +26,13 @@ import {
 } from '../../src/components/ui';
 
 export default function UiGalleryScreen() {
+  if (!__DEV__) {
+    return <Redirect href="/" />;
+  }
+  return <UiGalleryContent />;
+}
+
+function UiGalleryContent() {
   const router = useRouter();
   const {
     colors,

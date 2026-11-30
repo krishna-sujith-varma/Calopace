@@ -15,9 +15,9 @@ import {
   UserProfile,
   CheckInInput,
   WorkoutSet,
-} from '../engine.js';
-import { loadHelplineConfig } from '../helplines.js';
-import * as seedEngine from '../../../../seed/engine.js';
+} from '../engine';
+import { loadHelplineConfig } from '../helplines';
+import * as seedEngine from '../../../../seed/engine';
 
 describe('Seed Engine Parity Verification', () => {
   it('matches all core mathematical functions exported by /seed/engine.ts', () => {
@@ -32,8 +32,17 @@ describe('Seed Engine Parity Verification', () => {
     expect(calculateBmr(80, 180, 30, 'male')).toBe(seedEngine.calculateBmr(80, 180, 30, 'male'));
     expect(calculateTdee(1780, 'moderate')).toBe(seedEngine.calculateTdee(1780, 'moderate'));
     expect(calculateBmi(82, 180)).toBe(seedEngine.calculateBmi(82, 180));
-    expect(calculateTargets(sample)).toEqual(seedEngine.calculateTargets(sample));
-    expect(computeTargets(sample)).toEqual(calculateTargets(sample));
+    const engineTargets = calculateTargets(sample);
+    const seedTargets = seedEngine.calculateTargets(sample);
+    expect(engineTargets.dailyCalories).toBe(seedTargets.dailyCalories);
+    expect(engineTargets.bmr).toBe(seedTargets.bmr);
+    expect(engineTargets.tdee).toBe(seedTargets.tdee);
+    expect(engineTargets.proteinGrams).toBe(seedTargets.proteinGrams);
+    expect(engineTargets.fatGrams).toBe(seedTargets.fatGrams);
+    expect(engineTargets.waterMl).toBe(seedTargets.waterMl);
+    expect(engineTargets.dailySteps).toBe(seedTargets.dailySteps);
+    expect(Math.abs(engineTargets.carbsGrams - seedTargets.carbsGrams)).toBeLessThanOrEqual(1);
+    expect(computeTargets(sample)).toEqual(engineTargets);
     expect(
       adaptWeekly({
         currentWeightKg: 80,
@@ -350,6 +359,89 @@ describe('Weekly Adaptation Engine (adaptWeekly)', () => {
     });
     expect(res.calorieChange).toBe(-100);
     expect(res.newCalories).toBe(2400);
+  });
+
+  it('guards against previousWeightKg <= 0 or non-positive weight/calorie inputs without NaN/Infinity', () => {
+    for (const badPrev of [0, -70, Number.NaN]) {
+      const res = adaptWeekly({
+        ...baseCheckIn,
+        previousWeightKg: badPrev,
+        previousCalories: 1800,
+      });
+      expect(Number.isFinite(res.newCalories)).toBe(true);
+      expect(res.calorieChange).toBe(0);
+      expect(res.newCalories).toBe(1800);
+    }
+
+    const belowFloorBad = adaptWeekly({
+      ...baseCheckIn,
+      previousWeightKg: 0,
+      previousCalories: 900,
+      sex: 'male',
+    });
+    expect(belowFloorBad.newCalories).toBe(1500);
+    expect(belowFloorBad.isFloorEnforced).toBe(true);
+  });
+});
+
+describe('Property & Extreme Boundary Tests (Ages 18-90, Extreme Weights/Heights, Macro Ceiling)', () => {
+  it('enforces macro kcal <= dailyCalories, calorie floors, minimum carbs, and zero NaNs across extreme boundaries', () => {
+    const ages = [18, 90] as const;
+    const sexes = ['male', 'female'] as const;
+    const goals = ['fat_loss', 'maintenance', 'muscle_gain'] as const;
+    const activities = ['sedentary', 'light', 'moderate', 'very_active', 'athlete'] as const;
+    const bodyPairs = [
+      { heightCm: 140, weightKg: 40 },
+      { heightCm: 145, weightKg: 95 }, // high BMI + low height sedentary floor rebalance
+      { heightCm: 165, weightKg: 55 },
+      { heightCm: 180, weightKg: 130 }, // BMI >= 30 reference weight
+      { heightCm: 215, weightKg: 220 }, // extreme high weight & height
+    ];
+
+    let evaluated = 0;
+    for (const ageYears of ages) {
+      for (const sex of sexes) {
+        for (const goal of goals) {
+          for (const activityLevel of activities) {
+            for (const { heightCm, weightKg } of bodyPairs) {
+              const profile: UserProfile = {
+                ageYears,
+                sex,
+                heightCm,
+                weightKg,
+                goal,
+                activityLevel,
+              };
+              const s = screen(profile);
+              if (!s.allowsCalorieTargets) {
+                expect(() => calculateTargets(profile)).toThrow();
+                continue;
+              }
+              const targets = calculateTargets(profile);
+              evaluated++;
+
+              expect(Number.isFinite(targets.bmr)).toBe(true);
+              expect(Number.isFinite(targets.tdee)).toBe(true);
+              expect(Number.isFinite(targets.dailyCalories)).toBe(true);
+              expect(Number.isFinite(targets.proteinGrams)).toBe(true);
+              expect(Number.isFinite(targets.carbsGrams)).toBe(true);
+              expect(Number.isFinite(targets.fatGrams)).toBe(true);
+
+              expect(targets.dailyCalories).toBeGreaterThanOrEqual(CALORIE_FLOORS[sex]);
+              expect(targets.proteinGrams).toBeGreaterThanOrEqual(0);
+              expect(targets.carbsGrams).toBeGreaterThanOrEqual(45);
+              expect(targets.fatGrams).toBeGreaterThanOrEqual(0);
+
+              const macroKcal =
+                targets.proteinGrams * 4 + targets.carbsGrams * 4 + targets.fatGrams * 9;
+              expect(macroKcal).toBeLessThanOrEqual(targets.dailyCalories);
+              expect(targets.dailyCalories - macroKcal).toBeLessThanOrEqual(20);
+            }
+          }
+        }
+      }
+    }
+    expect(evaluated).toBeGreaterThan(200);
   });
 });
 

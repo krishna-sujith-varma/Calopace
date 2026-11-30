@@ -9,12 +9,16 @@ web-build/
 android/
 ios/
 
-# Environment files
+# Environment & signing secrets
 .env
-.env.local
-.env.*.local
-*.env
-!*.env.example
+.env.*
+!.env.example
+.dev.vars
+credentials.json
+*.jks
+*.keystore
+*.p12
+*.key
 
 # Build outputs
 build/

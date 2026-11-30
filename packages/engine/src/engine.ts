@@ -14,8 +14,8 @@
  * NOTE: The LLM NEVER computes these targets.
  */
 
-import type { HelplineResource } from './helplines.js';
-import { loadHelplineConfig } from './helplines.js';
+import type { HelplineResource } from './helplines';
+import { loadHelplineConfig } from './helplines';
 
 export type Sex = 'male' | 'female';
 export type Goal = 'fat_loss' | 'maintenance' | 'muscle_gain';
@@ -131,7 +131,14 @@ export function calculateBmr(
   ageYears: number,
   sex: Sex,
 ): number {
-  if (weightKg <= 0 || heightCm <= 0 || ageYears <= 0) {
+  if (
+    !Number.isFinite(weightKg) ||
+    !Number.isFinite(heightCm) ||
+    !Number.isFinite(ageYears) ||
+    weightKg <= 0 ||
+    heightCm <= 0 ||
+    ageYears <= 0
+  ) {
     throw new Error('Weight, height, and age must be positive numbers');
   }
   const base = 10 * weightKg + 6.25 * heightCm - 5 * ageYears;
@@ -248,29 +255,61 @@ export function screen(profile: UserProfile, helplineOverride?: HelplineResource
 
 /**
  * Computes macro gram allocations cleanly inside the deterministic engine.
+ * - Uses BMI=25 reference weight when heightCm is given and BMI >= 30.
+ * - Preserves a minimum carb budget and guarantees P*4 + C*4 + F*9 <= dailyCalories.
  */
 export function allocateMacros(
   dailyCalories: number,
   weightKg: number,
   goal: Goal,
+  heightCm?: number,
 ): { proteinGrams: number; carbsGrams: number; fatGrams: number } {
+  const safeCalories =
+    Number.isFinite(dailyCalories) && dailyCalories > 0 ? Math.round(dailyCalories) : 0;
+  const safeWeight = Number.isFinite(weightKg) && weightKg > 0 ? weightKg : 0;
+
+  let referenceWeightKg = safeWeight;
+  if (heightCm && Number.isFinite(heightCm) && heightCm > 0) {
+    const bmi = calculateBmi(safeWeight, heightCm);
+    if (bmi >= 30) {
+      const heightM = heightCm / 100;
+      referenceWeightKg = Math.min(safeWeight, 25 * heightM * heightM);
+    }
+  }
+
   let proteinPerKg = 1.6;
   if (goal === 'fat_loss') {
     proteinPerKg = 2.0;
   } else if (goal === 'muscle_gain') {
     proteinPerKg = 1.8;
   }
-  const proteinGrams = Math.round(weightKg * proteinPerKg);
-  const proteinCalories = proteinGrams * 4;
 
-  const minFatGrams = Math.round(weightKg * 0.6);
-  const targetFatCalories = dailyCalories * 0.25;
+  let proteinGrams = Math.round(referenceWeightKg * proteinPerKg);
+  const minFatGrams = Math.round(referenceWeightKg * 0.6);
+  const targetFatCalories = safeCalories * 0.25;
   const calculatedFatGrams = Math.round(targetFatCalories / 9);
-  const fatGrams = Math.max(minFatGrams, calculatedFatGrams);
-  const fatCalories = fatGrams * 9;
+  let fatGrams = Math.max(minFatGrams, calculatedFatGrams);
 
-  const remainingCalories = Math.max(0, dailyCalories - proteinCalories - fatCalories);
-  const carbsGrams = Math.round(remainingCalories / 4);
+  // Reserve a minimum carbohydrate floor (up to 50g / 15% of dailyCalories)
+  const minCarbGrams = safeCalories >= 4 ? Math.min(50, Math.floor((safeCalories * 0.15) / 4)) : 0;
+  const maxProteinFatBudget = Math.max(0, safeCalories - minCarbGrams * 4);
+
+  const currentPfCalories = proteinGrams * 4 + fatGrams * 9;
+  if (currentPfCalories > maxProteinFatBudget && currentPfCalories > 0) {
+    const scale = maxProteinFatBudget / currentPfCalories;
+    proteinGrams = Math.floor(proteinGrams * scale);
+    fatGrams = Math.floor(fatGrams * scale);
+    while (
+      proteinGrams * 4 + fatGrams * 9 > maxProteinFatBudget &&
+      (proteinGrams > 0 || fatGrams > 0)
+    ) {
+      if (fatGrams > 0) fatGrams -= 1;
+      else if (proteinGrams > 0) proteinGrams -= 1;
+    }
+  }
+
+  const remainingCalories = Math.max(0, safeCalories - (proteinGrams * 4 + fatGrams * 9));
+  const carbsGrams = Math.floor(remainingCalories / 4);
 
   return { proteinGrams, carbsGrams, fatGrams };
 }
@@ -308,6 +347,7 @@ export function calculateTargets(profile: UserProfile): PlanTargets {
     dailyCalories,
     profile.weightKg,
     profile.goal,
+    profile.heightCm,
   );
 
   const rawWater = Math.round(profile.weightKg * WATER_ML_PER_KG);
@@ -343,6 +383,28 @@ export function adaptWeekly(input: CheckInInput): WeeklyAdaptation {
     hungerRating,
   } = input;
   const floor = CALORIE_FLOORS[sex];
+
+  if (
+    !Number.isFinite(previousWeightKg) ||
+    previousWeightKg <= 0 ||
+    !Number.isFinite(currentWeightKg) ||
+    currentWeightKg <= 0 ||
+    !Number.isFinite(previousCalories) ||
+    previousCalories <= 0
+  ) {
+    const safeCalories =
+      Number.isFinite(previousCalories) && previousCalories > 0
+        ? Math.max(floor, Math.round(previousCalories))
+        : floor;
+    return {
+      newCalories: safeCalories,
+      calorieChange: 0,
+      reason:
+        'Baseline weight and calories must be positive numbers to adapt weekly targets. Maintaining safe floor.',
+      isFloorEnforced: safeCalories === floor,
+    };
+  }
+
   const weightChangeKg = currentWeightKg - previousWeightKg;
   const percentWeightChange = (weightChangeKg / previousWeightKg) * 100;
 

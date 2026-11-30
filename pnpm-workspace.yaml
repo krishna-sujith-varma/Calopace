@@ -7,6 +7,10 @@ allowBuilds:
   esbuild: true
   sharp: true
   workerd: true
+minimumReleaseAgeExclude:
+  - '@cloudflare/workers-utils@0.59.0'
+  - miniflare@5.20261127.1-beta
+  - wrangler@4.169.1
 overrides:
   tar: '>=7.5.19'
   tinypool: '>=2.1.1'

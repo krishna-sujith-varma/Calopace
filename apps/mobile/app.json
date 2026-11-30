@@ -32,10 +32,12 @@
         {
           "android": {
             "compileSdkVersion": 36,
-            "targetSdkVersion": 36
+            "targetSdkVersion": 36,
+            "usesCleartextTraffic": false
           }
         }
-      ]
+      ],
+      "./plugins/withAndroidHardening"
     ],
     "experiments": {
       "typedRoutes": true
