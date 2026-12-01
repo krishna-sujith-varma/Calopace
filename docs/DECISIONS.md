@@ -79,7 +79,18 @@
 - **Status:** Accepted
 - **Context:** Google Play requires new apps and updates to target Android 16 (`targetSdkVersion` 36+) as of August 31, 2026. Additionally, `expo-blur` on modern Expo SDKs replaced `experimentalBlurMethod` on Android with explicit `blurTarget` (`BlurTargetView`) + `blurMethod="dimezisBlurViewSdk31Plus"` to prevent frame drops and coordinate desynchronization.
 - **Decision:**
-  - Upgrade `@calopace/mobile` to latest stable **Expo SDK 58** (`expo ~58.1.0`, React Native `0.88.1`, React `19.3.0`) with `expo-build-properties` enforcing `compileSdkVersion: 36` and `targetSdkVersion: 36` in `apps/mobile/app.json`.
+  - Upgrade `@calopace/mobile` to latest stable **Expo SDK 58** (`expo ~58.1.0`, React Native `0.88.1`, React `19.3.0`) with `expo-build-properties` enforcing `compileSdkVersion: 37` (required by Expo SDK 58 Android AAR metadata) and `targetSdkVersion: 36` in `apps/mobile/app.json`.
   - Remove legacy `newArchEnabled` from `app.json` (New Architecture is default in SDK 58).
   - Wrap sibling backdrop layers (`SapphireBackdrop`) inside `BlurTargetView` in `Screen.tsx` and provide its ref through `BlurTargetContext` to `GlassSurface` / `GlassBar`, using `blurMethod="dimezisBlurViewSdk31Plus"` on Android 12+ (`API 31+`) while keeping the 3-tier fallback (`solid` on Reduce Transparency or Android `< API 31`).
 - **Consequences:** Full Google Play API 36 compliance, zero deprecated blur warnings, and clean `expo-doctor` health across Android and iOS builds.
+
+---
+
+## ADR-009: Email/Password Authentication & Pending Social OAuth Providers
+
+- **Status:** Accepted
+- **Context:** Batch 3A-1 replaces the local `demo-user-1` stub with real Supabase authentication backed by `expo-secure-store` (chunked for tokens exceeding ~2 KB). Social sign-in flows require external Apple Developer / Google OAuth client setup not yet provisioned for dev/release builds.
+- **Decision:**
+  - Use Supabase **Email + Password** sign-up and sign-in stored via a chunked `expo-secure-store` adapter (`apps/mobile/src/lib/secureStorage.ts`), and remove the `'demo'` / `'demo-user-1'` auth path.
+  - **Pending:** Google Sign-In and Apple Sign-In are skipped for now and deferred until OAuth client IDs and Apple Developer credentials are configured.
+- **Consequences:** Real multi-user isolation, persistent encrypted session tokens, and live Supabase RLS enforcement work immediately without OAuth blockers.

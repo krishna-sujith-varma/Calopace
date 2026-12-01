@@ -18,7 +18,7 @@ export interface GlassCardProps {
 
 export const GlassCard: React.FC<GlassCardProps> = ({
   children,
-  tier = 'blur',
+  tier = 'translucent',
   title,
   subtitle,
   badge,

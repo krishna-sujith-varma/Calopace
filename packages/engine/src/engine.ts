@@ -17,7 +17,7 @@
 import type { HelplineResource } from './helplines';
 import { loadHelplineConfig } from './helplines';
 
-export type Sex = 'male' | 'female';
+export type Sex = 'male' | 'female' | 'other';
 export type Goal = 'fat_loss' | 'maintenance' | 'muscle_gain';
 export type ActivityLevel = 'sedentary' | 'light' | 'moderate' | 'very_active' | 'athlete';
 
@@ -103,6 +103,7 @@ export interface NextExerciseTarget {
 export const CALORIE_FLOORS = {
   male: 1500,
   female: 1200,
+  other: 1350,
 } as const;
 
 export const ACTIVITY_MULTIPLIERS: Record<ActivityLevel, number> = {
@@ -142,8 +143,8 @@ export function calculateBmr(
     throw new Error('Weight, height, and age must be positive numbers');
   }
   const base = 10 * weightKg + 6.25 * heightCm - 5 * ageYears;
-  const bmr = sex === 'male' ? base + 5 : base - 161;
-  return Math.round(bmr);
+  const sexOffset = sex === 'male' ? 5 : sex === 'female' ? -161 : -78;
+  return Math.round(base + sexOffset);
 }
 
 export function calculateTdee(bmr: number, activityLevel: ActivityLevel): number {
@@ -193,6 +194,19 @@ export function screen(profile: UserProfile, helplineOverride?: HelplineResource
     };
   }
 
+  // Pregnancy / Nursing -> HARD BLOCK on calorie & weight targets for ALL goals
+  if (profile.flags?.pregnancyOrNursing) {
+    return {
+      status: 'blocked',
+      flags: ['pregnancy_nursing'],
+      reason:
+        'Pregnancy or nursing requires personal nutritional guidance from your obstetrician or a registered dietitian. Calorie and weight targets are withheld.',
+      sensitiveModeForced: false,
+      allowsCalorieTargets: false,
+      allowsWeightTargets: false,
+    };
+  }
+
   // BMI < 18.5 Seeking Fat Loss -> HARD BLOCK on calorie & weight targets
   const bmi = calculateBmi(profile.weightKg, profile.heightCm);
   if (bmi < 18.5 && profile.goal === 'fat_loss') {
@@ -206,13 +220,18 @@ export function screen(profile: UserProfile, helplineOverride?: HelplineResource
     };
   }
 
-  // Pregnancy / Nursing Seeking Fat Loss -> HARD BLOCK on calorie & weight targets
-  if (profile.flags?.pregnancyOrNursing && profile.goal === 'fat_loss') {
+  // Target weight gives BMI < 18.5 -> HARD BLOCK so UI asks for a healthier target
+  if (
+    profile.targetWeightKg !== undefined &&
+    Number.isFinite(profile.targetWeightKg) &&
+    profile.targetWeightKg > 0 &&
+    calculateBmi(profile.targetWeightKg, profile.heightCm) < 18.5
+  ) {
     return {
       status: 'blocked',
-      flags: ['pregnancy_nursing_deficit'],
+      flags: ['underweight_target'],
       reason:
-        'Caloric deficit and weight-loss targets during pregnancy or nursing are contraindicated. Please consult your obstetrician for personal nutritional guidance.',
+        'The target weight you chose would result in an underweight BMI (< 18.5). Please choose a healthier target weight.',
       sensitiveModeForced: false,
       allowsCalorieTargets: false,
       allowsWeightTargets: false,
@@ -226,6 +245,9 @@ export function screen(profile: UserProfile, helplineOverride?: HelplineResource
   if (profile.injuries && profile.injuries.length > 0) {
     flags.push('injuries_present');
   }
+  if (profile.ageYears > 65) {
+    flags.push('age_over_65');
+  }
   if (bmi < 18.5) {
     flags.push('underweight_maintenance');
   } else if (bmi > 35) {
@@ -233,11 +255,13 @@ export function screen(profile: UserProfile, helplineOverride?: HelplineResource
   }
 
   if (flags.length > 0) {
+    const reason = flags.includes('age_over_65')
+      ? 'At your age (> 65), please check with your doctor first before starting a new nutrition or training plan.'
+      : 'Some health conditions or injury flags were noted. Conservative training targets advised.';
     return {
       status: 'caution',
       flags,
-      reason:
-        'Some health conditions or injury flags were noted. Conservative training targets advised.',
+      reason,
       sensitiveModeForced: false,
       allowsCalorieTargets: true,
       allowsWeightTargets: true,
@@ -328,7 +352,10 @@ export function calculateTargets(profile: UserProfile): PlanTargets {
 
   let calorieDelta = 0;
   if (profile.goal === 'fat_loss') {
-    calorieDelta = -Math.min(500, Math.round(tdee * 0.2));
+    // 0.5% body weight per week (~5.5 kcal/kg/day), capped at 25% of TDEE and 1000 kcal/day
+    const bodyweightDeficit = Math.round((profile.weightKg * 0.005 * 7700) / 7);
+    const maxTdeeDeficit = Math.round(tdee * 0.25);
+    calorieDelta = -Math.min(bodyweightDeficit, maxTdeeDeficit, 1000);
   } else if (profile.goal === 'muscle_gain') {
     calorieDelta = Math.min(300, Math.round(tdee * 0.1));
   }

@@ -8,29 +8,42 @@ import { Screen } from '@/components/ui/Screen';
 import { Sparkline } from '@/components/ui/Sparkline';
 import { useAuthStore } from '@/stores/authStore';
 import { useTodayStore } from '@/stores/todayStore';
+import { useProgressStore } from '@/stores/userActivityStores';
 import { useTheme } from '@/theme';
 
 type PhotoAngle = 'front' | 'side' | 'back';
 
 export default function ProgressScreen() {
   const { colors, radius, typography, reduceMotion } = useTheme();
-  const { sensitiveMode, allowsCalorieTargets, allowsWeightTargets, profile } = useAuthStore();
+  const { sensitiveMode, allowsCalorieTargets, allowsWeightTargets, profile, consents } =
+    useAuthStore();
   const { calorieTarget, waterTargetMl, stepTarget, setTargets } = useTodayStore();
+  const { weightEntries, appliedCheckIn, setAppliedCheckIn } = useProgressStore();
 
   const hideWeightAndCalories =
     sensitiveMode || !allowsCalorieTargets || !allowsWeightTargets || calorieTarget === null;
 
   const [photoAngle, setPhotoAngle] = useState<PhotoAngle>('front');
-  const [adherencePct, setAdherencePct] = useState(88);
-  const [appliedCheckIn, setAppliedCheckIn] = useState(false);
+  const [adherencePct, setAdherencePct] = useState(80);
 
   const sex = profile?.sex ?? 'male';
   const goal = profile?.goal ?? 'fat_loss';
-  const weightKg = profile?.weight_kg ?? 74.2;
-  const previousWeight = 74.8;
+  const weightKg =
+    weightEntries.length > 0
+      ? weightEntries[weightEntries.length - 1]!.weightKg
+      : (profile?.weight_kg ?? null);
+  const previousWeight =
+    weightEntries.length > 1 ? weightEntries[weightEntries.length - 2]!.weightKg : weightKg;
 
   const adaptation = useMemo(() => {
-    if (hideWeightAndCalories || calorieTarget === null) return null;
+    if (
+      hideWeightAndCalories ||
+      calorieTarget === null ||
+      weightKg === null ||
+      previousWeight === null
+    ) {
+      return null;
+    }
     return adaptWeekly({
       currentWeightKg: weightKg,
       previousWeightKg: previousWeight,
@@ -43,10 +56,10 @@ export default function ProgressScreen() {
       adherencePercent: adherencePct,
       daysSinceCheckIn: 7,
     });
-  }, [hideWeightAndCalories, calorieTarget, weightKg, goal, sex, adherencePct]);
+  }, [hideWeightAndCalories, calorieTarget, weightKg, previousWeight, goal, sex, adherencePct]);
 
   const handleApplyAdjustment = () => {
-    if (!adaptation) return;
+    if (!adaptation || weightKg === null || !consents.health_data) return;
     if (!reduceMotion) void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     const updatedMacros = allocateMacros(adaptation.newCalories, weightKg, goal);
     setTargets({
@@ -66,7 +79,7 @@ export default function ProgressScreen() {
         <View>
           <Text style={[typography.headlineMd, { color: colors.textPrimary }]}>Progress</Text>
           <Text style={[typography.labelMd, { color: colors.textSecondary }]}>
-            Week 4 • Steady Pace
+            {weightEntries.length > 0 ? 'Logged Check-Ins' : 'Baseline Profile'}
           </Text>
         </View>
         <View
@@ -80,7 +93,7 @@ export default function ProgressScreen() {
           ]}
         >
           <Text style={[typography.labelSm, { color: colors.primary, fontWeight: '700' }]}>
-            On Track
+            {appliedCheckIn ? 'Updated' : 'Active'}
           </Text>
         </View>
       </View>
@@ -90,7 +103,7 @@ export default function ProgressScreen() {
           <ShieldCheck color={colors.primary} size={22} />
           <View style={{ flex: 1 }}>
             <Text style={[typography.titleMd, { color: colors.textPrimary }]}>
-              Adherence: {adherencePct}% (6 / 7 Days)
+              Habit Adherence Tracking
             </Text>
             <Text style={[typography.bodySm, { color: colors.textSecondary }]}>
               Weight and calorie targets are withheld for your safety mode settings.
@@ -102,44 +115,24 @@ export default function ProgressScreen() {
           <GlassSurface tier="translucent" radius={radius.xl} style={styles.halfCard}>
             <View style={styles.metricTop}>
               <Text style={[typography.labelMd, { color: colors.textSecondary }]}>Weight</Text>
-              <View
-                style={[
-                  styles.pillSm,
-                  { backgroundColor: colors.overlayPill, borderRadius: radius.pill },
-                ]}
-              >
-                <Text style={[typography.labelSm, styles.tabular, { color: colors.primary }]}>
-                  -0.6 kg
-                </Text>
-              </View>
             </View>
             <Text style={[typography.headlineMd, styles.tabular, { color: colors.textPrimary }]}>
-              {weightKg} kg
+              {weightKg !== null ? `${weightKg} kg` : '—'}
             </Text>
             <Text style={[typography.labelSm, { color: colors.outline, marginTop: 4 }]}>
-              Goal: {profile?.target_weight_kg ?? 71.0} kg
+              {profile?.target_weight_kg ? `Goal: ${profile.target_weight_kg} kg` : 'No target set'}
             </Text>
           </GlassSurface>
 
           <GlassSurface tier="translucent" radius={radius.xl} style={styles.halfCard}>
             <View style={styles.metricTop}>
               <Text style={[typography.labelMd, { color: colors.textSecondary }]}>Adherence</Text>
-              <View
-                style={[
-                  styles.pillSm,
-                  { backgroundColor: colors.overlayPill, borderRadius: radius.pill },
-                ]}
-              >
-                <Text style={[typography.labelSm, styles.tabular, { color: colors.primary }]}>
-                  +4%
-                </Text>
-              </View>
             </View>
             <Text style={[typography.headlineMd, styles.tabular, { color: colors.textPrimary }]}>
-              {adherencePct}%
+              {weightEntries.length > 0 ? `${adherencePct}%` : '—'}
             </Text>
             <Text style={[typography.labelSm, { color: colors.outline, marginTop: 4 }]}>
-              6 / 7 days hit
+              {weightEntries.length > 0 ? 'Check-in input' : 'No weekly check-ins yet'}
             </Text>
           </GlassSurface>
         </View>
@@ -148,10 +141,20 @@ export default function ProgressScreen() {
       {!hideWeightAndCalories && (
         <GlassCard
           tier="translucent"
-          title="7-Day Weight Trend"
-          badge={`${previousWeight} → ${weightKg} kg`}
+          title="Weight Trend"
+          badge={
+            weightEntries.length >= 2 && previousWeight !== null && weightKg !== null
+              ? `${previousWeight} → ${weightKg} kg`
+              : 'Baseline'
+          }
         >
-          <Sparkline values={[75.0, 74.9, 74.8, 74.7, 74.5, 74.3, weightKg]} />
+          {weightEntries.length >= 2 ? (
+            <Sparkline values={weightEntries.map((w) => w.weightKg)} />
+          ) : (
+            <Text style={[typography.bodySm, { color: colors.textMuted }]}>
+              No weight check-in trend yet. Log at least 2 weight entries to chart your trend.
+            </Text>
+          )}
         </GlassCard>
       )}
 

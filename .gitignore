@@ -44,6 +44,7 @@ coverage/
 *.db
 *.db-journal
 backups/
+supabase/.temp/
 
 # Temporary / logs
 npm-debug.log*

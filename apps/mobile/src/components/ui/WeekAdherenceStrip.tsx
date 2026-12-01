@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleSheet, View, Text, TouchableOpacity } from 'react-native';
+import { StyleSheet, View, Text, TouchableOpacity, Platform } from 'react-native';
 import { useTheme } from '../../theme';
 
 export interface DayAdherence {
@@ -14,25 +14,30 @@ export interface WeekAdherenceStripProps {
   onSelectDay?: (day: DayAdherence) => void;
 }
 
-const DEFAULT_DAYS: DayAdherence[] = [
-  { dayName: 'M', dateNumber: 23, isCompleted: true, isToday: false },
-  { dayName: 'T', dateNumber: 24, isCompleted: true, isToday: false },
-  { dayName: 'W', dateNumber: 25, isCompleted: true, isToday: false },
-  { dayName: 'T', dateNumber: 26, isCompleted: true, isToday: false },
-  { dayName: 'F', dateNumber: 27, isCompleted: false, isToday: false },
-  { dayName: 'S', dateNumber: 28, isCompleted: true, isToday: false },
-  { dayName: 'S', dateNumber: 29, isCompleted: false, isToday: true },
-];
+function buildCurrentWeekDays(): DayAdherence[] {
+  const today = new Date();
+  const labels = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+  const result: DayAdherence[] = [];
+  for (let offset = -6; offset <= 0; offset += 1) {
+    const d = new Date(today);
+    d.setDate(today.getDate() + offset);
+    result.push({
+      dayName: labels[d.getDay()] ?? 'D',
+      dateNumber: d.getDate(),
+      isCompleted: false,
+      isToday: offset === 0,
+    });
+  }
+  return result;
+}
 
-export const WeekAdherenceStrip: React.FC<WeekAdherenceStripProps> = ({
-  days = DEFAULT_DAYS,
-  onSelectDay,
-}) => {
+export const WeekAdherenceStrip: React.FC<WeekAdherenceStripProps> = ({ days, onSelectDay }) => {
   const { colors, spacing, typography, radius } = useTheme();
+  const displayDays = React.useMemo(() => days ?? buildCurrentWeekDays(), [days]);
 
   return (
     <View style={[styles.container, { paddingVertical: spacing.xs }]}>
-      {days.map((item, index) => {
+      {displayDays.map((item, index) => {
         if (item.isToday) {
           return (
             <TouchableOpacity
@@ -130,7 +135,7 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.25,
     shadowRadius: 12,
-    elevation: 4,
+    elevation: Platform.OS === 'android' ? 0 : 4,
   },
   activeDateCircle: {
     width: 32,

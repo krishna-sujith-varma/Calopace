@@ -4,7 +4,7 @@
 
 import { z } from 'zod';
 
-export const SexSchema = z.enum(['male', 'female']);
+export const SexSchema = z.enum(['male', 'female', 'other']);
 export const GoalSchema = z.enum(['fat_loss', 'maintenance', 'muscle_gain']);
 export const ActivityLevelSchema = z.enum([
   'sedentary',

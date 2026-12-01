@@ -17,94 +17,41 @@ import { GlassSurface } from '../src/components/glass';
 import { Screen } from '../src/components/ui/Screen';
 import { useTodayStore } from '../src/stores/todayStore';
 import { useAuthStore } from '../src/stores/authStore';
-
-interface ChatMessage {
-  id: string;
-  role: 'user' | 'coach';
-  text: string;
-  suggestion?: {
-    name: string;
-    serving: string;
-    calories: number;
-    protein: number;
-    carbs: number;
-    fat: number;
-  };
-}
+import { useCoachStore, type CoachMessage } from '../src/stores/userActivityStores';
 
 export default function CoachScreen() {
   const router = useRouter();
   const { colors, radius, spacing, typography, reduceMotion } = useTheme();
-  const { caloriesLogged, calorieTarget, proteinLogged, proteinTarget, addFoodLog } =
-    useTodayStore();
-  const { sensitiveMode, allowsCalorieTargets } = useAuthStore();
+  const { caloriesLogged, calorieTarget, proteinLogged, addFoodLog } = useTodayStore();
+  const { sensitiveMode, allowsCalorieTargets, consents } = useAuthStore();
+  const { messages, addedSuggestionIds, appendMessages, markSuggestionAdded } = useCoachStore();
   const hideCalorieMetrics = sensitiveMode || !allowsCalorieTargets || calorieTarget === null;
 
   const [input, setInput] = useState('');
-  const [addedIds, setAddedIds] = useState<Record<string, boolean>>({});
-  const [messages, setMessages] = useState<ChatMessage[]>([
-    {
-      id: 'm1',
-      role: 'user',
-      text: 'How can I make my dinner more filling and protein-rich tonight?',
-    },
-    {
-      id: 'm2',
-      role: 'coach',
-      text: hideCalorieMetrics
-        ? 'Pair grilled paneer or lentils with steamed greens and whole wheat phulka for balanced satiety and steady recovery.'
-        : 'Swap 1 phulka for 100g grilled paneer and pair it with 1 katori thick moong dal. That adds +28g protein with calorie headroom to spare.',
-      suggestion: hideCalorieMetrics
-        ? undefined
-        : {
-            name: 'Grilled Paneer & Moong Dal',
-            serving: '100g paneer + 1 katori dal',
-            calories: 390,
-            protein: 28,
-            carbs: 34,
-            fat: 14,
-          },
-    },
-  ]);
+  const aiConsentGranted = consents.ai_processing;
 
   const sendMessage = (customText?: string) => {
+    if (!aiConsentGranted) return;
     const trimmed = (customText ?? input).trim();
     if (!trimmed) return;
     if (!reduceMotion) void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
 
-    const userMsg: ChatMessage = { id: `u-${Date.now()}`, role: 'user', text: trimmed };
-    const remainingKcal =
-      calorieTarget !== null ? Math.max(0, calorieTarget - caloriesLogged) : null;
-    const remainingProtein =
-      proteinTarget !== null ? Math.max(0, Math.round(proteinTarget - proteinLogged)) : null;
-
-    const coachReply: ChatMessage = {
+    const userMsg: CoachMessage = { id: `u-${Date.now()}`, role: 'user', text: trimmed };
+    const coachReply: CoachMessage = {
       id: `c-${Date.now() + 1}`,
       role: 'coach',
-      text: hideCalorieMetrics
-        ? 'Focus on a balanced plate with a steady protein source, whole grains, and hydration today. Consistency beats perfection.'
-        : `Based on your remaining budget (~${remainingKcal ?? 0} kcal, ${remainingProtein ?? 0}g protein needed), try 150g low-fat curd with roasted chana or 100g tofu stir-fry.`,
-      suggestion: hideCalorieMetrics
-        ? undefined
-        : {
-            name: 'Curd & Roasted Chana Bowl',
-            serving: '1 katori curd + 30g chana',
-            calories: 215,
-            protein: 14,
-            carbs: 22,
-            fat: 6,
-          },
+      text: 'Live AI Coach responses will connect to the Cloudflare Worker (/v1/coach) once deployed in Batch 3C.',
     };
 
-    setMessages((prev) => [...prev, userMsg, coachReply]);
+    appendMessages([userMsg, coachReply]);
     if (!customText) setInput('');
   };
 
   const handleAddSuggestion = (
     msgId: string,
-    suggestion: NonNullable<ChatMessage['suggestion']>,
+    suggestion: NonNullable<CoachMessage['suggestion']>,
   ) => {
-    if (addedIds[msgId]) return;
+    if (addedSuggestionIds[msgId] || !consents.health_data) return;
     if (!reduceMotion) void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     addFoodLog({
       name: suggestion.name,
@@ -116,7 +63,7 @@ export default function CoachScreen() {
       fat: suggestion.fat,
       method: 'AI Coach swap',
     });
-    setAddedIds((prev) => ({ ...prev, [msgId]: true }));
+    markSuggestionAdded(msgId);
   };
 
   return (
@@ -188,11 +135,22 @@ export default function CoachScreen() {
             <Text
               style={[typography.labelSm, { color: colors.textSecondary, textAlign: 'center' }]}
             >
-              {hideCalorieMetrics
-                ? 'Safety/Sensitive Mode active: anonymous wellness context only, zero calorie or weight numbers shared.'
-                : `Today's macros (${caloriesLogged.toLocaleString()} kcal, ${Math.round(proteinLogged)}g P) shared without personal identity.`}
+              {!aiConsentGranted
+                ? 'AI Processing consent is withdrawn. Re-enable it in Me → Privacy Consents to use AI Coach.'
+                : hideCalorieMetrics
+                  ? 'Safety/Sensitive Mode active: anonymous wellness context only, zero calorie or weight numbers shared.'
+                  : `Today's macros (${caloriesLogged.toLocaleString()} kcal, ${Math.round(proteinLogged)}g P) shared without personal identity.`}
             </Text>
           </GlassSurface>
+
+          {messages.length === 0 && aiConsentGranted && (
+            <GlassSurface tier="translucent" radius={radius.xl} contentStyle={styles.shieldBanner}>
+              <Text style={[typography.bodySm, { color: colors.textMuted, textAlign: 'center' }]}>
+                Ask a nutrition or workout question below. Live AI Coach connects once the Worker is
+                deployed in Batch 3C.
+              </Text>
+            </GlassSurface>
+          )}
 
           {messages.map((msg) =>
             msg.role === 'user' ? (
@@ -239,17 +197,19 @@ export default function CoachScreen() {
                       style={[
                         styles.addSuggestionBtn,
                         {
-                          backgroundColor: addedIds[msg.id] ? colors.success : colors.primary,
+                          backgroundColor: addedSuggestionIds[msg.id]
+                            ? colors.success
+                            : colors.primary,
                           borderRadius: radius.pill,
                         },
                       ]}
                       onPress={() => handleAddSuggestion(msg.id, msg.suggestion!)}
                     >
-                      {!addedIds[msg.id] && <Plus color={colors.onPrimary} size={13} />}
+                      {!addedSuggestionIds[msg.id] && <Plus color={colors.onPrimary} size={13} />}
                       <Text
                         style={[typography.labelSm, { color: colors.onPrimary, fontWeight: '700' }]}
                       >
-                        {addedIds[msg.id] ? 'Added' : 'Add'}
+                        {addedSuggestionIds[msg.id] ? 'Added' : 'Add'}
                       </Text>
                     </TouchableOpacity>
                   </View>
@@ -258,25 +218,27 @@ export default function CoachScreen() {
             ),
           )}
 
-          <View style={styles.promptChipsRow}>
-            {['Adjust post-workout carbs', 'Low-oil dal recipe'].map((prompt) => (
-              <TouchableOpacity
-                key={prompt}
-                style={[
-                  styles.promptChip,
-                  {
-                    backgroundColor: colors.surfaceContainer,
-                    borderColor: colors.glassBorder,
-                    borderRadius: radius.pill,
-                  },
-                ]}
-                onPress={() => sendMessage(prompt)}
-                activeOpacity={0.8}
-              >
-                <Text style={[typography.labelSm, { color: colors.textPrimary }]}>{prompt}</Text>
-              </TouchableOpacity>
-            ))}
-          </View>
+          {aiConsentGranted && (
+            <View style={styles.promptChipsRow}>
+              {['Adjust post-workout carbs', 'Low-oil dal recipe'].map((prompt) => (
+                <TouchableOpacity
+                  key={prompt}
+                  style={[
+                    styles.promptChip,
+                    {
+                      backgroundColor: colors.surfaceContainer,
+                      borderColor: colors.glassBorder,
+                      borderRadius: radius.pill,
+                    },
+                  ]}
+                  onPress={() => sendMessage(prompt)}
+                  activeOpacity={0.8}
+                >
+                  <Text style={[typography.labelSm, { color: colors.textPrimary }]}>{prompt}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          )}
         </ScrollView>
 
         <View
@@ -302,7 +264,12 @@ export default function CoachScreen() {
             ]}
             value={input}
             onChangeText={setInput}
-            placeholder="Ask about meals, macros, or lifts..."
+            editable={aiConsentGranted}
+            placeholder={
+              aiConsentGranted
+                ? 'Ask about meals, macros, or lifts...'
+                : 'Enable AI Processing consent in Me to chat'
+            }
             placeholderTextColor={colors.outline}
             onSubmitEditing={() => sendMessage()}
             returnKeyType="send"
@@ -314,8 +281,10 @@ export default function CoachScreen() {
                 backgroundColor: colors.surfaceHigh,
                 borderColor: colors.glassBorderHighlight,
                 borderRadius: radius.pill,
+                opacity: aiConsentGranted ? 1 : 0.45,
               },
             ]}
+            disabled={!aiConsentGranted}
             onPress={() => sendMessage()}
             activeOpacity={0.85}
             accessibilityRole="button"

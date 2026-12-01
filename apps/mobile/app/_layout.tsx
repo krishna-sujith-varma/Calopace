@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -17,6 +17,9 @@ import {
   PlusJakartaSans_800ExtraBold,
 } from '@expo-google-fonts/plus-jakarta-sans';
 import { ThemeProvider, useTheme } from '../src/theme';
+import { supabase } from '../src/lib/supabase';
+import { hydrateUserSession } from '../src/lib/sessionData';
+import { useAuthStore } from '../src/stores/authStore';
 
 function RootNavigator() {
   const { colors, isDark, reduceMotion } = useTheme();
@@ -44,6 +47,35 @@ export default function RootLayout() {
     PlusJakartaSans_700Bold,
     PlusJakartaSans_800ExtraBold,
   });
+
+  useEffect(() => {
+    let active = true;
+
+    void supabase.auth
+      .getSession()
+      .then(async ({ data }) => {
+        if (!active) return;
+        await hydrateUserSession(data.session ?? null);
+        if (active) {
+          useAuthStore.getState().setAuthInitialized(true);
+        }
+      })
+      .catch(() => {
+        if (active) {
+          useAuthStore.getState().setAuthInitialized(true);
+        }
+      });
+
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!active) return;
+      void hydrateUserSession(session ?? null);
+    });
+
+    return () => {
+      active = false;
+      listener.subscription.unsubscribe();
+    };
+  }, []);
 
   return (
     <GestureHandlerRootView style={styles.container}>

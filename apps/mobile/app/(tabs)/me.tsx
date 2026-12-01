@@ -1,13 +1,22 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Switch, Alert } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Switch, Alert, Platform } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Crown, ShieldCheck, Download, Trash2, ChevronRight, Info } from 'lucide-react-native';
+import {
+  Crown,
+  ShieldCheck,
+  Download,
+  LogOut,
+  ChevronRight,
+  Info,
+  Lock,
+} from 'lucide-react-native';
 import { GlassCard, GlassSurface } from '@/components/glass';
 import { Screen } from '@/components/ui/Screen';
 import { SegmentedControl } from '@/components/ui/Sheet';
-import { useAuthStore } from '@/stores/authStore';
+import { useAuthStore, type ConsentType } from '@/stores/authStore';
 import { useTheme, type ThemeMode, type VisualEffectsMode } from '@/theme';
 import { BRAND } from '@/brand';
+import { signOutAndClearSession, updateUserConsentInSupabase } from '@/lib/sessionData';
 
 export default function MeScreen() {
   const router = useRouter();
@@ -21,36 +30,52 @@ export default function MeScreen() {
     visualEffects,
     setVisualEffects,
   } = useTheme();
-  const { sensitiveMode, setSensitiveMode, isProDebug, setProDebug, allowsCalorieTargets } =
-    useAuthStore();
+  const {
+    user,
+    consents,
+    sensitiveMode,
+    setSensitiveMode,
+    isProDebug,
+    setProDebug,
+    allowsCalorieTargets,
+  } = useAuthStore();
 
   const [useMetric, setUseMetric] = React.useState(true);
   const [indianUnits, setIndianUnits] = React.useState(true);
+  const [updatingConsent, setUpdatingConsent] = React.useState<ConsentType | null>(null);
 
-  const handleExportData = () => {
-    Alert.alert(
-      'Export Health Data',
-      'A full JSON archive containing your nutrition logs, weight entries, and workout history will be prepared.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Export JSON', onPress: () => {} },
-      ],
-    );
+  const email = user?.email ?? 'Not signed in';
+  const displayName = user?.email ? user.email.split('@')[0] || 'Member' : 'Guest';
+  const initials = displayName.slice(0, 2).toUpperCase() || 'CP';
+
+  const handleToggleConsent = async (consentType: ConsentType, nextVal: boolean) => {
+    if (!user?.id) {
+      Alert.alert('Sign In Required', 'Please sign in to manage privacy consents.');
+      return;
+    }
+
+    setUpdatingConsent(consentType);
+    try {
+      await updateUserConsentInSupabase(user.id, consentType, nextVal);
+    } catch (err) {
+      Alert.alert(
+        'Consent Update Failed',
+        err instanceof Error ? err.message : 'Unable to update consent in Supabase.',
+      );
+    } finally {
+      setUpdatingConsent(null);
+    }
   };
 
-  const handleDeleteAccount = () => {
-    Alert.alert(
-      'Delete Account & Data',
-      'This will permanently erase your profile, meal logs, and biometric data. This action cannot be undone.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Sign Out & Reset',
-          style: 'destructive',
-          onPress: () => router.replace('/onboarding'),
-        },
-      ],
-    );
+  const handleExportData = () => {
+    Alert.alert('Export Health Data', 'Full JSON archive export will be enabled in Batch 4.', [
+      { text: 'OK' },
+    ]);
+  };
+
+  const handleSignOut = async () => {
+    await signOutAndClearSession();
+    router.replace('/onboarding');
   };
 
   return (
@@ -68,12 +93,12 @@ export default function MeScreen() {
             },
           ]}
         >
-          <Text style={[typography.titleLg, { color: colors.onPrimaryContainer }]}>AR</Text>
+          <Text style={[typography.titleLg, { color: colors.onPrimaryContainer }]}>{initials}</Text>
         </View>
         <View style={{ flex: 1 }}>
-          <Text style={[typography.titleLg, { color: colors.textPrimary }]}>Arjun Mehta</Text>
+          <Text style={[typography.titleLg, { color: colors.textPrimary }]}>{displayName}</Text>
           <Text style={[typography.bodyMd, { color: colors.textSecondary, marginTop: 2 }]}>
-            arjun@calopace.in • iOS & Android
+            {email}
           </Text>
         </View>
       </GlassSurface>
@@ -267,6 +292,59 @@ export default function MeScreen() {
         </GlassCard>
       )}
 
+      {/* Privacy Consents (live-synced to Supabase consents table) */}
+      <GlassCard
+        tier="translucent"
+        title="Privacy Consents"
+        icon={<Lock color={colors.primary} size={18} />}
+      >
+        {(
+          [
+            {
+              key: 'health_data' as const,
+              title: 'Health Data Storage',
+              desc: 'Allows saving nutrition, workouts, water, and biometric logs.',
+            },
+            {
+              key: 'ai_processing' as const,
+              title: 'AI Processing (Coach & Scan)',
+              desc: 'Withdraw to disable AI Coach and Photo Meal Scan features.',
+            },
+            {
+              key: 'analytics' as const,
+              title: 'Crash & Usage Analytics',
+              desc: 'Anonymous diagnostics without personal health data.',
+            },
+          ] as const
+        ).map((item, idx) => (
+          <View
+            key={item.key}
+            style={[
+              styles.settingRow,
+              idx > 0 && styles.divider,
+              idx > 0 && { borderTopColor: colors.divider },
+            ]}
+          >
+            <View style={styles.settingLabelCol}>
+              <Text style={[typography.labelLg, { color: colors.textPrimary }]}>{item.title}</Text>
+              <Text style={[typography.bodySm, { color: colors.textMuted, marginTop: 2 }]}>
+                {item.desc}
+              </Text>
+            </View>
+            <Switch
+              value={consents[item.key]}
+              disabled={updatingConsent === item.key}
+              accessibilityLabel={`Consent ${item.key}`}
+              onValueChange={(nextVal) => {
+                void handleToggleConsent(item.key, nextVal);
+              }}
+              trackColor={{ false: colors.surfaceHigh, true: colors.primaryContainer }}
+              thumbColor={consents[item.key] ? colors.onPrimaryContainer : colors.outline}
+            />
+          </View>
+        ))}
+      </GlassCard>
+
       {/* Data & Privacy */}
       <GlassCard
         tier="translucent"
@@ -275,7 +353,7 @@ export default function MeScreen() {
       >
         <View style={styles.settingRow}>
           <Text style={[typography.bodyMd, { color: colors.textPrimary }]}>
-            Apple Health & Health Connect
+            {Platform.OS === 'ios' ? 'Apple HealthKit' : 'Android Health Connect'}
           </Text>
           <Text style={[typography.labelMd, { color: colors.textMuted, fontWeight: '600' }]}>
             Not Connected
@@ -305,7 +383,7 @@ export default function MeScreen() {
         </TouchableOpacity>
       </GlassCard>
 
-      {/* Sign Out & Reset */}
+      {/* Sign Out */}
       <TouchableOpacity
         style={[
           styles.signOutBtn,
@@ -315,12 +393,16 @@ export default function MeScreen() {
             borderColor: colors.error,
           },
         ]}
-        onPress={handleDeleteAccount}
+        onPress={() => {
+          void handleSignOut();
+        }}
         activeOpacity={0.8}
+        accessibilityRole="button"
+        accessibilityLabel="Sign Out"
       >
-        <Trash2 color={colors.error} size={16} />
+        <LogOut color={colors.error} size={16} />
         <Text style={[typography.labelLg, { color: colors.error, fontWeight: '700' }]}>
-          Sign Out & Reset Data
+          Sign Out
         </Text>
       </TouchableOpacity>
 

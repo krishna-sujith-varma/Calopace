@@ -1,11 +1,20 @@
 import { create } from 'zustand';
 import type { Session, User } from '@supabase/supabase-js';
-import type { ScreenResult } from '@calopace/engine';
+import type { ScreenResult, Sex } from '@calopace/engine';
+
+export type ConsentType = 'health_data' | 'ai_processing' | 'analytics';
+export type ConsentState = Record<ConsentType, boolean>;
+
+export const EMPTY_CONSENTS: ConsentState = {
+  health_data: false,
+  ai_processing: false,
+  analytics: false,
+};
 
 export interface UserProfile {
   id: string;
   date_of_birth: string;
-  sex: 'male' | 'female';
+  sex: Sex;
   height_cm: number;
   weight_kg: number;
   target_weight_kg?: number | null;
@@ -17,9 +26,11 @@ export interface UserProfile {
 }
 
 interface AuthState {
+  authInitialized: boolean;
   session: Session | null;
   user: User | null;
   profile: UserProfile | null;
+  consents: ConsentState;
   isOnboarded: boolean;
   sensitiveMode: boolean;
   safetyStatus: ScreenResult['status'];
@@ -27,8 +38,10 @@ interface AuthState {
   allowsWeightTargets: boolean;
   streakDays: number;
   isProDebug: boolean;
+  setAuthInitialized: (initialized: boolean) => void;
   setSession: (session: Session | null) => void;
   setProfile: (profile: UserProfile | null) => void;
+  setConsents: (updates: Partial<ConsentState>) => void;
   setSafetyScreening: (result: ScreenResult) => void;
   updateProfile: (updates: Partial<UserProfile>) => void;
   setSensitiveMode: (enabled: boolean) => void;
@@ -38,16 +51,20 @@ interface AuthState {
 }
 
 export const useAuthStore = create<AuthState>((set) => ({
+  authInitialized: false,
   session: null,
   user: null,
   profile: null,
+  consents: { ...EMPTY_CONSENTS },
   isOnboarded: false,
   sensitiveMode: false,
   safetyStatus: 'cleared',
   allowsCalorieTargets: true,
   allowsWeightTargets: true,
-  streakDays: 14,
+  streakDays: 0,
   isProDebug: false,
+
+  setAuthInitialized: (initialized) => set({ authInitialized: initialized }),
 
   setSession: (session) =>
     set({
@@ -61,6 +78,14 @@ export const useAuthStore = create<AuthState>((set) => ({
       isOnboarded: profile?.is_onboarded ?? false,
       sensitiveMode: profile?.sensitive_mode ?? false,
     }),
+
+  setConsents: (updates) =>
+    set((state) => ({
+      consents: {
+        ...state.consents,
+        ...updates,
+      },
+    })),
 
   setSafetyScreening: (result) =>
     set((state) => ({
@@ -92,14 +117,17 @@ export const useAuthStore = create<AuthState>((set) => ({
 
   signOut: () =>
     set({
+      authInitialized: true,
       session: null,
       user: null,
       profile: null,
+      consents: { ...EMPTY_CONSENTS },
       isOnboarded: false,
       sensitiveMode: false,
       safetyStatus: 'cleared',
       allowsCalorieTargets: true,
       allowsWeightTargets: true,
+      streakDays: 0,
       isProDebug: false,
     }),
 }));

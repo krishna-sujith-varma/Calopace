@@ -1,12 +1,12 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Alert } from 'react-native';
 import { useRouter } from 'expo-router';
 import {
   Zap,
   Sparkles,
   Dumbbell,
   ChevronRight,
-  Check,
+  Utensils,
   Wheat,
   Droplets,
   Plus,
@@ -22,6 +22,7 @@ import {
 } from '../../src/components/ui';
 import { useTodayStore } from '../../src/stores/todayStore';
 import { useAuthStore } from '../../src/stores/authStore';
+import { useWorkoutStore } from '../../src/stores/userActivityStores';
 
 export default function TodayScreen() {
   const router = useRouter();
@@ -39,31 +40,53 @@ export default function TodayScreen() {
     waterTargetMl,
     stepCount,
     stepTarget,
-    dinnerLogged,
+    loggedFoods,
     quickLogOpen,
     setQuickLogOpen,
     logWater,
-    toggleComingUpDinner,
   } = useTodayStore();
 
-  const { sensitiveMode, allowsCalorieTargets, allowsWeightTargets, streakDays } = useAuthStore();
+  const { user, consents, sensitiveMode, allowsCalorieTargets, allowsWeightTargets, streakDays } =
+    useAuthStore();
+  const { completedSets } = useWorkoutStore();
   const hideCalorieMetrics = sensitiveMode || !allowsCalorieTargets;
 
-  const stepPercent = Math.min(Math.round((stepCount / (stepTarget || 1)) * 100), 100);
-  const waterPercent = Math.min(Math.round((waterMl / (waterTargetMl || 1)) * 100), 100);
-  const carbsPercent = Math.min(Math.round((carbsLogged / (carbsTarget || 1)) * 100), 100);
-  const fatPercent = Math.min(Math.round((fatLogged / (fatTarget || 1)) * 100), 100);
-  const proteinPercent = Math.min(Math.round((proteinLogged / (proteinTarget || 1)) * 100), 100);
+  const displayName = user?.email ? user.email.split('@')[0] || 'Member' : 'Member';
+  const initials = displayName.slice(0, 2).toUpperCase() || 'CP';
+  const todayLabel = new Date().toLocaleDateString('en-US', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'short',
+  });
+
+  const stepPercent =
+    stepTarget > 0 ? Math.min(Math.round((stepCount / stepTarget) * 100), 100) : 0;
+  const waterPercent =
+    waterTargetMl > 0 ? Math.min(Math.round((waterMl / waterTargetMl) * 100), 100) : 0;
+  const carbsPercent =
+    carbsTarget && carbsTarget > 0
+      ? Math.min(Math.round((carbsLogged / carbsTarget) * 100), 100)
+      : 0;
+  const fatPercent =
+    fatTarget && fatTarget > 0 ? Math.min(Math.round((fatLogged / fatTarget) * 100), 100) : 0;
+  const proteinPercent =
+    proteinTarget && proteinTarget > 0
+      ? Math.min(Math.round((proteinLogged / proteinTarget) * 100), 100)
+      : 0;
 
   const handleWaterPress = () => {
+    if (!consents.health_data) {
+      Alert.alert(
+        'Consent Required',
+        'Health Data consent is withdrawn. Re-enable it in Me → Privacy Consents to log water.',
+      );
+      return;
+    }
     if (!reduceMotion) void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     logWater(250);
   };
 
-  const handleDinnerCheck = () => {
-    if (!reduceMotion) void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    toggleComingUpDinner();
-  };
+  const latestFood = loggedFoods[0] ?? null;
 
   return (
     <Screen contentContainerStyle={{ paddingBottom: 96 }}>
@@ -71,31 +94,35 @@ export default function TodayScreen() {
       <View style={styles.headerRow}>
         <View>
           <View style={styles.titleRow}>
-            <Text style={[typography.headlineLg, { color: colors.textPrimary }]}>Hi, Arjun!</Text>
-            <View
-              style={[
-                styles.streakBadge,
-                {
-                  borderRadius: radius.pill,
-                  backgroundColor: colors.overlayPill,
-                  borderColor: colors.glassBorderHighlight,
-                },
-              ]}
-            >
-              <Zap color={colors.primary} size={13} fill={colors.primary} />
-              <Text
+            <Text style={[typography.headlineLg, { color: colors.textPrimary }]}>
+              Hi, {displayName}!
+            </Text>
+            {streakDays > 0 && (
+              <View
                 style={[
-                  typography.labelSm,
-                  styles.tabular,
-                  { color: colors.primary, fontWeight: '700' },
+                  styles.streakBadge,
+                  {
+                    borderRadius: radius.pill,
+                    backgroundColor: colors.overlayPill,
+                    borderColor: colors.glassBorderHighlight,
+                  },
                 ]}
               >
-                {streakDays}d
-              </Text>
-            </View>
+                <Zap color={colors.primary} size={13} fill={colors.primary} />
+                <Text
+                  style={[
+                    typography.labelSm,
+                    styles.tabular,
+                    { color: colors.primary, fontWeight: '700' },
+                  ]}
+                >
+                  {streakDays}d
+                </Text>
+              </View>
+            )}
           </View>
           <Text style={[typography.bodyMd, { color: colors.textSecondary, marginTop: 2 }]}>
-            Sunday, 29 Nov • Sapphire
+            {todayLabel}
           </Text>
         </View>
 
@@ -116,7 +143,7 @@ export default function TodayScreen() {
           <Text
             style={[typography.labelLg, { color: colors.onPrimaryContainer, fontWeight: '800' }]}
           >
-            AR
+            {initials}
           </Text>
         </TouchableOpacity>
       </View>
@@ -214,19 +241,21 @@ export default function TodayScreen() {
               <Sparkles color={colors.primary} size={16} />
             </View>
             <Text style={[typography.labelLg, { color: colors.textPrimary }]}>
-              {hideCalorieMetrics
-                ? 'Ask AI Coach • Habit Check-in'
-                : 'Ask AI Coach • +28g Protein Idea'}
+              {!consents.ai_processing
+                ? 'AI Coach Disabled (Consent Withdrawn)'
+                : hideCalorieMetrics
+                  ? 'Ask AI Coach • Habit Check-in'
+                  : 'Ask AI Coach'}
             </Text>
           </View>
           <ChevronRight color={colors.primary} size={18} />
         </GlassSurface>
       </TouchableOpacity>
 
-      {/* Coming Up Meal Card */}
+      {/* Latest Logged Meal / Empty State */}
       <View style={{ gap: spacing.sm }}>
         <View style={styles.sectionHeaderRow}>
-          <Text style={[typography.titleMd, { color: colors.textPrimary }]}>Coming Up</Text>
+          <Text style={[typography.titleMd, { color: colors.textPrimary }]}>Today's Meals</Text>
           <TouchableOpacity onPress={() => router.push('/(tabs)/food')}>
             <Text style={[typography.labelMd, { color: colors.primary, fontWeight: '600' }]}>
               Log meal
@@ -235,44 +264,52 @@ export default function TodayScreen() {
         </View>
 
         <GlassSurface tier="translucent" radius={radius.xl} contentStyle={styles.comingUpContent}>
-          <View style={styles.comingUpLeft}>
-            <View
-              style={[
-                styles.mealThumbCircle,
-                { backgroundColor: colors.surfaceHigh, borderColor: colors.glassBorderHighlight },
-              ]}
-            >
-              <Text style={styles.mealThumbEmoji}>🍲</Text>
-            </View>
-            <View style={styles.comingUpInfo}>
-              <Text style={[typography.labelSm, styles.tabular, { color: colors.primary }]}>
-                {hideCalorieMetrics ? 'Dinner • Balanced' : 'Dinner • 540 kcal'}
-              </Text>
-              <Text style={[typography.titleMd, { color: colors.textPrimary }]}>
-                Dal Tadka & 2 Phulkas
-              </Text>
-              {!hideCalorieMetrics && (
-                <Text style={[typography.labelSm, styles.tabular, { color: colors.outline }]}>
-                  P 22g • C 68g • F 14g
+          {latestFood ? (
+            <View style={styles.comingUpLeft}>
+              <View
+                style={[
+                  styles.mealThumbCircle,
+                  { backgroundColor: colors.surfaceHigh, borderColor: colors.glassBorderHighlight },
+                ]}
+              >
+                <Utensils color={colors.primary} size={20} />
+              </View>
+              <View style={styles.comingUpInfo}>
+                <Text style={[typography.labelSm, styles.tabular, { color: colors.primary }]}>
+                  {hideCalorieMetrics
+                    ? `${latestFood.mealSlot} • ${latestFood.loggedAt}`
+                    : `${latestFood.mealSlot} • ${latestFood.calories} kcal`}
                 </Text>
-              )}
+                <Text style={[typography.titleMd, { color: colors.textPrimary }]}>
+                  {latestFood.name}
+                </Text>
+                {!hideCalorieMetrics && (
+                  <Text style={[typography.labelSm, styles.tabular, { color: colors.outline }]}>
+                    P {latestFood.protein}g • C {latestFood.carbs}g • F {latestFood.fat}g
+                  </Text>
+                )}
+              </View>
             </View>
-          </View>
-          <TouchableOpacity
-            style={[
-              styles.checkCircleBtn,
-              {
-                backgroundColor: dinnerLogged ? colors.primary : colors.overlayPill,
-                borderColor: colors.glassBorderHighlight,
-              },
-            ]}
-            activeOpacity={0.8}
-            onPress={handleDinnerCheck}
-            accessibilityRole="button"
-            accessibilityLabel="Mark dinner as eaten"
-          >
-            <Check color={dinnerLogged ? colors.onPrimary : colors.primary} size={18} />
-          </TouchableOpacity>
+          ) : (
+            <View style={styles.comingUpLeft}>
+              <View
+                style={[
+                  styles.mealThumbCircle,
+                  { backgroundColor: colors.surfaceHigh, borderColor: colors.glassBorderHighlight },
+                ]}
+              >
+                <Utensils color={colors.outline} size={20} />
+              </View>
+              <View style={styles.comingUpInfo}>
+                <Text style={[typography.titleMd, { color: colors.textPrimary }]}>
+                  No meals logged yet today
+                </Text>
+                <Text style={[typography.labelSm, { color: colors.outline }]}>
+                  Tap Log meal or Quick Log to record your first meal.
+                </Text>
+              </View>
+            </View>
+          )}
         </GlassSurface>
       </View>
 
@@ -298,7 +335,7 @@ export default function TodayScreen() {
             </Text>
             <Text style={[typography.labelSm, { color: colors.outline }]}>
               {' '}
-              / {(stepTarget / 1000).toFixed(0)}k
+              {stepTarget > 0 ? `/ ${(stepTarget / 1000).toFixed(0)}k` : ''}
             </Text>
           </View>
           <View
@@ -382,10 +419,12 @@ export default function TodayScreen() {
             </View>
             <View>
               <Text style={[typography.titleMd, { color: colors.textPrimary }]}>
-                Upper Body Strength
+                Strength Training
               </Text>
               <Text style={[typography.labelMd, styles.tabular, { color: colors.outline }]}>
-                45 min • 75% complete
+                {completedSets.length > 0
+                  ? `${completedSets.length} set${completedSets.length === 1 ? '' : 's'} logged today`
+                  : 'No sets logged today'}
               </Text>
             </View>
           </View>
@@ -399,7 +438,9 @@ export default function TodayScreen() {
               },
             ]}
           >
-            <Text style={[typography.labelLg, { color: colors.textPrimary }]}>Resume</Text>
+            <Text style={[typography.labelLg, { color: colors.textPrimary }]}>
+              {completedSets.length > 0 ? 'Resume' : 'Start'}
+            </Text>
           </View>
         </GlassSurface>
       </TouchableOpacity>

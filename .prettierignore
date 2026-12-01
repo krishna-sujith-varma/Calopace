@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.expo/
+.wrangler/
+backups/
+seed/original/
+supabase/.temp/
+apps/mobile/expo-env.d.ts

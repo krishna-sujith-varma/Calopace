@@ -35,6 +35,8 @@ export const Screen: React.FC<ScreenProps> = ({
       <BlurTargetContext.Provider value={backdropTargetRef}>
         {scroll ? (
           <ScrollView
+            style={styles.scrollView}
+            keyboardShouldPersistTaps="handled"
             contentContainerStyle={[
               styles.scrollInner,
               {
@@ -59,6 +61,9 @@ export const Screen: React.FC<ScreenProps> = ({
 
 const styles = StyleSheet.create({
   safeArea: {
+    flex: 1,
+  },
+  scrollView: {
     flex: 1,
   },
   scrollInner: {

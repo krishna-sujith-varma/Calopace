@@ -1,26 +1,30 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, TextInput, Switch } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, TextInput, Switch, Alert } from 'react-native';
 import { Dumbbell, Check, RotateCcw, Search, Sparkles } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
-import { nextTarget, type WorkoutSet } from '@calopace/engine';
+import { nextTarget } from '@calopace/engine';
 import { GlassCard, GlassSurface } from '@/components/glass';
 import { Screen } from '@/components/ui/Screen';
 import { TickProgressGauge } from '@/components/ui/TickProgressGauge';
 import { useTheme } from '@/theme';
 import { LOCAL_EXERCISE_CATALOG, type ExerciseCatalogItem } from '@/lib/catalog';
+import { useWorkoutStore } from '@/stores/userActivityStores';
+import { useAuthStore } from '@/stores/authStore';
 
 export default function TrainScreen() {
   const { colors, radius, typography, reduceMotion } = useTheme();
-  const [selectedExercise, setSelectedExercise] = useState<ExerciseCatalogItem>(
-    LOCAL_EXERCISE_CATALOG[1] ?? LOCAL_EXERCISE_CATALOG[0]!,
-  );
-  const [completedSets, setCompletedSets] = useState<WorkoutSet[]>([
-    { setNumber: 1, weightKg: 22.5, reps: 10, rpe: 8 },
-    { setNumber: 2, weightKg: 22.5, reps: 10, rpe: 8.5 },
-  ]);
-  const [currentWeight, setCurrentWeight] = useState('22.5');
+  const { consents } = useAuthStore();
+  const { completedSets, addCompletedSet, selectedExerciseId, setSelectedExerciseId } =
+    useWorkoutStore();
+
+  const selectedExercise: ExerciseCatalogItem =
+    LOCAL_EXERCISE_CATALOG.find((ex) => ex.id === selectedExerciseId) ??
+    LOCAL_EXERCISE_CATALOG[1] ??
+    LOCAL_EXERCISE_CATALOG[0]!;
+
+  const [currentWeight, setCurrentWeight] = useState('20');
   const [currentReps, setCurrentReps] = useState('10');
-  const [rpe, setRpe] = useState('8.5');
+  const [rpe, setRpe] = useState('8');
   const [smartTracking, setSmartTracking] = useState(true);
   const [restSeconds, setRestSeconds] = useState(0);
   const [showLibrary, setShowLibrary] = useState(false);
@@ -37,18 +41,27 @@ export default function TrainScreen() {
     return nextTarget(selectedExercise.id, completedSets, { min: 8, max: 12 });
   }, [selectedExercise.id, completedSets]);
 
-  const progressPercent = Math.min(Math.round((completedSets.length / 4) * 100) + 25, 100);
+  const progressPercent = Math.min(Math.round((completedSets.length / 4) * 100), 100);
 
   const handleLogSet = () => {
+    if (!consents.health_data) {
+      Alert.alert(
+        'Consent Required',
+        'Health Data consent is withdrawn. Re-enable it in Me → Privacy Consents to log workout sets.',
+      );
+      return;
+    }
     const w = parseFloat(currentWeight) || 20;
     const r = parseInt(currentReps, 10) || 8;
     const rpeNum = parseFloat(rpe) || 8;
 
     if (!reduceMotion) void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    setCompletedSets((prev) => [
-      ...prev,
-      { setNumber: prev.length + 1, weightKg: w, reps: r, rpe: rpeNum },
-    ]);
+    addCompletedSet({
+      setNumber: completedSets.length + 1,
+      weightKg: w,
+      reps: r,
+      rpe: rpeNum,
+    });
     setRestSeconds(90);
   };
 
@@ -72,25 +85,30 @@ export default function TrainScreen() {
               },
             ]}
           >
-            <Text style={[typography.labelMd, { color: colors.primary }]}>
-              Week 4 • Hypertrophy
-            </Text>
+            <Text style={[typography.labelMd, { color: colors.primary }]}>Active Session</Text>
           </View>
         </View>
         <Text style={[typography.headlineMd, { color: colors.textPrimary }]}>
           Strength Training
         </Text>
         <Text style={[typography.bodyMd, { color: colors.textSecondary }]}>
-          Upper Body Push & Pull
+          {selectedExercise.name}
         </Text>
       </View>
 
       <View style={styles.stats4Col}>
         {[
-          { val: '45m', label: 'Time', accent: false },
-          { val: '6', label: 'Moves', accent: false },
-          { val: String(16 + completedSets.length), label: 'Sets', accent: false },
-          { val: String(300 + completedSets.length * 20), label: 'Kcal', accent: true },
+          { val: `${completedSets.length}`, label: 'Sets', accent: false },
+          {
+            val: `${completedSets.reduce((acc, s) => acc + s.reps, 0)}`,
+            label: 'Reps',
+            accent: false,
+          },
+          {
+            val: `${Math.round(completedSets.reduce((acc, s) => acc + s.weightKg * s.reps, 0))}`,
+            label: 'Vol (kg)',
+            accent: true,
+          },
         ].map((st) => (
           <GlassSurface
             key={st.label}
@@ -326,7 +344,7 @@ export default function TrainScreen() {
             <TouchableOpacity
               key={ex.id}
               onPress={() => {
-                setSelectedExercise(ex);
+                setSelectedExerciseId(ex.id);
                 setShowLibrary(false);
               }}
             >

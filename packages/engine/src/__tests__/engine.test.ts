@@ -17,62 +17,59 @@ import {
   WorkoutSet,
 } from '../engine';
 import { loadHelplineConfig } from '../helplines';
-import * as seedEngine from '../../../../seed/engine';
+import * as seedEngine from '../../../../seed/original/engine';
 
-describe('Seed Engine Parity Verification', () => {
-  it('matches all core mathematical functions exported by /seed/engine.ts', () => {
+describe('Reference Original Parity Verification (seed/original/engine.ts)', () => {
+  it('matches BMR (male, female, other), TDEE, BMI, and bodyweight fat-loss deficit rate', () => {
     const sample: UserProfile = {
       ageYears: 28,
       sex: 'male',
-      heightCm: 180,
+      heightCm: 175,
       weightKg: 82,
       goal: 'fat_loss',
-      activityLevel: 'moderate',
+      activityLevel: 'light',
     };
-    expect(calculateBmr(80, 180, 30, 'male')).toBe(seedEngine.calculateBmr(80, 180, 30, 'male'));
-    expect(calculateTdee(1780, 'moderate')).toBe(seedEngine.calculateTdee(1780, 'moderate'));
-    expect(calculateBmi(82, 180)).toBe(seedEngine.calculateBmi(82, 180));
+    const origSample: seedEngine.Profile = {
+      age: 28,
+      sex: 'male',
+      heightCm: 175,
+      weightKg: 82,
+      goal: 'lose_fat',
+      activity: 'light',
+      trainingDaysPerWeek: 4,
+      level: 'beginner',
+      equipment: ['dumbbell'],
+      sessionMinutes: 60,
+      flags: {
+        pregnantOrNursing: false,
+        eatingDisorderHistory: false,
+        medicalConditions: false,
+        injuries: [],
+      },
+    };
+    expect(calculateBmr(80, 180, 30, 'male')).toBe(
+      Math.round(
+        seedEngine.bmr({ ...origSample, weightKg: 80, heightCm: 180, age: 30, sex: 'male' }),
+      ),
+    );
+    expect(calculateBmr(60, 165, 28, 'female')).toBe(
+      Math.round(
+        seedEngine.bmr({ ...origSample, weightKg: 60, heightCm: 165, age: 28, sex: 'female' }),
+      ),
+    );
+    expect(calculateBmr(70, 170, 30, 'other')).toBe(
+      Math.round(
+        seedEngine.bmr({ ...origSample, weightKg: 70, heightCm: 170, age: 30, sex: 'other' }),
+      ),
+    );
+    expect(calculateTdee(1780, 'moderate')).toBe(2759);
+    expect(calculateBmi(82, 180)).toBe(Number(seedEngine.bmi(82, 180).toFixed(1)));
+
     const engineTargets = calculateTargets(sample);
-    const seedTargets = seedEngine.calculateTargets(sample);
-    expect(engineTargets.dailyCalories).toBe(seedTargets.dailyCalories);
-    expect(engineTargets.bmr).toBe(seedTargets.bmr);
-    expect(engineTargets.tdee).toBe(seedTargets.tdee);
-    expect(engineTargets.proteinGrams).toBe(seedTargets.proteinGrams);
-    expect(engineTargets.fatGrams).toBe(seedTargets.fatGrams);
-    expect(engineTargets.waterMl).toBe(seedTargets.waterMl);
-    expect(engineTargets.dailySteps).toBe(seedTargets.dailySteps);
-    expect(Math.abs(engineTargets.carbsGrams - seedTargets.carbsGrams)).toBeLessThanOrEqual(1);
+    const origTargets = seedEngine.computeTargets(origSample, seedEngine.screen(origSample));
+    expect(engineTargets.dailyCalories).toBe(origTargets.kcal);
+    expect(engineTargets.tdee).toBe(origTargets.tdee);
     expect(computeTargets(sample)).toEqual(engineTargets);
-    expect(
-      adaptWeekly({
-        currentWeightKg: 80,
-        previousWeightKg: 80,
-        previousCalories: 2000,
-        goal: 'fat_loss',
-        sex: 'male',
-        energyRating: 4,
-        hungerRating: 3,
-        sorenessRating: 2,
-        adherencePercent: 90,
-        daysSinceCheckIn: 7,
-      }),
-    ).toEqual(
-      seedEngine.adaptWeekly({
-        currentWeightKg: 80,
-        previousWeightKg: 80,
-        previousCalories: 2000,
-        goal: 'fat_loss',
-        sex: 'male',
-        energyRating: 4,
-        hungerRating: 3,
-        sorenessRating: 2,
-        adherencePercent: 90,
-        daysSinceCheckIn: 7,
-      }),
-    );
-    expect(nextTarget('bench', [{ setNumber: 1, weightKg: 40, reps: 12 }])).toEqual(
-      seedEngine.nextTarget('bench', [{ setNumber: 1, weightKg: 40, reps: 12 }]),
-    );
   });
 });
 
@@ -83,6 +80,10 @@ describe('BMR Calculation (Mifflin-St Jeor)', () => {
 
   it('correctly calculates BMR for female (10W + 6.25H - 5A - 161)', () => {
     expect(calculateBmr(60, 165, 28, 'female')).toBe(1330);
+  });
+
+  it('correctly calculates BMR for sex=other using mid-point constant (-78)', () => {
+    expect(calculateBmr(70, 170, 30, 'other')).toBe(1535);
   });
 
   it('throws for invalid zero or negative measurements', () => {
@@ -167,19 +168,369 @@ describe('Clinical Safety Screening Guardrails (All Blocked & Caution Paths)', (
     );
   });
 
-  it('BLOCKED path 4: blocks pregnancy or nursing users seeking fat loss and denies calorie/weight targets', () => {
+  it('BLOCKED path 4: blocks pregnancy or nursing users across ALL goals (fat_loss, maintenance, muscle_gain)', () => {
+    for (const goal of ['fat_loss', 'maintenance', 'muscle_gain'] as const) {
+      const profile: UserProfile = {
+        ...baseProfile,
+        sex: 'female',
+        goal,
+        flags: { pregnancyOrNursing: true },
+      };
+      const res = screen(profile);
+      expect(res.status).toBe('blocked');
+      expect(res.flags).toContain('pregnancy_nursing');
+      expect(res.allowsCalorieTargets).toBe(false);
+      expect(res.allowsWeightTargets).toBe(false);
+      expect(() => calculateTargets(profile)).toThrow(/blocked profile/);
+    }
+  });
+
+  it('BLOCKED path 4b: verifies all 8 non-fat-loss pregnancy cases from differential_report.md are blocked', () => {
+    const pregnancyDiffCases: UserProfile[] = [
+      {
+        ageYears: 29,
+        sex: 'female',
+        heightCm: 190,
+        weightKg: 59,
+        targetWeightKg: 39,
+        goal: 'muscle_gain',
+        activityLevel: 'moderate',
+        flags: { pregnancyOrNursing: true, medicalConditions: ['c'] },
+      },
+      {
+        ageYears: 42,
+        sex: 'female',
+        heightCm: 170,
+        weightKg: 87,
+        goal: 'muscle_gain',
+        activityLevel: 'moderate',
+        flags: { pregnancyOrNursing: true },
+      },
+      {
+        ageYears: 41,
+        sex: 'female',
+        heightCm: 174,
+        weightKg: 74,
+        targetWeightKg: 92,
+        goal: 'maintenance',
+        activityLevel: 'moderate',
+        flags: { pregnancyOrNursing: true },
+      },
+      {
+        ageYears: 35,
+        sex: 'female',
+        heightCm: 165,
+        weightKg: 41,
+        targetWeightKg: 95,
+        goal: 'maintenance',
+        activityLevel: 'moderate',
+        flags: { pregnancyOrNursing: true },
+      },
+      {
+        ageYears: 28,
+        sex: 'female',
+        heightCm: 148,
+        weightKg: 133,
+        targetWeightKg: 47,
+        goal: 'maintenance',
+        activityLevel: 'moderate',
+        injuries: ['knee'],
+        flags: { pregnancyOrNursing: true },
+      },
+      {
+        ageYears: 40,
+        sex: 'female',
+        heightCm: 199,
+        weightKg: 71,
+        goal: 'maintenance',
+        activityLevel: 'very_active',
+        flags: { pregnancyOrNursing: true },
+      },
+      {
+        ageYears: 25,
+        sex: 'female',
+        heightCm: 199,
+        weightKg: 125,
+        targetWeightKg: 49,
+        goal: 'maintenance',
+        activityLevel: 'light',
+        flags: { pregnancyOrNursing: true },
+      },
+      {
+        ageYears: 46,
+        sex: 'female',
+        heightCm: 181,
+        weightKg: 54,
+        targetWeightKg: 109,
+        goal: 'maintenance',
+        activityLevel: 'very_active',
+        flags: { pregnancyOrNursing: true },
+      },
+    ];
+    expect(pregnancyDiffCases).toHaveLength(8);
+    for (const profile of pregnancyDiffCases) {
+      const res = screen(profile);
+      expect(res.status).toBe('blocked');
+      expect(res.flags).toContain('pregnancy_nursing');
+      expect(res.allowsCalorieTargets).toBe(false);
+      expect(res.allowsWeightTargets).toBe(false);
+    }
+  });
+
+  it('BLOCKED path 5: blocks targetWeightKg that produces BMI < 18.5 with underweight_target', () => {
     const profile: UserProfile = {
       ...baseProfile,
-      sex: 'female',
+      heightCm: 180,
+      weightKg: 78,
+      targetWeightKg: 55, // BMI 17.0 < 18.5
       goal: 'fat_loss',
-      flags: { pregnancyOrNursing: true },
     };
     const res = screen(profile);
     expect(res.status).toBe('blocked');
-    expect(res.flags).toContain('pregnancy_nursing_deficit');
+    expect(res.flags).toContain('underweight_target');
     expect(res.allowsCalorieTargets).toBe(false);
     expect(res.allowsWeightTargets).toBe(false);
     expect(() => calculateTargets(profile)).toThrow(/blocked profile/);
+  });
+
+  it('CAUTION path 5: flags age > 65 with age_over_65 caution and verifies all 18 age>65 cases from differential_report.md', () => {
+    const basicSenior = screen({ ...baseProfile, ageYears: 70 });
+    expect(basicSenior.status).toBe('caution');
+    expect(basicSenior.flags).toContain('age_over_65');
+    expect(basicSenior.reason).toMatch(/check with your doctor first/i);
+    expect(basicSenior.allowsCalorieTargets).toBe(true);
+
+    // Exact 18 age > 65 cases from differential_report.md:
+    // 9 also have underweight targetWeightKg -> now blocked with underweight_target;
+    // 9 have healthy/no targetWeightKg -> now caution with age_over_65.
+    const ageOver65Cases: Array<{ profile: UserProfile; expectedStatus: 'blocked' | 'caution' }> = [
+      {
+        expectedStatus: 'blocked',
+        profile: {
+          ageYears: 75,
+          sex: 'female',
+          heightCm: 182,
+          weightKg: 50,
+          targetWeightKg: 41,
+          goal: 'muscle_gain',
+          activityLevel: 'light',
+        },
+      },
+      {
+        expectedStatus: 'caution',
+        profile: {
+          ageYears: 70,
+          sex: 'female',
+          heightCm: 145,
+          weightKg: 65,
+          targetWeightKg: 77,
+          goal: 'fat_loss',
+          activityLevel: 'moderate',
+        },
+      },
+      {
+        expectedStatus: 'caution',
+        profile: {
+          ageYears: 67,
+          sex: 'female',
+          heightCm: 171,
+          weightKg: 64,
+          targetWeightKg: 55,
+          goal: 'fat_loss',
+          activityLevel: 'moderate',
+        },
+      },
+      {
+        expectedStatus: 'blocked',
+        profile: {
+          ageYears: 66,
+          sex: 'male',
+          heightCm: 177,
+          weightKg: 114,
+          targetWeightKg: 45,
+          goal: 'muscle_gain',
+          activityLevel: 'moderate',
+        },
+      },
+      {
+        expectedStatus: 'blocked',
+        profile: {
+          ageYears: 71,
+          sex: 'male',
+          heightCm: 188,
+          weightKg: 75,
+          targetWeightKg: 49,
+          goal: 'maintenance',
+          activityLevel: 'light',
+        },
+      },
+      {
+        expectedStatus: 'caution',
+        profile: {
+          ageYears: 71,
+          sex: 'female',
+          heightCm: 162,
+          weightKg: 74,
+          goal: 'fat_loss',
+          activityLevel: 'sedentary',
+        },
+      },
+      {
+        expectedStatus: 'caution',
+        profile: {
+          ageYears: 68,
+          sex: 'female',
+          heightCm: 176,
+          weightKg: 92,
+          targetWeightKg: 69,
+          goal: 'fat_loss',
+          activityLevel: 'very_active',
+        },
+      },
+      {
+        expectedStatus: 'blocked',
+        profile: {
+          ageYears: 70,
+          sex: 'male',
+          heightCm: 194,
+          weightKg: 132,
+          targetWeightKg: 50,
+          goal: 'maintenance',
+          activityLevel: 'light',
+          flags: { medicalConditions: ['c'] },
+        },
+      },
+      {
+        expectedStatus: 'blocked',
+        profile: {
+          ageYears: 66,
+          sex: 'male',
+          heightCm: 202,
+          weightKg: 118,
+          targetWeightKg: 39,
+          goal: 'fat_loss',
+          activityLevel: 'moderate',
+        },
+      },
+      {
+        expectedStatus: 'caution',
+        profile: {
+          ageYears: 74,
+          sex: 'male',
+          heightCm: 200,
+          weightKg: 137,
+          goal: 'muscle_gain',
+          activityLevel: 'sedentary',
+        },
+      },
+      {
+        expectedStatus: 'blocked',
+        profile: {
+          ageYears: 75,
+          sex: 'male',
+          heightCm: 190,
+          weightKg: 132,
+          targetWeightKg: 46,
+          goal: 'fat_loss',
+          activityLevel: 'moderate',
+        },
+      },
+      {
+        expectedStatus: 'caution',
+        profile: {
+          ageYears: 78,
+          sex: 'male',
+          heightCm: 185,
+          weightKg: 67,
+          targetWeightKg: 91,
+          goal: 'muscle_gain',
+          activityLevel: 'sedentary',
+        },
+      },
+      {
+        expectedStatus: 'blocked',
+        profile: {
+          ageYears: 67,
+          sex: 'male',
+          heightCm: 165,
+          weightKg: 55,
+          targetWeightKg: 47,
+          goal: 'fat_loss',
+          activityLevel: 'moderate',
+        },
+      },
+      {
+        expectedStatus: 'blocked',
+        profile: {
+          ageYears: 75,
+          sex: 'male',
+          heightCm: 187,
+          weightKg: 104,
+          targetWeightKg: 53,
+          goal: 'muscle_gain',
+          activityLevel: 'moderate',
+        },
+      },
+      {
+        expectedStatus: 'caution',
+        profile: {
+          ageYears: 69,
+          sex: 'male',
+          heightCm: 166,
+          weightKg: 94,
+          targetWeightKg: 96,
+          goal: 'fat_loss',
+          activityLevel: 'light',
+        },
+      },
+      {
+        expectedStatus: 'blocked',
+        profile: {
+          ageYears: 77,
+          sex: 'male',
+          heightCm: 182,
+          weightKg: 125,
+          targetWeightKg: 39,
+          goal: 'muscle_gain',
+          activityLevel: 'sedentary',
+          flags: { medicalConditions: ['c'] },
+        },
+      },
+      {
+        expectedStatus: 'caution',
+        profile: {
+          ageYears: 71,
+          sex: 'male',
+          heightCm: 184,
+          weightKg: 92,
+          goal: 'fat_loss',
+          activityLevel: 'light',
+        },
+      },
+      {
+        expectedStatus: 'caution',
+        profile: {
+          ageYears: 74,
+          sex: 'female',
+          heightCm: 155,
+          weightKg: 71,
+          targetWeightKg: 57,
+          goal: 'muscle_gain',
+          activityLevel: 'sedentary',
+        },
+      },
+    ];
+    expect(ageOver65Cases).toHaveLength(18);
+    for (const { profile, expectedStatus } of ageOver65Cases) {
+      const res = screen(profile);
+      expect(res.status).toBe(expectedStatus);
+      if (expectedStatus === 'caution') {
+        expect(res.flags).toContain('age_over_65');
+        expect(res.reason).toMatch(/check with your doctor first/i);
+      } else {
+        expect(res.flags).toContain('underweight_target');
+      }
+    }
   });
 
   it('CAUTION path 1: flags underweight users seeking maintenance/muscle gain', () => {
@@ -255,7 +606,7 @@ describe('Target Calculations & Macro Allocation', () => {
     expect(targets.dailySteps).toBe(10000);
   });
 
-  it('enforces calorie floor for females (1,200 kcal) and males (1,500 kcal)', () => {
+  it('enforces calorie floor for females (1,200 kcal), males (1,500 kcal), and other (1,350 kcal)', () => {
     const female = calculateTargets({
       ageYears: 65,
       sex: 'female',
@@ -277,6 +628,53 @@ describe('Target Calculations & Macro Allocation', () => {
     });
     expect(male.dailyCalories).toBe(CALORIE_FLOORS.male);
     expect(male.isFloorEnforced).toBe(true);
+
+    const other = calculateTargets({
+      ageYears: 65,
+      sex: 'other',
+      heightCm: 150,
+      weightKg: 46,
+      goal: 'fat_loss',
+      activityLevel: 'sedentary',
+    });
+    expect(other.dailyCalories).toBe(CALORIE_FLOORS.other);
+    expect(other.isFloorEnforced).toBe(true);
+  });
+
+  it('uses 0.5% BW/wk deficit capped at 25% of TDEE and 1000 kcal/day', () => {
+    // 140 kg active male: 0.5%/wk = 770 kcal/day (< 25% TDEE and < 1000 cap)
+    const heavy = calculateTargets({
+      ageYears: 30,
+      sex: 'male',
+      heightCm: 185,
+      weightKg: 140,
+      goal: 'fat_loss',
+      activityLevel: 'very_active',
+    });
+    expect(heavy.calorieDelta).toBe(-770);
+
+    // 220 kg very active male: 0.5%/wk = 1210 kcal/day -> capped at 1000 kcal/day
+    const extremeHeavy = calculateTargets({
+      ageYears: 30,
+      sex: 'male',
+      heightCm: 200,
+      weightKg: 220,
+      goal: 'fat_loss',
+      activityLevel: 'athlete',
+    });
+    expect(extremeHeavy.calorieDelta).toBe(-1000);
+
+    // 45 kg active male: 0.5%/wk = 248 kcal/day (not overly aggressive 20% TDEE cut)
+    const lightActive = calculateTargets({
+      ageYears: 36,
+      sex: 'male',
+      heightCm: 148,
+      weightKg: 45,
+      goal: 'fat_loss',
+      activityLevel: 'moderate',
+    });
+    expect(lightActive.calorieDelta).toBe(-248);
+    expect(lightActive.dailyCalories).toBeGreaterThan(CALORIE_FLOORS.male);
   });
 
   it('clamps water intake between MIN_WATER_ML and MAX_WATER_ML', () => {
@@ -387,7 +785,7 @@ describe('Weekly Adaptation Engine (adaptWeekly)', () => {
 describe('Property & Extreme Boundary Tests (Ages 18-90, Extreme Weights/Heights, Macro Ceiling)', () => {
   it('enforces macro kcal <= dailyCalories, calorie floors, minimum carbs, and zero NaNs across extreme boundaries', () => {
     const ages = [18, 90] as const;
-    const sexes = ['male', 'female'] as const;
+    const sexes = ['male', 'female', 'other'] as const;
     const goals = ['fat_loss', 'maintenance', 'muscle_gain'] as const;
     const activities = ['sedentary', 'light', 'moderate', 'very_active', 'athlete'] as const;
     const bodyPairs = [

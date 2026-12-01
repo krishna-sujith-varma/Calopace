@@ -1,15 +1,24 @@
 import React, { useState, useMemo } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, TextInput, Switch, Alert } from 'react-native';
+import {
+  ActivityIndicator,
+  View,
+  Text,
+  StyleSheet,
+  TouchableOpacity,
+  TextInput,
+  Switch,
+  Alert,
+} from 'react-native';
 import { useRouter } from 'expo-router';
 import {
   ShieldCheck,
   ShieldAlert,
   Sparkles,
   HeartPulse,
-  UserCheck,
   Mail,
   AlertTriangle,
   ArrowRight,
+  LogOut,
 } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
 import {
@@ -31,13 +40,21 @@ import { Screen } from '../src/components/ui/Screen';
 import { useAuthStore } from '../src/stores/authStore';
 import { useTodayStore } from '../src/stores/todayStore';
 import { getHelplinesForCountry } from '../src/lib/helplines';
+import { supabase } from '../src/lib/supabase';
+import {
+  hydrateUserSession,
+  persistOnboardingToSupabase,
+  signOutAndClearSession,
+} from '../src/lib/sessionData';
 
 type OnboardingStage = 1 | 2 | 3;
+type EmailAuthMode = 'signup' | 'signin';
 
 export default function OnboardingScreen() {
   const router = useRouter();
   const { colors, radius, spacing, typography, reduceMotion } = useTheme();
-  const { setProfile, setSensitiveMode, setSafetyScreening } = useAuthStore();
+  const { session, user, setProfile, setSensitiveMode, setSafetyScreening, setConsents } =
+    useAuthStore();
   const { setTargets } = useTodayStore();
 
   const [stage, setStage] = useState<OnboardingStage>(1);
@@ -49,7 +66,15 @@ export default function OnboardingScreen() {
   const [consentHealth, setConsentHealth] = useState(true);
   const [consentAI, setConsentAI] = useState(true);
   const [consentAnalytics, setConsentAnalytics] = useState(false);
-  const [authMethod, setAuthMethod] = useState<'demo' | 'apple' | 'google' | 'email'>('demo');
+
+  const [authMode, setAuthMode] = useState<EmailAuthMode>('signup');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [authLoading, setAuthLoading] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [authInfo, setAuthInfo] = useState<string | null>(null);
+  const [savingPlan, setSavingPlan] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   // Stage 2: Body & Clinical Safety Screening
   const [sex, setSex] = useState<Sex>('male');
@@ -170,21 +195,87 @@ export default function OnboardingScreen() {
     }
   };
 
-  const handleProceedToStage2 = () => {
+  const handleProceedToStage2 = async () => {
+    setAuthError(null);
+    setAuthInfo(null);
+
     if (isUnder18) {
-      Alert.alert(
-        '18+ Required',
-        'Calopace is designed for adults aged 18 and older. No data is stored and calorie targets are restricted.',
-      );
+      const msg =
+        'Calopace is designed for adults aged 18 and older. No data is stored and calorie targets are restricted.';
+      setAuthError(msg);
+      Alert.alert('18+ Required', msg);
       return;
     }
     if (!consentHealth) {
-      Alert.alert(
-        'Consent Required',
-        'Health data storage consent is required to personalize your fitness and activity tracking.',
-      );
+      const msg =
+        'Health data storage consent is required to personalize your fitness and activity tracking.';
+      setAuthError(msg);
+      Alert.alert('Consent Required', msg);
       return;
     }
+
+    if (!session) {
+      const trimmedEmail = email.trim().toLowerCase();
+      if (!trimmedEmail || !trimmedEmail.includes('@')) {
+        setAuthError('Please enter a valid email address.');
+        return;
+      }
+      if (password.length < (authMode === 'signup' ? 8 : 6)) {
+        setAuthError(
+          authMode === 'signup'
+            ? 'Password must be at least 8 characters to create an account.'
+            : 'Please enter your password.',
+        );
+        return;
+      }
+
+      setAuthLoading(true);
+      try {
+        if (authMode === 'signup') {
+          const { data, error } = await supabase.auth.signUp({
+            email: trimmedEmail,
+            password,
+          });
+          if (error) {
+            setAuthError(error.message);
+            return;
+          }
+          if (!data.session) {
+            setAuthInfo(
+              'Account created! Check your email to confirm (or disable Confirm Email on DEV Supabase), then switch to Sign In.',
+            );
+            setAuthMode('signin');
+            return;
+          }
+          await hydrateUserSession(data.session);
+        } else {
+          const { data, error } = await supabase.auth.signInWithPassword({
+            email: trimmedEmail,
+            password,
+          });
+          if (error) {
+            setAuthError(error.message);
+            return;
+          }
+          if (!data.session) {
+            setAuthError('Sign in succeeded but no active session was returned.');
+            return;
+          }
+          await hydrateUserSession(data.session);
+          if (useAuthStore.getState().isOnboarded) {
+            triggerHaptic(Haptics.ImpactFeedbackStyle.Light);
+            router.replace('/(tabs)/today');
+            return;
+          }
+        }
+      } catch (err) {
+        setAuthError(err instanceof Error ? err.message : 'Authentication failed.');
+        return;
+      } finally {
+        setAuthLoading(false);
+      }
+    }
+
     triggerHaptic(Haptics.ImpactFeedbackStyle.Light);
     setStage(2);
   };
@@ -198,15 +289,18 @@ export default function OnboardingScreen() {
     setStage(3);
   };
 
-  const handleCompleteOnboarding = () => {
+  const handleCompleteOnboarding = async () => {
     if (isUnder18) return;
+    const activeUser = user ?? useAuthStore.getState().user;
+    if (!activeUser) {
+      setSaveError('Please sign in with your email before saving your plan.');
+      setStage(1);
+      return;
+    }
 
     const isSensitive = eatingDisorderHistory || screeningResult.sensitiveModeForced;
-    setSafetyScreening(screeningResult);
-    setSensitiveMode(isSensitive);
-
-    setProfile({
-      id: 'demo-user-1',
+    const nextProfile = {
+      id: activeUser.id,
       date_of_birth: `${birthYear}-${birthMonth.padStart(2, '0')}-${birthDay.padStart(2, '0')}`,
       sex,
       height_cm: numericHeight,
@@ -220,33 +314,61 @@ export default function OnboardingScreen() {
       training_days_per_week: trainingDays,
       sensitive_mode: isSensitive,
       is_onboarded: true,
-    });
+    };
 
-    if (planTargets && screeningResult.allowsCalorieTargets) {
-      setTargets({
-        calories: planTargets.dailyCalories,
-        protein: planTargets.proteinGrams,
-        carbs: planTargets.carbsGrams,
-        fat: planTargets.fatGrams,
-        water: planTargets.waterMl,
-        steps: planTargets.dailySteps,
-      });
-    } else {
-      // Blocked users get ZERO calorie, macro, or weight targets — hydration & steps only
-      setTargets({
-        calories: null,
-        protein: null,
-        carbs: null,
-        fat: null,
-        water: safeWaterMl,
-        steps: safeDailySteps,
-      });
-    }
+    const nextTargets =
+      planTargets && screeningResult.allowsCalorieTargets
+        ? {
+            calories: planTargets.dailyCalories,
+            protein: planTargets.proteinGrams,
+            carbs: planTargets.carbsGrams,
+            fat: planTargets.fatGrams,
+            water: planTargets.waterMl,
+            steps: planTargets.dailySteps,
+          }
+        : {
+            // Blocked users get ZERO calorie, macro, or weight targets — hydration & steps only
+            calories: null,
+            protein: null,
+            carbs: null,
+            fat: null,
+            water: safeWaterMl,
+            steps: safeDailySteps,
+          };
 
-    if (!reduceMotion) {
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    const nextConsents = {
+      health_data: consentHealth,
+      ai_processing: consentAI,
+      analytics: consentAnalytics,
+    };
+
+    setSaveError(null);
+    setSavingPlan(true);
+    try {
+      await persistOnboardingToSupabase({
+        userId: activeUser.id,
+        profile: nextProfile,
+        consents: nextConsents,
+        targets: nextTargets,
+      });
+
+      setSafetyScreening(screeningResult);
+      setSensitiveMode(isSensitive);
+      setConsents(nextConsents);
+      setProfile(nextProfile);
+      setTargets(nextTargets);
+
+      if (!reduceMotion) {
+        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      }
+      router.replace('/(tabs)/today');
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Unable to save profile to Supabase.';
+      setSaveError(msg);
+      Alert.alert('Save Error', msg);
+    } finally {
+      setSavingPlan(false);
     }
-    router.replace('/(tabs)/today');
   };
 
   return (
@@ -276,7 +398,7 @@ export default function OnboardingScreen() {
       </View>
 
       <View style={styles.header}>
-        <Text style={[typography.headlineLg, { color: colors.textPrimary }]}>Welcome Back!</Text>
+        <Text style={[typography.headlineLg, { color: colors.textPrimary }]}>Get Started</Text>
         <Text style={[typography.bodyMd, { color: colors.textSecondary }]}>
           18+ clinical age gate, adaptive nutrition & strength coaching
         </Text>
@@ -312,7 +434,7 @@ export default function OnboardingScreen() {
                 ]}
                 onPress={() => {
                   if (tab.id === 1) setStage(1);
-                  if (tab.id === 2 && !isUnder18 && consentHealth) setStage(2);
+                  if (tab.id === 2 && Boolean(session) && !isUnder18 && consentHealth) setStage(2);
                   if (tab.id === 3 && stage === 3) setStage(3);
                 }}
                 activeOpacity={0.8}
@@ -408,52 +530,184 @@ export default function OnboardingScreen() {
             )}
           </GlassCard>
 
-          <GlassCard tier="blur" title="Sign in or Demo Access">
-            <View style={{ gap: spacing.sm }}>
-              {[
-                {
-                  id: 'demo' as const,
-                  label: 'Demo Guest Access (Instant)',
-                  icon: <UserCheck color={colors.primary} size={18} />,
-                },
-                {
-                  id: 'apple' as const,
-                  label: 'Continue with Apple (iOS)',
-                  icon: <ShieldCheck color={colors.textPrimary} size={18} />,
-                },
-                {
-                  id: 'google' as const,
-                  label: 'Continue with Google',
-                  icon: <Sparkles color={colors.primary} size={18} />,
-                },
-                {
-                  id: 'email' as const,
-                  label: 'Continue with Email',
-                  icon: <Mail color={colors.textSecondary} size={18} />,
-                },
-              ].map((opt) => {
-                const selected = authMethod === opt.id;
-                return (
-                  <TouchableOpacity
-                    key={opt.id}
+          <GlassCard
+            tier="blur"
+            title="Account (Email & Password)"
+            icon={<Mail color={colors.primary} size={18} />}
+          >
+            {session?.user ? (
+              <View style={{ gap: spacing.sm }}>
+                <View
+                  style={[
+                    styles.banner,
+                    {
+                      backgroundColor: colors.overlayPill,
+                      borderColor: colors.glassBorderHighlight,
+                      borderRadius: radius.pill,
+                      marginTop: 0,
+                    },
+                  ]}
+                >
+                  <ShieldCheck color={colors.primary} size={16} />
+                  <Text style={[typography.bodySm, { color: colors.textPrimary, flex: 1 }]}>
+                    Signed in as {session.user.email ?? 'Authenticated User'}
+                  </Text>
+                </View>
+                <TouchableOpacity
+                  style={[
+                    styles.authButton,
+                    {
+                      backgroundColor: colors.surfaceHigh,
+                      borderColor: colors.glassBorder,
+                      borderRadius: radius.pill,
+                    },
+                  ]}
+                  onPress={() => {
+                    void signOutAndClearSession();
+                  }}
+                >
+                  <LogOut color={colors.textSecondary} size={16} />
+                  <Text style={[typography.labelMd, { color: colors.textSecondary }]}>
+                    Switch Account / Sign Out
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            ) : (
+              <View style={{ gap: spacing.sm }}>
+                <View
+                  style={[
+                    styles.segmentRow,
+                    { backgroundColor: colors.surfaceLow, borderRadius: radius.pill },
+                  ]}
+                >
+                  {(
+                    [
+                      { id: 'signup' as const, label: 'Create Account' },
+                      { id: 'signin' as const, label: 'Sign In' },
+                    ] as const
+                  ).map((mode) => {
+                    const active = authMode === mode.id;
+                    return (
+                      <TouchableOpacity
+                        key={mode.id}
+                        style={[
+                          styles.segmentBtn,
+                          { borderRadius: radius.pill },
+                          active && {
+                            backgroundColor: colors.overlayPill,
+                            borderWidth: 1,
+                            borderColor: colors.glassBorderHighlight,
+                          },
+                        ]}
+                        onPress={() => {
+                          setAuthMode(mode.id);
+                          setAuthError(null);
+                          setAuthInfo(null);
+                        }}
+                      >
+                        <Text
+                          style={[
+                            typography.labelSm,
+                            { color: active ? colors.textPrimary : colors.textSecondary },
+                          ]}
+                        >
+                          {mode.label}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+
+                <View style={styles.fieldCol}>
+                  <Text style={[typography.labelSm, { color: colors.textSecondary }]}>Email</Text>
+                  <TextInput
                     style={[
-                      styles.authButton,
+                      styles.authInput,
+                      typography.bodyMd,
                       {
-                        backgroundColor: selected ? colors.overlayPill : colors.surfaceHigh,
-                        borderColor: selected ? colors.primary : colors.glassBorder,
+                        backgroundColor: colors.surfaceHigh,
+                        borderColor: colors.glassBorderHighlight,
                         borderRadius: radius.pill,
+                        color: colors.textPrimary,
                       },
                     ]}
-                    onPress={() => setAuthMethod(opt.id)}
+                    value={email}
+                    onChangeText={setEmail}
+                    placeholder="you@example.com"
+                    placeholderTextColor={colors.textMuted}
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    keyboardType="email-address"
+                    accessibilityLabel="Email"
+                  />
+                </View>
+
+                <View style={styles.fieldCol}>
+                  <Text style={[typography.labelSm, { color: colors.textSecondary }]}>
+                    Password
+                  </Text>
+                  <TextInput
+                    style={[
+                      styles.authInput,
+                      typography.bodyMd,
+                      {
+                        backgroundColor: colors.surfaceHigh,
+                        borderColor: colors.glassBorderHighlight,
+                        borderRadius: radius.pill,
+                        color: colors.textPrimary,
+                      },
+                    ]}
+                    value={password}
+                    onChangeText={setPassword}
+                    placeholder={
+                      authMode === 'signup' ? 'Minimum 8 characters' : 'Enter your password'
+                    }
+                    placeholderTextColor={colors.textMuted}
+                    secureTextEntry
+                    autoCapitalize="none"
+                    accessibilityLabel="Password"
+                  />
+                </View>
+
+                {authError && (
+                  <View
+                    style={[
+                      styles.banner,
+                      {
+                        backgroundColor: colors.errorSubtleBg,
+                        borderColor: colors.error,
+                        borderRadius: radius.md,
+                        marginTop: 2,
+                      },
+                    ]}
                   >
-                    {opt.icon}
-                    <Text style={[typography.labelLg, { color: colors.textPrimary }]}>
-                      {opt.label}
+                    <ShieldAlert color={colors.error} size={16} />
+                    <Text style={[typography.bodySm, { color: colors.error, flex: 1 }]}>
+                      {authError}
                     </Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
+                  </View>
+                )}
+
+                {authInfo && (
+                  <View
+                    style={[
+                      styles.banner,
+                      {
+                        backgroundColor: colors.overlayPill,
+                        borderColor: colors.glassBorderHighlight,
+                        borderRadius: radius.md,
+                        marginTop: 2,
+                      },
+                    ]}
+                  >
+                    <ShieldCheck color={colors.primary} size={16} />
+                    <Text style={[typography.bodySm, { color: colors.textPrimary, flex: 1 }]}>
+                      {authInfo}
+                    </Text>
+                  </View>
+                )}
+              </View>
+            )}
           </GlassCard>
 
           <GlassCard tier="blur" title="Privacy & Consents">
@@ -504,17 +758,23 @@ export default function OnboardingScreen() {
                 borderRadius: radius.pill,
                 shadowColor: colors.sapphireElectric,
               },
-              (isUnder18 || !consentHealth) && styles.disabled,
+              (isUnder18 || !consentHealth || authLoading) && styles.disabled,
             ]}
-            onPress={handleProceedToStage2}
-            disabled={isUnder18 || !consentHealth}
+            onPress={() => {
+              void handleProceedToStage2();
+            }}
+            disabled={isUnder18 || !consentHealth || authLoading}
             activeOpacity={0.85}
           >
             <Text style={[typography.labelLg, { color: colors.ctaText, fontWeight: '800' }]}>
-              SIGN IN & CONTINUE
+              {authLoading ? 'SIGNING IN...' : 'SIGN IN & CONTINUE'}
             </Text>
             <View style={[styles.arrowCircle, { backgroundColor: colors.ctaIconBg }]}>
-              <ArrowRight color={colors.ctaIconFg} size={18} />
+              {authLoading ? (
+                <ActivityIndicator size="small" color={colors.ctaIconFg} />
+              ) : (
+                <ArrowRight color={colors.ctaIconFg} size={18} />
+              )}
             </View>
           </TouchableOpacity>
         </View>
@@ -534,7 +794,7 @@ export default function OnboardingScreen() {
                   { backgroundColor: colors.surfaceLow, borderRadius: radius.pill },
                 ]}
               >
-                {(['male', 'female'] as Sex[]).map((s) => (
+                {(['male', 'female', 'other'] as Sex[]).map((s) => (
                   <TouchableOpacity
                     key={s}
                     style={[
@@ -554,7 +814,7 @@ export default function OnboardingScreen() {
                         { color: sex === s ? colors.textPrimary : colors.textSecondary },
                       ]}
                     >
-                      {s === 'male' ? 'Male' : 'Female'}
+                      {s === 'male' ? 'Male' : s === 'female' ? 'Female' : 'Other'}
                     </Text>
                   </TouchableOpacity>
                 ))}
@@ -973,6 +1233,23 @@ export default function OnboardingScreen() {
             ))}
           </GlassCard>
 
+          {saveError && (
+            <View
+              style={[
+                styles.banner,
+                {
+                  backgroundColor: colors.errorSubtleBg,
+                  borderColor: colors.error,
+                  borderRadius: radius.md,
+                  marginTop: 0,
+                },
+              ]}
+            >
+              <ShieldAlert color={colors.error} size={16} />
+              <Text style={[typography.bodySm, { color: colors.error, flex: 1 }]}>{saveError}</Text>
+            </View>
+          )}
+
           <TouchableOpacity
             style={[
               styles.whitePillCta,
@@ -981,15 +1258,23 @@ export default function OnboardingScreen() {
                 borderRadius: radius.pill,
                 shadowColor: colors.sapphireElectric,
               },
+              savingPlan && styles.disabled,
             ]}
-            onPress={handleCompleteOnboarding}
+            onPress={() => {
+              void handleCompleteOnboarding();
+            }}
+            disabled={savingPlan}
             activeOpacity={0.85}
           >
             <Text style={[typography.labelLg, { color: colors.ctaText, fontWeight: '800' }]}>
-              START MY PLAN
+              {savingPlan ? 'SAVING PLAN...' : 'START MY PLAN'}
             </Text>
             <View style={[styles.arrowCircle, { backgroundColor: colors.ctaIconBg }]}>
-              <ArrowRight color={colors.ctaIconFg} size={18} />
+              {savingPlan ? (
+                <ActivityIndicator size="small" color={colors.ctaIconFg} />
+              ) : (
+                <ArrowRight color={colors.ctaIconFg} size={18} />
+              )}
             </View>
           </TouchableOpacity>
         </View>
@@ -1010,11 +1295,17 @@ const styles = StyleSheet.create({
   stageTabs: { flexDirection: 'row', padding: 4, gap: 4, borderWidth: 1, marginTop: 6 },
   stageTab: { flex: 1, paddingVertical: 9, alignItems: 'center', justifyContent: 'center' },
   dobCol: { flex: 1, gap: 4 },
+  fieldCol: { gap: 4 },
   textInput: {
     borderWidth: 1,
     paddingHorizontal: 8,
     paddingVertical: 10,
     textAlign: 'center',
+  },
+  authInput: {
+    borderWidth: 1,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
   },
   banner: {
     flexDirection: 'row',

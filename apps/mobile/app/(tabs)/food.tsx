@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, TextInput, TouchableOpacity } from 'react-native';
-import { Search, QrCode, Camera, AlertCircle, Plus, Check } from 'lucide-react-native';
+import { Search, QrCode, Camera, Plus } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
 import { useTheme } from '../../src/theme';
 import { GlassCard, GlassSurface } from '../../src/components/glass';
@@ -22,7 +22,6 @@ export default function FoodScreen() {
   const [activeTab, setActiveTab] = useState<FoodTab>('log');
   const [searchQuery, setSearchQuery] = useState('');
   const [results, setResults] = useState<FoodCatalogItem[]>(LOCAL_FOOD_CATALOG.slice(0, 6));
-  const [thaliLogged, setThaliLogged] = useState(false);
 
   const {
     caloriesLogged,
@@ -38,7 +37,7 @@ export default function FoodScreen() {
     loggedFoods,
     addFoodLog,
   } = useTodayStore();
-  const { sensitiveMode, allowsCalorieTargets } = useAuthStore();
+  const { sensitiveMode, allowsCalorieTargets, consents } = useAuthStore();
   const hideCalorieMetrics = sensitiveMode || !allowsCalorieTargets;
 
   useEffect(() => {
@@ -57,6 +56,7 @@ export default function FoodScreen() {
   };
 
   const handleQuickLogFood = (food: FoodCatalogItem, servingName: string, grams: number) => {
+    if (!consents.health_data) return;
     const scaled = scaleFoodNutrition(food, grams);
     if (!reduceMotion) void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     addFoodLog({
@@ -344,104 +344,83 @@ export default function FoodScreen() {
           <Text style={[typography.titleMd, { color: colors.textPrimary, marginTop: 4 }]}>
             Today's Meals ({loggedFoods.length})
           </Text>
-          {loggedFoods.map((food) => (
-            <GlassSurface
-              key={food.id}
-              tier="translucent"
-              radius={radius.xl}
-              contentStyle={styles.foodRowContent}
-            >
-              <View style={styles.foodInfo}>
-                <Text style={[typography.titleMd, { color: colors.textPrimary }]}>{food.name}</Text>
-                <Text style={[typography.labelSm, styles.tabular, { color: colors.outline }]}>
-                  {food.mealSlot} • {food.serving}
-                  {!hideCalorieMetrics ? ` • P ${food.protein}g • C ${food.carbs}g` : ''}
-                </Text>
-              </View>
-              {!hideCalorieMetrics && (
-                <Text style={[typography.titleMd, styles.tabular, { color: colors.primary }]}>
-                  {food.calories} kcal
-                </Text>
-              )}
+          {!consents.health_data && (
+            <GlassSurface tier="translucent" radius={radius.xl}>
+              <Text style={[typography.bodySm, { color: colors.error }]}>
+                Health Data consent is withdrawn. Re-enable it in Me → Privacy Consents to log
+                meals.
+              </Text>
             </GlassSurface>
-          ))}
+          )}
+          {loggedFoods.length === 0 ? (
+            <GlassSurface tier="translucent" radius={radius.xl}>
+              <Text style={[typography.titleMd, { color: colors.textPrimary }]}>
+                No meals logged yet today
+              </Text>
+              <Text style={[typography.bodySm, { color: colors.textMuted, marginTop: 4 }]}>
+                Search above or tap Quick Add to record your meals.
+              </Text>
+            </GlassSurface>
+          ) : (
+            loggedFoods.map((food) => (
+              <GlassSurface
+                key={food.id}
+                tier="translucent"
+                radius={radius.xl}
+                contentStyle={styles.foodRowContent}
+              >
+                <View style={styles.foodInfo}>
+                  <Text style={[typography.titleMd, { color: colors.textPrimary }]}>
+                    {food.name}
+                  </Text>
+                  <Text style={[typography.labelSm, styles.tabular, { color: colors.outline }]}>
+                    {food.mealSlot} • {food.serving}
+                    {!hideCalorieMetrics ? ` • P ${food.protein}g • C ${food.carbs}g` : ''}
+                  </Text>
+                </View>
+                {!hideCalorieMetrics && (
+                  <Text style={[typography.titleMd, styles.tabular, { color: colors.primary }]}>
+                    {food.calories} kcal
+                  </Text>
+                )}
+              </GlassSurface>
+            ))
+          )}
         </View>
       )}
 
       {/* TAB 2: PHOTO SCAN */}
       {activeTab === 'scan' && (
         <View style={{ gap: spacing.md }}>
-          <GlassCard tier="blur" title="AI Thali Recognition" badge="94% match">
-            <View
-              style={[
-                styles.cameraViewport,
-                {
-                  backgroundColor: colors.surfaceHigh,
-                  borderColor: colors.glassBorderHighlight,
-                  borderRadius: radius.lg,
-                },
-              ]}
-            >
-              <Camera color={colors.primary} size={36} />
-              <Text
-                style={[typography.bodyMd, { color: colors.textSecondary, textAlign: 'center' }]}
+          {!consents.ai_processing ? (
+            <GlassCard tier="blur" title="AI Photo Scan Disabled" badge="Consent Off">
+              <Text style={[typography.bodyMd, { color: colors.textSecondary }]}>
+                AI Processing consent is currently withdrawn. Enable it in Me → Privacy Consents to
+                use AI meal recognition.
+              </Text>
+            </GlassCard>
+          ) : (
+            <GlassCard tier="blur" title="AI Meal Photo Scan" badge="Ready">
+              <View
+                style={[
+                  styles.cameraViewport,
+                  {
+                    backgroundColor: colors.surfaceHigh,
+                    borderColor: colors.glassBorderHighlight,
+                    borderRadius: radius.lg,
+                  },
+                ]}
               >
-                Detected: Dal Tadka, 2 Phulkas, Raita, 1 tsp Ghee
-              </Text>
-              {!hideCalorieMetrics && (
-                <View style={styles.boundingOverlay}>
-                  {['Toor Dal (150g • 180 kcal)', '2 Phulkas (70g • 210 kcal)'].map((lbl) => (
-                    <View
-                      key={lbl}
-                      style={[
-                        styles.boundBox,
-                        {
-                          borderColor: colors.primary,
-                          backgroundColor: colors.overlayPill,
-                          borderRadius: radius.sm,
-                        },
-                      ]}
-                    >
-                      <Text style={[typography.labelSm, { color: colors.primary }]}>{lbl}</Text>
-                    </View>
-                  ))}
-                </View>
-              )}
-            </View>
-
-            <TouchableOpacity
-              style={[
-                styles.scanSnapBtn,
-                {
-                  backgroundColor: thaliLogged ? colors.success : colors.primary,
-                  borderRadius: radius.pill,
-                },
-              ]}
-              activeOpacity={0.85}
-              onPress={() => {
-                if (thaliLogged) return;
-                if (!reduceMotion)
-                  void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-                addFoodLog({
-                  name: 'Scanned Indian Thali (Dal + 2 Phulkas + Raita + Ghee)',
-                  serving: '1 full plate',
-                  mealSlot: 'Dinner',
-                  calories: 495,
-                  protein: 19,
-                  carbs: 72,
-                  fat: 14,
-                  fiber: 8,
-                  method: 'Photo scan verified',
-                });
-                setThaliLogged(true);
-              }}
-            >
-              {thaliLogged && <Check color={colors.onPrimary} size={16} />}
-              <Text style={[typography.labelLg, { color: colors.onPrimary, fontWeight: '800' }]}>
-                {thaliLogged ? 'Logged Scanned Thali' : 'Verify Hidden Ghee & Log Meal'}
-              </Text>
-            </TouchableOpacity>
-          </GlassCard>
+                <Camera color={colors.primary} size={36} />
+                <Text
+                  style={[typography.bodyMd, { color: colors.textSecondary, textAlign: 'center' }]}
+                >
+                  Live camera upload and `/v1/scan` recognition will connect once the AI Worker is
+                  deployed.
+                </Text>
+              </View>
+            </GlassCard>
+          )}
 
           <View
             style={[
@@ -464,104 +443,12 @@ export default function FoodScreen() {
       {/* TAB 3: 7-DAY PLAN */}
       {activeTab === 'plan' && (
         <View style={{ gap: spacing.md }}>
-          <View
-            style={[
-              styles.dietitianNotice,
-              {
-                backgroundColor: colors.overlayPill,
-                borderColor: colors.glassBorderHighlight,
-                borderRadius: radius.lg,
-              },
-            ]}
-          >
-            <AlertCircle color={colors.primary} size={16} />
-            <Text style={[typography.labelMd, { color: colors.primary, flex: 1 }]}>
-              {hideCalorieMetrics
-                ? 'Balanced Veg Thali Meal Ideas'
-                : `High-Protein Veg Thali Plan • ${(calorieTarget ?? 0).toLocaleString()} kcal/day`}
+          <GlassCard tier="translucent" title="7-Day Meal Plan" badge="Coming in Batch 4">
+            <Text style={[typography.bodyMd, { color: colors.textSecondary }]}>
+              Personalized 7-day Indian & global meal plans matching your allergens, diet
+              preference, and macro targets will be generated here in Batch 4.
             </Text>
-          </View>
-
-          {[
-            {
-              slot: 'Breakfast' as const,
-              menu: 'Paneer Scramble & 2 Whole Wheat Toasts',
-              kcal: 480,
-              p: 32,
-              c: 44,
-              f: 18,
-            },
-            {
-              slot: 'Lunch' as const,
-              menu: 'Toor Dal Tadka, 2 Phulkas & Curd',
-              kcal: 590,
-              p: 28,
-              c: 78,
-              f: 16,
-            },
-            {
-              slot: 'Snack' as const,
-              menu: 'Roasted Makhana & Whey Shake',
-              kcal: 290,
-              p: 28,
-              c: 26,
-              f: 6,
-            },
-            {
-              slot: 'Dinner' as const,
-              menu: 'Grilled Paneer Tikka & Moong Dal',
-              kcal: 540,
-              p: 38,
-              c: 42,
-              f: 19,
-            },
-          ].map((meal, i) => (
-            <GlassSurface
-              key={i}
-              tier="translucent"
-              radius={radius.xl}
-              contentStyle={styles.planRow}
-            >
-              <View style={{ flex: 1, gap: 2 }}>
-                <Text style={[typography.labelSm, { color: colors.primary }]}>{meal.slot}</Text>
-                <Text style={[typography.titleMd, { color: colors.textPrimary }]}>{meal.menu}</Text>
-                {!hideCalorieMetrics && (
-                  <Text style={[typography.labelSm, styles.tabular, { color: colors.outline }]}>
-                    {meal.kcal} kcal • {meal.p}g P
-                  </Text>
-                )}
-              </View>
-              <TouchableOpacity
-                style={[
-                  styles.planLogBtn,
-                  {
-                    backgroundColor: colors.glassCapsule,
-                    borderColor: colors.glassBorderHighlight,
-                    borderRadius: radius.pill,
-                  },
-                ]}
-                onPress={() => {
-                  if (!reduceMotion) void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                  addFoodLog({
-                    name: meal.menu,
-                    serving: '1 planned meal',
-                    mealSlot: meal.slot,
-                    calories: meal.kcal,
-                    protein: meal.p,
-                    carbs: meal.c,
-                    fat: meal.f,
-                    method: 'Manual log',
-                  });
-                }}
-              >
-                <Text
-                  style={[typography.labelMd, { color: colors.textPrimary, fontWeight: '700' }]}
-                >
-                  Log
-                </Text>
-              </TouchableOpacity>
-            </GlassSurface>
-          ))}
+          </GlassCard>
         </View>
       )}
     </Screen>

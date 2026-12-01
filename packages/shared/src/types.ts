@@ -4,7 +4,7 @@
 
 export type UUID = string;
 
-export type Sex = 'male' | 'female';
+export type Sex = 'male' | 'female' | 'other';
 export type Goal = 'fat_loss' | 'maintenance' | 'muscle_gain';
 export type ActivityLevel = 'sedentary' | 'light' | 'moderate' | 'very_active' | 'athlete';
 export type MealType = 'breakfast' | 'lunch' | 'dinner' | 'snack';

@@ -47,6 +47,8 @@ export const GlassSurface: React.FC<GlassSurfaceProps> = ({
     borderRadius: effectiveRadius,
     borderColor: colors.glassBorder,
     shadowColor: colors.sapphireDeep,
+    // Android elevation on transparent/translucent Views causes dark shadow bars inside the card.
+    elevation: Platform.OS === 'android' && effectiveTier !== 'solid' ? 0 : 5,
     ...(highlightTop ? { borderTopColor: colors.glassBorderHighlight } : {}),
   };
 
@@ -54,20 +56,19 @@ export const GlassSurface: React.FC<GlassSurfaceProps> = ({
     return (
       <View style={[styles.container, containerBorder, style]}>
         <BlurView
-          intensity={isIOS ? 55 : 40}
+          intensity={isIOS ? 55 : 28}
           tint={isDark ? 'dark' : 'light'}
           blurTarget={isIOS ? undefined : resolvedBlurTarget}
           blurMethod={isIOS ? undefined : 'dimezisBlurViewSdk31Plus'}
+          pointerEvents="none"
           style={[
-            styles.blurFill,
+            StyleSheet.absoluteFill,
             {
-              borderRadius: effectiveRadius,
               backgroundColor: isAndroid31PlusBlur ? colors.glassTranslucent : 'transparent',
             },
           ]}
-        >
-          <View style={[styles.innerContent, contentStyle]}>{children}</View>
-        </BlurView>
+        />
+        <View style={[styles.innerContent, contentStyle]}>{children}</View>
       </View>
     );
   }
@@ -95,15 +96,11 @@ export const GlassSurface: React.FC<GlassSurfaceProps> = ({
 const styles = StyleSheet.create({
   container: {
     overflow: 'hidden',
+    position: 'relative',
     borderWidth: 1,
     shadowOffset: { width: 0, height: 10 },
     shadowOpacity: 0.28,
     shadowRadius: 18,
-    elevation: 5,
-  },
-  blurFill: {
-    width: '100%',
-    height: '100%',
   },
   innerContent: {
     padding: 16,

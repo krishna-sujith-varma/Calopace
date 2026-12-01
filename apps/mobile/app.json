@@ -31,13 +31,15 @@
         "expo-build-properties",
         {
           "android": {
-            "compileSdkVersion": 36,
-            "targetSdkVersion": 36,
-            "usesCleartextTraffic": false
+            "compileSdkVersion": 37,
+            "targetSdkVersion": 36
           }
         }
       ],
-      "./plugins/withAndroidHardening"
+      "./plugins/withAndroidHardening",
+      "expo-sqlite",
+      "expo-secure-store",
+      "react-native-health-connect"
     ],
     "experiments": {
       "typedRoutes": true

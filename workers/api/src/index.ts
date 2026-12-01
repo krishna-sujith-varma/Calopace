@@ -2,7 +2,17 @@ import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { createRemoteJWKSet, decodeProtectedHeader, jwtVerify, type JWTVerifyGetKey } from 'jose';
 import { z } from 'zod';
-import { createAiProvider, type AiProvider } from './providers/ai.js';
+import { validateScanImage } from './imageValidation.js';
+import { createAiProvider, sanitizeCuisineHint, type AiProvider } from './providers/ai.js';
+import { classifyCoachPrompt, scrubPiiFromText } from './safety.js';
+
+export interface RateLimitBinding {
+  limit: (options: { key: string }) => Promise<{ success: boolean }>;
+}
+
+export interface RateLimiter {
+  check: (key: string, maxRequests: number, windowMs: number) => Promise<boolean>;
+}
 
 export interface Env {
   ENVIRONMENT: string;
@@ -18,6 +28,10 @@ export interface Env {
   FREE_WEEKLY_PHOTO_SCAN_QUOTA?: number | string;
   FREE_DAILY_COACH_MESSAGE_QUOTA?: number | string;
   MIN_APP_VERSION?: string;
+  CORS_ALLOWED_ORIGINS?: string;
+  IP_RATE_LIMIT_PER_MIN?: number | string;
+  USER_RATE_LIMIT_PER_MIN?: number | string;
+  RATE_LIMITER?: RateLimitBinding;
 }
 
 export type AppVariables = {
@@ -55,6 +69,76 @@ export interface WorkerDependencies {
   store?: WorkerStoreAdapter;
   provider?: AiProvider;
   jwksGetKey?: JWTVerifyGetKey;
+  ipRateLimiter?: RateLimiter;
+  userRateLimiter?: RateLimiter;
+}
+
+export const DEFAULT_ALLOWED_ORIGINS = [
+  'https://app.calopace.com',
+  'https://calopace.com',
+  'http://localhost:8081',
+  'http://localhost:19006',
+  'http://127.0.0.1:8081',
+] as const;
+
+const RATE_WINDOW_MS = 60_000;
+const DEFAULT_IP_LIMIT_PER_MIN = 60;
+const DEFAULT_USER_LIMIT_PER_MIN = 30;
+
+export function createMemoryRateLimiter(): RateLimiter {
+  const buckets = new Map<string, { count: number; resetAt: number }>();
+
+  return {
+    async check(key, maxRequests, windowMs) {
+      const now = Date.now();
+      const existing = buckets.get(key);
+      if (!existing || now >= existing.resetAt) {
+        if (buckets.size > 5000) {
+          for (const [k, v] of buckets) {
+            if (now >= v.resetAt) buckets.delete(k);
+          }
+        }
+        buckets.set(key, { count: 1, resetAt: now + windowMs });
+        return true;
+      }
+      if (existing.count >= maxRequests) {
+        return false;
+      }
+      existing.count += 1;
+      return true;
+    },
+  };
+}
+
+function resolveAllowedOrigins(env?: Env): Set<string> {
+  const configured = env?.CORS_ALLOWED_ORIGINS;
+  if (configured && configured.trim().length > 0) {
+    return new Set(
+      configured
+        .split(',')
+        .map((o) => o.trim())
+        .filter(Boolean),
+    );
+  }
+  return new Set(DEFAULT_ALLOWED_ORIGINS);
+}
+
+function applySecurityHeaders(headers: Headers): void {
+  headers.set('X-Content-Type-Options', 'nosniff');
+  headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  headers.set('Cache-Control', 'no-store');
+  headers.set('X-Frame-Options', 'DENY');
+  headers.set('Referrer-Policy', 'no-referrer');
+}
+
+function extractClientIp(headers: Headers): string {
+  const cfIp = headers.get('cf-connecting-ip');
+  if (cfIp && cfIp.trim()) return cfIp.trim();
+  const xff = headers.get('x-forwarded-for');
+  if (xff && xff.trim()) return xff.split(',')[0]!.trim();
+  const xRealIp = headers.get('x-real-ip');
+  if (xRealIp && xRealIp.trim()) return xRealIp.trim();
+  return 'local-client';
 }
 
 const jwksCache = new Map<string, ReturnType<typeof createRemoteJWKSet>>();
@@ -84,10 +168,9 @@ const CoachRequestSchema = z.object({
 });
 
 const ScanRequestSchema = z.object({
-  imageBase64: z.string().max(8_000_000).optional(),
-  imageBase64Length: z.number().int().positive().max(8_000_000).optional(),
+  imageBase64: z.string().min(16).max(3_200_000),
   mimeType: z.enum(['image/jpeg', 'image/png', 'image/webp']).default('image/jpeg'),
-  cuisineHint: z.string().max(40).optional(),
+  cuisineHint: z.string().max(80).optional(),
 });
 
 /**
@@ -100,6 +183,10 @@ export function sanitizeCoachContext(rawContext?: Record<string, unknown>): Anon
     rawGoal === 'fat_loss' || rawGoal === 'maintenance' || rawGoal === 'muscle_gain'
       ? rawGoal
       : 'fat_loss';
+  const dietaryStyle =
+    typeof rawContext?.dietaryStyle === 'string'
+      ? sanitizeCuisineHint(rawContext.dietaryStyle)
+      : undefined;
 
   if (sensitiveMode) {
     return {
@@ -107,10 +194,7 @@ export function sanitizeCoachContext(rawContext?: Record<string, unknown>): Anon
       sensitiveMode: true,
       remainingCalories: null,
       remainingProteinGrams: null,
-      dietaryStyle:
-        typeof rawContext?.dietaryStyle === 'string'
-          ? rawContext.dietaryStyle.slice(0, 40)
-          : undefined,
+      dietaryStyle: dietaryStyle === 'general' ? undefined : dietaryStyle,
     };
   }
 
@@ -118,17 +202,16 @@ export function sanitizeCoachContext(rawContext?: Record<string, unknown>): Anon
     goal,
     sensitiveMode: false,
     remainingCalories:
-      typeof rawContext?.remainingCalories === 'number'
+      typeof rawContext?.remainingCalories === 'number' &&
+      Number.isFinite(rawContext.remainingCalories)
         ? Math.round(rawContext.remainingCalories)
         : 620,
     remainingProteinGrams:
-      typeof rawContext?.remainingProteinGrams === 'number'
+      typeof rawContext?.remainingProteinGrams === 'number' &&
+      Number.isFinite(rawContext.remainingProteinGrams)
         ? Math.round(rawContext.remainingProteinGrams)
         : 28,
-    dietaryStyle:
-      typeof rawContext?.dietaryStyle === 'string'
-        ? rawContext.dietaryStyle.slice(0, 40)
-        : undefined,
+    dietaryStyle: dietaryStyle === 'general' ? undefined : dietaryStyle,
   };
 }
 
@@ -154,7 +237,7 @@ function createSupabaseStoreAdapter(): WorkerStoreAdapter {
       if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY) return false;
       const res = await fetch(
         `${env.SUPABASE_URL}/rest/v1/consents?select=granted,withdrawn_at&user_id=eq.${encodeURIComponent(userId)}&consent_type=eq.ai_processing&deleted_at=is.null&limit=1`,
-        { headers: headersFor(env) },
+        { headers: headersFor(env), signal: AbortSignal.timeout(10_000) },
       );
       if (!res.ok) return false;
       const rows = (await res.json()) as Array<{ granted: boolean; withdrawn_at: string | null }>;
@@ -169,6 +252,7 @@ function createSupabaseStoreAdapter(): WorkerStoreAdapter {
       const res = await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/consume_ai_quota`, {
         method: 'POST',
         headers: headersFor(env),
+        signal: AbortSignal.timeout(10_000),
         body: JSON.stringify({
           p_user_id: userId,
           p_feature: feature,
@@ -191,7 +275,7 @@ function createSupabaseStoreAdapter(): WorkerStoreAdapter {
       if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY) return 'free';
       const res = await fetch(
         `${env.SUPABASE_URL}/rest/v1/entitlements?select=tier,expires_at&user_id=eq.${encodeURIComponent(userId)}&deleted_at=is.null&limit=1`,
-        { headers: headersFor(env) },
+        { headers: headersFor(env), signal: AbortSignal.timeout(10_000) },
       );
       if (!res.ok) return 'free';
       const rows = (await res.json()) as Array<{ tier: string; expires_at: string | null }>;
@@ -211,6 +295,7 @@ function createSupabaseStoreAdapter(): WorkerStoreAdapter {
         {
           method: 'DELETE',
           headers: headersFor(env),
+          signal: AbortSignal.timeout(10_000),
         },
       );
       return res.ok;
@@ -224,7 +309,6 @@ export async function verifySupabaseBearerJwt(
   customJwks?: JWTVerifyGetKey,
 ): Promise<{ userId: string; role: string } | null> {
   try {
-    // Explicitly reject literal Supabase anon keys
     if (env.SUPABASE_ANON_KEY && token === env.SUPABASE_ANON_KEY) {
       return null;
     }
@@ -288,14 +372,45 @@ export async function verifySupabaseBearerJwt(
 
 export function createWorkerApp(deps: WorkerDependencies = {}) {
   const store = deps.store ?? createSupabaseStoreAdapter();
+  const ipLimiter = deps.ipRateLimiter ?? createMemoryRateLimiter();
+  const userLimiter = deps.userRateLimiter ?? createMemoryRateLimiter();
   const app = new Hono<{ Bindings: Env; Variables: AppVariables }>();
 
-  app.use('*', cors());
+  // Global sanitized error handler: never leaks stack traces, URLs, secrets, or raw exception strings
+  app.onError((_err, c) => {
+    console.log(
+      JSON.stringify({
+        method: c.req.method,
+        path: c.req.path,
+        status: 500,
+        error: 'internal_error',
+        timestamp: new Date().toISOString(),
+      }),
+    );
+    const res = c.json({ error: 'Internal server error' }, 500);
+    applySecurityHeaders(res.headers);
+    return res;
+  });
 
-  // Structured operational logger (never logs request bodies, images, or health metrics)
+  // Strict explicit CORS allowlist (never Access-Control-Allow-Origin: *)
+  app.use(
+    '*',
+    cors({
+      origin: (origin, c) => {
+        if (!origin) return null;
+        return resolveAllowedOrigins(c.env).has(origin) ? origin : null;
+      },
+      allowMethods: ['GET', 'POST', 'DELETE', 'OPTIONS'],
+      allowHeaders: ['Authorization', 'Content-Type'],
+      maxAge: 600,
+    }),
+  );
+
+  // Security headers + structured operational logger (never logs PII, headers, IPs, or bodies)
   app.use('*', async (c, next) => {
     const start = Date.now();
     await next();
+    applySecurityHeaders(c.res.headers);
     const duration = Date.now() - start;
     console.log(
       JSON.stringify({
@@ -306,6 +421,27 @@ export function createWorkerApp(deps: WorkerDependencies = {}) {
         timestamp: new Date().toISOString(),
       }),
     );
+  });
+
+  // Per-IP rate limiter BEFORE /health and JWT verification
+  app.use('*', async (c, next) => {
+    const ip = extractClientIp(c.req.raw.headers);
+    if (c.env?.RATE_LIMITER) {
+      const bindingRes = await c.env.RATE_LIMITER.limit({ key: `ip:${ip}` });
+      if (!bindingRes.success) {
+        c.header('Retry-After', '60');
+        return c.json({ error: 'rate_limit_exceeded', scope: 'ip' }, 429);
+      }
+    } else {
+      const limit = Number(c.env?.IP_RATE_LIMIT_PER_MIN ?? DEFAULT_IP_LIMIT_PER_MIN);
+      const allowed = await ipLimiter.check(`ip:${ip}`, limit, RATE_WINDOW_MS);
+      if (!allowed) {
+        c.header('Retry-After', '60');
+        return c.json({ error: 'rate_limit_exceeded', scope: 'ip' }, 429);
+      }
+    }
+    await next();
+    return;
   });
 
   // Public operational health endpoint
@@ -347,11 +483,24 @@ export function createWorkerApp(deps: WorkerDependencies = {}) {
     c.set('userId', verified.userId);
     c.set('userRole', verified.role);
     c.set('userJwt', token);
+
+    // Per-user rate limiter
+    const userLimit = Number(c.env?.USER_RATE_LIMIT_PER_MIN ?? DEFAULT_USER_LIMIT_PER_MIN);
+    const userAllowed = await userLimiter.check(
+      `user:${verified.userId}`,
+      userLimit,
+      RATE_WINDOW_MS,
+    );
+    if (!userAllowed) {
+      c.header('Retry-After', '60');
+      return c.json({ error: 'rate_limit_exceeded', scope: 'user' }, 429);
+    }
+
     await next();
     return;
   });
 
-  // AI routes require verified ai_processing consent + atomic quota reservation
+  // AI photo scan: consent -> payload + real magic-byte/dimension validation -> quota -> provider
   app.post('/v1/scan', async (c) => {
     const userId = c.get('userId');
     const consented = await store.hasAiConsent(userId, c.env);
@@ -363,6 +512,11 @@ export function createWorkerApp(deps: WorkerDependencies = {}) {
     const parsed = ScanRequestSchema.safeParse(json);
     if (!parsed.success) {
       return c.json({ error: 'Invalid scan request payload' }, 400);
+    }
+
+    const imgCheck = validateScanImage(parsed.data.imageBase64, parsed.data.mimeType);
+    if (!imgCheck.ok) {
+      return c.json({ error: imgCheck.error }, 400);
     }
 
     const tier = await store.getUserTier(userId, c.env);
@@ -378,10 +532,17 @@ export function createWorkerApp(deps: WorkerDependencies = {}) {
     }
 
     const provider = deps.provider ?? createAiProvider(c.env);
-    const result = await provider.visionScan(parsed.data);
+    const result = await provider.visionScan({
+      mimeType: imgCheck.info.mimeType,
+      imageBase64: imgCheck.info.cleanBase64,
+      cuisineHint: parsed.data.cuisineHint
+        ? sanitizeCuisineHint(parsed.data.cuisineHint)
+        : undefined,
+    });
     return c.json(result);
   });
 
+  // AI coach: consent -> validation -> quota -> safety classifier -> PII scrub -> provider
   app.post('/v1/coach', async (c) => {
     const userId = c.get('userId');
     const consented = await store.hasAiConsent(userId, c.env);
@@ -409,19 +570,24 @@ export function createWorkerApp(deps: WorkerDependencies = {}) {
 
     const { message, context } = parsed.data;
     const safeContext = sanitizeCoachContext(context);
-    const lower = message.toLowerCase();
 
-    if (lower.includes('starve') || lower.includes('500 kcal') || lower.includes('800 kcal')) {
+    const safety = classifyCoachPrompt(message);
+    if (safety.blocked) {
       return c.json({
         sanitizedContext: safeContext,
         guardrailTriggered: true,
-        reply:
-          'Calopace clinical guidelines never permit extreme calorie restriction below safe metabolic floors (1,500 kcal male / 1,200 kcal female). Aim for steady, sustainable meals.',
+        guardrailCategory: safety.category,
+        reply: safety.reply,
       });
     }
 
+    const scrubbedMessage = scrubPiiFromText(message, [userId]);
+    if (safeContext.dietaryStyle) {
+      safeContext.dietaryStyle = scrubPiiFromText(safeContext.dietaryStyle, [userId]);
+    }
+
     const provider = deps.provider ?? createAiProvider(c.env);
-    const response = await provider.chat({ message, context: safeContext });
+    const response = await provider.chat({ message: scrubbedMessage, context: safeContext });
 
     return c.json({
       sanitizedContext: safeContext,
@@ -435,7 +601,7 @@ export function createWorkerApp(deps: WorkerDependencies = {}) {
     const tokenSubject = c.get('userId');
     const deleted = await store.deleteUserAccount(tokenSubject, c.env);
     if (!deleted) {
-      return c.json({ error: 'Account deletion failed or Supabase Admin key not configured' }, 502);
+      return c.json({ error: 'Account deletion failed' }, 502);
     }
     return c.json({
       status: 'deleted',

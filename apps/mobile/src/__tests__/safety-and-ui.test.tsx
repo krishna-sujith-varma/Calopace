@@ -1,7 +1,7 @@
 import React from 'react';
 import { AccessibilityInfo, Platform, Text } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react-native';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import OnboardingScreen from '../../app/onboarding';
 import MeScreen from '../../app/(tabs)/me';
 import UiGalleryScreen from '../../app/dev/ui-gallery';
@@ -10,18 +10,43 @@ import { Screen } from '../components/ui/Screen';
 import { ThemeProvider } from '../theme';
 import { useAuthStore } from '../stores/authStore';
 import { useTodayStore } from '../stores/todayStore';
+import { supabase } from '../lib/supabase';
 
 describe('Onboarding Safety Paths (Under-18, Blocked, Caution)', () => {
   beforeEach(() => {
     useAuthStore.getState().signOut();
-    useTodayStore.getState().setTargets({
-      calories: 2100,
-      protein: 140,
-      carbs: 210,
-      fat: 65,
-      water: 2500,
-      steps: 10000,
-    });
+    useTodayStore.getState().resetStore();
+
+    jest.spyOn(supabase, 'from').mockImplementation(
+      () =>
+        ({
+          select: () => ({
+            eq: () => ({
+              eq: () => ({
+                order: () => ({
+                  limit: () => ({
+                    maybeSingle: async () => ({ data: null, error: null }),
+                  }),
+                }),
+              }),
+              maybeSingle: async () => ({ data: null, error: null }),
+              then: (resolve: (val: unknown) => unknown) =>
+                Promise.resolve({ data: [], error: null }).then(resolve),
+            }),
+          }),
+          upsert: async () => ({ data: null, error: null }),
+          update: () => ({
+            eq: () => ({
+              eq: async () => ({ data: null, error: null }),
+            }),
+          }),
+          insert: async () => ({ data: null, error: null }),
+        }) as unknown as ReturnType<typeof supabase.from>,
+    );
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
   });
 
   it('blocks under-18 users and disables progression', async () => {
@@ -39,6 +64,14 @@ describe('Onboarding Safety Paths (Under-18, Blocked, Caution)', () => {
   });
 
   it('blocked path (eating disorder history): withholds all calorie, macro, and weight targets', async () => {
+    useAuthStore.getState().setSession({
+      access_token: 'tok-ed',
+      refresh_token: 'ref-ed',
+      token_type: 'bearer',
+      expires_in: 3600,
+      user: { id: 'user-ed-1', email: 'ed@calopace.test' },
+    } as never);
+
     await render(
       <ThemeProvider>
         <OnboardingScreen />
@@ -46,7 +79,7 @@ describe('Onboarding Safety Paths (Under-18, Blocked, Caution)', () => {
     );
 
     await fireEvent.press(screen.getByText('SIGN IN & CONTINUE'));
-    expect(screen.getByText('History of Eating Disorder')).toBeTruthy();
+    await waitFor(() => expect(screen.getByText('History of Eating Disorder')).toBeTruthy());
 
     const switches = screen.getAllByRole('switch');
     await fireEvent(switches[0]!, 'valueChange', true);
@@ -60,6 +93,10 @@ describe('Onboarding Safety Paths (Under-18, Blocked, Caution)', () => {
     expect(screen.queryByText('Macros (P/C/F)')).toBeNull();
 
     await fireEvent.press(screen.getByText('START MY PLAN'));
+    await waitFor(() => {
+      const authState = useAuthStore.getState();
+      expect(authState.isOnboarded).toBe(true);
+    });
     const authState = useAuthStore.getState();
     const todayState = useTodayStore.getState();
     expect(authState.safetyStatus).toBe('blocked');
@@ -71,6 +108,14 @@ describe('Onboarding Safety Paths (Under-18, Blocked, Caution)', () => {
   });
 
   it('caution path (high BMI > 35): permits targets and marks caution status in store', async () => {
+    useAuthStore.getState().setSession({
+      access_token: 'tok-bmi',
+      refresh_token: 'ref-bmi',
+      token_type: 'bearer',
+      expires_in: 3600,
+      user: { id: 'user-bmi-1', email: 'bmi@calopace.test' },
+    } as never);
+
     await render(
       <ThemeProvider>
         <OnboardingScreen />
@@ -78,6 +123,7 @@ describe('Onboarding Safety Paths (Under-18, Blocked, Caution)', () => {
     );
 
     await fireEvent.press(screen.getByText('SIGN IN & CONTINUE'));
+    await waitFor(() => expect(screen.getByDisplayValue('82')).toBeTruthy());
     const weightInput = screen.getByDisplayValue('82');
     await fireEvent.changeText(weightInput, '125');
 
@@ -87,6 +133,10 @@ describe('Onboarding Safety Paths (Under-18, Blocked, Caution)', () => {
     expect(screen.getByText('Macros (P/C/F)')).toBeTruthy();
 
     await fireEvent.press(screen.getByText('START MY PLAN'));
+    await waitFor(() => {
+      const authState = useAuthStore.getState();
+      expect(authState.isOnboarded).toBe(true);
+    });
     const authState = useAuthStore.getState();
     expect(authState.safetyStatus).toBe('caution');
     expect(authState.allowsCalorieTargets).toBe(true);

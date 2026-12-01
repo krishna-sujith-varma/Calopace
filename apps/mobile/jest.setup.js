@@ -3,6 +3,28 @@ process.env.EXPO_PUBLIC_SUPABASE_URL =
 process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY =
   process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY || 'test-anon-key-not-real';
 
+jest.mock('expo-secure-store', () => {
+  const store = new Map();
+  return {
+    __mockStore: store,
+    getItemAsync: jest.fn(async (key) => (store.has(key) ? store.get(key) : null)),
+    setItemAsync: jest.fn(async (key, value) => {
+      store.set(key, String(value));
+    }),
+    deleteItemAsync: jest.fn(async (key) => {
+      store.delete(key);
+    }),
+  };
+});
+
+jest.mock('react-native-health-connect', () => ({
+  SdkAvailabilityStatus: { SDK_AVAILABLE: 3, SDK_UNAVAILABLE: 1 },
+  getSdkStatus: jest.fn(async () => 1),
+  initialize: jest.fn(async () => false),
+  requestPermission: jest.fn(async () => []),
+  readRecords: jest.fn(async () => ({ records: [] })),
+}));
+
 jest.mock('expo-haptics', () => ({
   impactAsync: jest.fn(),
   notificationAsync: jest.fn(),
