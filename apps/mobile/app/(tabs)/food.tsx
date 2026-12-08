@@ -1,6 +1,7 @@
 import React, { type ComponentRef, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocalSearchParams } from 'expo-router';
 import {
+  Modal,
   Platform,
   ScrollView,
   StyleSheet,
@@ -18,6 +19,7 @@ import {
   Plus,
   QrCode,
   Search,
+  SlidersHorizontal,
   Sparkles,
   Star,
   Trash2,
@@ -159,7 +161,9 @@ export default function FoodScreen() {
     typeof routeParams.q === 'string' ? routeParams.q : '',
   );
   const [cookingFilter, setCookingFilter] = useState<CookingFilter>('all');
+  const [sourceFilter, setSourceFilter] = useState<'all' | 'verified' | 'recipe' | 'user'>('all');
   const [includeAllFoods, setIncludeAllFoods] = useState(false);
+  const [filterSheetOpen, setFilterSheetOpen] = useState(false);
   const [fullDbExpanded, setFullDbExpanded] = useState(false);
   const [expandedVariants, setExpandedVariants] = useState<Record<string, boolean>>({});
   const [prefsDismissed, setPrefsDismissed] = useState(false);
@@ -170,7 +174,7 @@ export default function FoodScreen() {
   );
   const [createModalMode, setCreateModalMode] = useState<CreateModalMode>(
     routeParams.action === 'build'
-      ? 'recipe'
+      ? 'recipe_meal'
       : routeParams.action === 'create'
         ? 'custom_food'
         : 'menu',
@@ -185,7 +189,7 @@ export default function FoodScreen() {
       setCreateModalMode('custom_food');
       setCreateModalOpen(true);
     } else if (routeParams.action === 'build') {
-      setCreateModalMode('recipe');
+      setCreateModalMode('recipe_meal');
       setCreateModalOpen(true);
     }
   }, [routeParams.q, routeParams.action]);
@@ -300,13 +304,27 @@ export default function FoodScreen() {
     [inlineAmount, trimmedQuery],
   );
 
+  const matchesSourceFilter = (food: FoodCatalogItem): boolean => {
+    if (sourceFilter === 'all') return true;
+    const lvl = food.trust_level ?? (food.source === 'dish_template' ? 'recipe' : food.is_verified ? 'verified' : 'user');
+    return lvl === sourceFilter;
+  };
+
   const commonGroups: CollapsedVariantGroup[] = useMemo(
-    () => searchResult.collapsedGroups.filter((g) => g.isCommonTier).slice(0, 15),
-    [searchResult.collapsedGroups],
+    () =>
+      searchResult.collapsedGroups
+        .filter((g) => g.isCommonTier && matchesSourceFilter(g.primary))
+        .slice(0, 15),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [searchResult.collapsedGroups, sourceFilter],
   );
   const fullDbGroups: CollapsedVariantGroup[] = useMemo(
-    () => searchResult.collapsedGroups.filter((g) => !g.isCommonTier).slice(0, 20),
-    [searchResult.collapsedGroups],
+    () =>
+      searchResult.collapsedGroups
+        .filter((g) => !g.isCommonTier && matchesSourceFilter(g.primary))
+        .slice(0, 20),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [searchResult.collapsedGroups, sourceFilter],
   );
   const popularFoods = useMemo(
     () => searchResult.commonItems.slice(0, 10),
@@ -1093,16 +1111,15 @@ export default function FoodScreen() {
         </View>
       </ScrollView>
 
-      {/* ONE Unified Search Bar + "+ Create" Trigger */}
+      {/* ONE Unified Search Bar + Filter Icon + "+ Create" Trigger */}
       <View style={styles.searchRow}>
         <GlassSurface
-          style={[
-            styles.searchBox,
-            {
-              borderColor: colors.glassBorderHighlight,
-              borderRadius: radius.pill,
-            },
-          ]}
+          contentStyle={styles.searchBox}
+          style={{
+            flex: 1,
+            borderColor: colors.glassBorderHighlight,
+            borderRadius: radius.pill,
+          }}
         >
           <Search color={colors.outline} size={18} />
           <TextInput
@@ -1128,6 +1145,35 @@ export default function FoodScreen() {
             </TouchableOpacity>
           )}
         </GlassSurface>
+
+        <TouchableOpacity
+          onPress={() => setFilterSheetOpen(true)}
+          accessibilityRole="button"
+          accessibilityLabel="Food filters"
+          style={[
+            styles.filterIconBtn,
+            {
+              borderRadius: radius.pill,
+              borderColor:
+                includeAllFoods || cookingFilter !== 'all' || sourceFilter !== 'all'
+                  ? colors.primary
+                  : colors.outlineVariant,
+              backgroundColor:
+                includeAllFoods || cookingFilter !== 'all' || sourceFilter !== 'all'
+                  ? colors.overlayPill
+                  : colors.surfaceContainer,
+            },
+          ]}
+        >
+          <SlidersHorizontal
+            color={
+              includeAllFoods || cookingFilter !== 'all' || sourceFilter !== 'all'
+                ? colors.primary
+                : colors.textPrimary
+            }
+            size={18}
+          />
+        </TouchableOpacity>
 
         <TouchableOpacity
           onPress={() => {
@@ -1199,64 +1245,6 @@ export default function FoodScreen() {
       {/* ACTIVE SEARCH RESULTS */}
       {isSearching ? (
         <View style={styles.sectionStack}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-            <View style={styles.filterRow}>
-              <TouchableOpacity
-                onPress={() => setIncludeAllFoods((v) => !v)}
-                accessibilityRole="button"
-                accessibilityLabel="Include all foods"
-                accessibilityState={{ selected: includeAllFoods }}
-                style={[
-                  styles.filterChip,
-                  {
-                    borderRadius: radius.pill,
-                    borderColor: includeAllFoods ? colors.primary : colors.outlineVariant,
-                    backgroundColor: includeAllFoods ? colors.primary : colors.surfaceContainer,
-                  },
-                ]}
-              >
-                <Text
-                  style={[
-                    typography.labelSm,
-                    { color: includeAllFoods ? colors.onPrimary : colors.textPrimary },
-                  ]}
-                >
-                  Include all foods
-                  {searchResult.excludedByDietCount > 0 && !includeAllFoods
-                    ? ` (${searchResult.excludedByDietCount} filtered)`
-                    : ''}
-                </Text>
-              </TouchableOpacity>
-
-              {(['all', 'cooked', 'raw'] as const).map((st) => {
-                const active = cookingFilter === st;
-                return (
-                  <TouchableOpacity
-                    key={st}
-                    onPress={() => setCookingFilter(st)}
-                    style={[
-                      styles.filterChip,
-                      {
-                        borderRadius: radius.pill,
-                        borderColor: active ? colors.primary : colors.outlineVariant,
-                        backgroundColor: active ? colors.overlayPill : colors.surfaceContainer,
-                      },
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        typography.labelSm,
-                        { color: active ? colors.primary : colors.textPrimary },
-                      ]}
-                    >
-                      {st === 'all' ? 'All States' : st === 'cooked' ? 'Cooked' : 'Raw'}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-          </ScrollView>
-
           {searchResult.items.length === 0 ? (
             <GlassCard style={styles.emptyCard}>
               <Text style={[typography.titleMd, { color: colors.textPrimary }]}>
@@ -1325,7 +1313,8 @@ export default function FoodScreen() {
                     ]}
                   >
                     <Text style={[typography.labelLg, { color: colors.primary, flex: 1 }]}>
-                      More from the full database ({fullDbGroups.length} matches)
+                      More from the full database ({fullDbGroups.length}{' '}
+                      {fullDbGroups.length === 1 ? 'match' : 'matches'})
                     </Text>
                     {fullDbExpanded ? (
                       <ChevronUp color={colors.primary} size={18} />
@@ -1601,6 +1590,143 @@ export default function FoodScreen() {
         }
         onSaveQuickAdd={(input) => void handleSaveQuickAdd(input)}
       />
+
+      {/* Food Filters Sheet (Diet, Allergens, Cooked/Raw, Source) */}
+      <Modal
+        visible={filterSheetOpen}
+        animationType="fade"
+        transparent
+        onRequestClose={() => setFilterSheetOpen(false)}
+      >
+        <View style={styles.filterModalBackdrop}>
+          <View
+            style={[
+              styles.filterModalCard,
+              {
+                backgroundColor: colors.surfaceContainer,
+                borderColor: colors.glassBorderHighlight,
+                borderRadius: radius.lg,
+              },
+            ]}
+          >
+            <View style={styles.header}>
+              <Text style={[typography.titleMd, { color: colors.textPrimary }]}>Food Filters</Text>
+              <TouchableOpacity
+                onPress={() => setFilterSheetOpen(false)}
+                accessibilityRole="button"
+                accessibilityLabel="Close food filters"
+                style={styles.clearBtn}
+              >
+                <X color={colors.textPrimary} size={18} />
+              </TouchableOpacity>
+            </View>
+
+            <View style={styles.sectionStack}>
+              <Text style={[typography.labelSm, { color: colors.outline }]}>Diet</Text>
+              <TouchableOpacity
+                onPress={() => setIncludeAllFoods((v) => !v)}
+                accessibilityRole="button"
+                accessibilityLabel="Include all foods"
+                accessibilityState={{ selected: includeAllFoods }}
+                style={[
+                  styles.filterChip,
+                  {
+                    borderRadius: radius.pill,
+                    borderColor: includeAllFoods ? colors.primary : colors.outlineVariant,
+                    backgroundColor: includeAllFoods ? colors.primary : colors.surface,
+                  },
+                ]}
+              >
+                <Text
+                  style={[
+                    typography.labelSm,
+                    { color: includeAllFoods ? colors.onPrimary : colors.textPrimary },
+                  ]}
+                >
+                  Include all foods
+                  {searchResult.excludedByDietCount > 0 && !includeAllFoods
+                    ? ` (${searchResult.excludedByDietCount} filtered)`
+                    : ''}
+                </Text>
+              </TouchableOpacity>
+
+              <Text style={[typography.labelSm, { color: colors.outline }]}>Allergens</Text>
+              <Text style={[typography.bodySm, { color: colors.textSecondary }]}>
+                {profile?.allergens && profile.allergens.length > 0
+                  ? `Avoiding: ${profile.allergens.map((a) => ALLERGEN_LABELS[a] ?? a).join(', ')}`
+                  : 'No allergen filters set'}
+              </Text>
+
+              <Text style={[typography.labelSm, { color: colors.outline }]}>Cooked / Raw</Text>
+              <View style={styles.filterRow}>
+                {(['all', 'cooked', 'raw'] as const).map((st) => {
+                  const active = cookingFilter === st;
+                  return (
+                    <TouchableOpacity
+                      key={st}
+                      onPress={() => setCookingFilter(st)}
+                      style={[
+                        styles.filterChip,
+                        {
+                          borderRadius: radius.pill,
+                          borderColor: active ? colors.primary : colors.outlineVariant,
+                          backgroundColor: active ? colors.overlayPill : colors.surface,
+                        },
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          typography.labelSm,
+                          { color: active ? colors.primary : colors.textPrimary },
+                        ]}
+                      >
+                        {st === 'all' ? 'All States' : st === 'cooked' ? 'Cooked' : 'Raw'}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+
+              <Text style={[typography.labelSm, { color: colors.outline }]}>Source</Text>
+              <View style={[styles.filterRow, { flexWrap: 'wrap' }]}>
+                {(
+                  [
+                    { id: 'all', label: 'All Sources' },
+                    { id: 'verified', label: 'Verified' },
+                    { id: 'recipe', label: 'Standard Recipe' },
+                    { id: 'user', label: 'My Foods' },
+                  ] as const
+                ).map((src) => {
+                  const active = sourceFilter === src.id;
+                  return (
+                    <TouchableOpacity
+                      key={src.id}
+                      onPress={() => setSourceFilter(src.id)}
+                      style={[
+                        styles.filterChip,
+                        {
+                          borderRadius: radius.pill,
+                          borderColor: active ? colors.primary : colors.outlineVariant,
+                          backgroundColor: active ? colors.overlayPill : colors.surface,
+                        },
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          typography.labelSm,
+                          { color: active ? colors.primary : colors.textPrimary },
+                        ]}
+                      >
+                        {src.label}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </Screen>
   );
 }
@@ -1630,24 +1756,42 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   searchBox: {
-    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     minHeight: 48,
     paddingHorizontal: 14,
+    paddingVertical: 2,
     gap: 8,
-    borderWidth: 1,
   },
   searchInput: {
     flex: 1,
     fontSize: 15,
     minHeight: 44,
+    paddingVertical: 4,
   },
   clearBtn: {
     width: 36,
     height: 36,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  filterIconBtn: {
+    width: 48,
+    minHeight: 48,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  filterModalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(6, 8, 14, 0.72)',
+    justifyContent: 'center',
+    padding: 20,
+  },
+  filterModalCard: {
+    borderWidth: 1,
+    padding: 18,
+    gap: 12,
   },
   createBtn: {
     minHeight: 48,
