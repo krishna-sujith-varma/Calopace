@@ -138,6 +138,7 @@ export function computeTrayEntryNutrition(entry: TrayItemEntry) {
   if (entry.food.dishTemplate) {
     return computeDishNutritionWithCustomOil(entry.food, {
       overrideOilGrams: entry.oilGrams,
+      overrideIngredients: entry.overrideIngredients,
       targetPortionGrams: entry.grams,
     });
   }
@@ -533,6 +534,7 @@ export default function FoodScreen() {
     nextQuantity: number,
     nextUnit: string,
     nextOilGrams?: number,
+    nextOverrideIngredients?: Record<string, number>,
   ) => {
     const safeQty = Math.max(0.25, nextQuantity);
     setTrayItems((prev) =>
@@ -551,6 +553,10 @@ export default function FoodScreen() {
           unit: nextUnit,
           grams: Math.round(resolved.grams * 10) / 10,
           oilGrams: nextOilGrams !== undefined ? nextOilGrams : entry.oilGrams,
+          overrideIngredients:
+            nextOverrideIngredients !== undefined
+              ? nextOverrideIngredients
+              : entry.overrideIngredients,
         };
       }),
     );
