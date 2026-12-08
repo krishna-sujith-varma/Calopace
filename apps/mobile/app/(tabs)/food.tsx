@@ -1333,6 +1333,7 @@ export default function FoodScreen() {
         <View style={styles.sectionStack}>
           {showPreferencesPrompt && (
             <FoodPreferencesCard
+              countryCode={profile?.country_code}
               initialDiet={profile?.diet_type}
               initialCuisines={profile?.cuisines}
               initialAllergens={profile?.allergens}
