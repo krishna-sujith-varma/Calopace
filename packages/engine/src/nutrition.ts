@@ -672,6 +672,8 @@ export const GLOBAL_FOOD_UNITS = [
   'ml',
   'fl oz',
   'cup',
+  'glass',
+  'plate',
   'tbsp',
   'tsp',
   'piece',
@@ -684,6 +686,7 @@ export const SOUTH_ASIAN_REGIONAL_UNITS = ['katori', 'roti'] as const;
 const SOUTH_ASIAN_COUNTRIES = new Set(['IN', 'PK', 'BD', 'NP', 'LK', 'BT']);
 const SOUTH_ASIAN_CUISINES = new Set([
   'south_asian',
+  'south_indian',
   'andhra',
   'telangana',
   'hyderabadi',
@@ -692,9 +695,11 @@ const SOUTH_ASIAN_CUISINES = new Set([
   'karnataka',
   'north_indian',
   'punjabi',
+  'rajasthani',
   'gujarati',
   'bengali',
   'maharashtrian',
+  'indian_street_food',
   'pan_indian',
 ]);
 

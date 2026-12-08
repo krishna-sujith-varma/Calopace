@@ -14,6 +14,7 @@ import {
   type GlobalDishDiet,
   type GlobalDishMealSlot,
 } from './global-dishes.data';
+import { INDIAN_400_DISH_BLUEPRINTS } from './indian-dishes-400.data';
 
 export interface DishTemplateIngredient {
   foodId: string;
@@ -157,6 +158,24 @@ const BASE_FDC_MAP: Record<string, number> = {
   sweet_corn: 169363, // Corn, sweet, white, canned
   mayo: 171009, // Salad dressing, mayonnaise, regular
   water: 173647, // Beverages, water, tap, drinking (0 kcal cooking/steaming hydration)
+  tea_brewed: 173227, // Beverages, tea, black, brewed
+  coffee_brewed: 171881, // Beverages, coffee, brewed
+  bagel_plain: 174899, // Bagels, plain
+  cream_cheese: 2346385, // Cream cheese, full fat, block
+  jam: 169641, // Jams and preserves
+  millet_cooked: 168871, // Millet, cooked
+  millet_raw: 169702, // Millet, raw
+  cabbage_raw: 169975, // Cabbage, raw
+  carrot_cooked: 170394, // Carrots, cooked
+  tilapia_cooked: 175177, // Fish, tilapia, cooked
+  pumpkin_cooked: 168449, // Pumpkin, cooked
+  puffed_rice: 171651, // Puffed rice
+  tamarind: 167763, // Tamarinds, raw
+  cashew: 169421, // Cashew nuts
+  dates: 168191, // Dates, medjool
+  cornmeal: 168867, // Cornmeal, yellow
+  sorghum_flour: 2512373, // Flour, sorghum
+  seaweed_agar: 169280, // Seaweed, agar, raw
 };
 
 const DISH_BLUEPRINTS: DishBlueprint[] = [
@@ -2236,7 +2255,13 @@ export function runBuildDishTemplates(
         'slug' | 'name' | 'category' | 'aliases' | 'defaultUnit' | 'extraServings' | 'ingredients'
       >
     >;
-  const allBlueprints: UnifiedBlueprint[] = [...DISH_BLUEPRINTS, ...GLOBAL_NEW_DISH_BLUEPRINTS];
+  const merged = [...DISH_BLUEPRINTS, ...GLOBAL_NEW_DISH_BLUEPRINTS, ...INDIAN_400_DISH_BLUEPRINTS];
+  const seenSlugs = new Set<string>();
+  const allBlueprints: UnifiedBlueprint[] = merged.filter((b) => {
+    if (seenSlugs.has(b.slug)) return false;
+    seenSlugs.add(b.slug);
+    return true;
+  });
 
   const templates: DishTemplate[] = allBlueprints.map((bp, idx) => {
     const resolvedIngredients: DishTemplateIngredient[] = bp.ingredients.map((spec) => {
