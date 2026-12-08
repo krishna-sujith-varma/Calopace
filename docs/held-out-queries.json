@@ -1,0 +1,565 @@
+{
+  "_readme": "HELD-OUT benchmark written by Claude, not seen by AntiGravity while building search. Run it ONCE and report; then you may fix misses, but do not tune only to these queries. Pass rules: normal queries pass if any expect_any keyword appears in the display name or aliases of one of the top 3 results; top1_not_recipe means the top result must not have trust_level 'recipe' (a plain food should beat a composite dish); allow_fallback passes if a generic match is in the top 3 OR the Create food / Quick add fallback is offered; nonsense queries must return no results and offer the fallback. Targets: top-3 pass >= 90% overall, 0 dead ends, all misses listed with their top 5 results.",
+  "queries": [
+    {
+      "category": "plain_ingredient",
+      "query": "banana",
+      "expect_any": ["banana"],
+      "top1_not_recipe": true
+    },
+    {
+      "category": "plain_ingredient",
+      "query": "almonds",
+      "expect_any": ["almond"],
+      "top1_not_recipe": true
+    },
+    {
+      "category": "plain_ingredient",
+      "query": "olive oil",
+      "expect_any": ["olive oil"],
+      "top1_not_recipe": true
+    },
+    {
+      "category": "plain_ingredient",
+      "query": "rolled oats",
+      "expect_any": ["oat"],
+      "top1_not_recipe": true
+    },
+    {
+      "category": "plain_ingredient",
+      "query": "greek yogurt",
+      "expect_any": ["yogurt"],
+      "top1_not_recipe": true
+    },
+    {
+      "category": "plain_ingredient",
+      "query": "tofu",
+      "expect_any": ["tofu"],
+      "top1_not_recipe": true
+    },
+    {
+      "category": "plain_ingredient",
+      "query": "salmon",
+      "expect_any": ["salmon"],
+      "top1_not_recipe": true
+    },
+    {
+      "category": "plain_ingredient",
+      "query": "brown rice cooked",
+      "expect_any": ["brown rice"],
+      "top1_not_recipe": true
+    },
+    {
+      "category": "plain_ingredient",
+      "query": "black beans cooked",
+      "expect_any": ["black bean"],
+      "top1_not_recipe": true
+    },
+    {
+      "category": "plain_ingredient",
+      "query": "lentils cooked",
+      "expect_any": ["lentil"],
+      "top1_not_recipe": true
+    },
+    {
+      "category": "plain_ingredient",
+      "query": "broccoli",
+      "expect_any": ["broccoli"],
+      "top1_not_recipe": true
+    },
+    {
+      "category": "plain_ingredient",
+      "query": "sweet potato",
+      "expect_any": ["sweet potato"],
+      "top1_not_recipe": true
+    },
+    {
+      "category": "plain_ingredient",
+      "query": "avocado",
+      "expect_any": ["avocado"],
+      "top1_not_recipe": true
+    },
+    {
+      "category": "plain_ingredient",
+      "query": "peanut butter",
+      "expect_any": ["peanut butter"],
+      "top1_not_recipe": true
+    },
+    {
+      "category": "plain_ingredient",
+      "query": "whole milk",
+      "expect_any": ["milk"],
+      "top1_not_recipe": true
+    },
+    {
+      "category": "plain_ingredient",
+      "query": "cheddar cheese",
+      "expect_any": ["cheddar"],
+      "top1_not_recipe": true
+    },
+    {
+      "category": "plain_ingredient",
+      "query": "egg white",
+      "expect_any": ["egg"],
+      "top1_not_recipe": true
+    },
+    {
+      "category": "plain_ingredient",
+      "query": "chicken thigh",
+      "expect_any": ["chicken"],
+      "top1_not_recipe": true
+    },
+    {
+      "category": "plain_ingredient",
+      "query": "ground beef",
+      "expect_any": ["beef"],
+      "top1_not_recipe": true
+    },
+    {
+      "category": "plain_ingredient",
+      "query": "canned tuna",
+      "expect_any": ["tuna"],
+      "top1_not_recipe": true
+    },
+    {
+      "category": "plain_ingredient",
+      "query": "white rice cooked",
+      "expect_any": ["rice"],
+      "top1_not_recipe": true
+    },
+    {
+      "category": "plain_ingredient",
+      "query": "spinach",
+      "expect_any": ["spinach"],
+      "top1_not_recipe": true
+    },
+    {
+      "category": "plain_ingredient",
+      "query": "apple",
+      "expect_any": ["apple"],
+      "top1_not_recipe": true
+    },
+    {
+      "category": "plain_ingredient",
+      "query": "whole wheat bread",
+      "expect_any": ["bread"],
+      "top1_not_recipe": true
+    },
+    {
+      "category": "plain_ingredient",
+      "query": "butter",
+      "expect_any": ["butter"],
+      "top1_not_recipe": true
+    },
+    {
+      "category": "dish",
+      "query": "spaghetti bolognese",
+      "expect_any": ["bolognese", "spaghetti"]
+    },
+    {
+      "category": "dish",
+      "query": "chicken tikka masala",
+      "expect_any": ["tikka"]
+    },
+    {
+      "category": "dish",
+      "query": "pad thai",
+      "expect_any": ["pad thai"]
+    },
+    {
+      "category": "dish",
+      "query": "sushi",
+      "expect_any": ["sushi", "roll"]
+    },
+    {
+      "category": "dish",
+      "query": "ramen",
+      "expect_any": ["ramen", "noodle"]
+    },
+    {
+      "category": "dish",
+      "query": "tacos",
+      "expect_any": ["taco"]
+    },
+    {
+      "category": "dish",
+      "query": "burrito",
+      "expect_any": ["burrito"]
+    },
+    {
+      "category": "dish",
+      "query": "pizza",
+      "expect_any": ["pizza"]
+    },
+    {
+      "category": "dish",
+      "query": "caesar salad",
+      "expect_any": ["caesar"]
+    },
+    {
+      "category": "dish",
+      "query": "falafel",
+      "expect_any": ["falafel"]
+    },
+    {
+      "category": "dish",
+      "query": "hummus",
+      "expect_any": ["hummus"]
+    },
+    {
+      "category": "dish",
+      "query": "shawarma",
+      "expect_any": ["shawarma", "chicken"]
+    },
+    {
+      "category": "dish",
+      "query": "bibimbap",
+      "expect_any": ["bibimbap"]
+    },
+    {
+      "category": "dish",
+      "query": "kimchi",
+      "expect_any": ["kimchi"]
+    },
+    {
+      "category": "dish",
+      "query": "pho",
+      "expect_any": ["pho", "noodle"]
+    },
+    {
+      "category": "dish",
+      "query": "butter chicken",
+      "expect_any": ["butter chicken"]
+    },
+    {
+      "category": "dish",
+      "query": "biryani",
+      "expect_any": ["biryani"]
+    },
+    {
+      "category": "dish",
+      "query": "dal",
+      "expect_any": ["dal", "lentil"]
+    },
+    {
+      "category": "dish",
+      "query": "paneer",
+      "expect_any": ["paneer"]
+    },
+    {
+      "category": "dish",
+      "query": "idli",
+      "expect_any": ["idli"]
+    },
+    {
+      "category": "dish",
+      "query": "dosa",
+      "expect_any": ["dosa"]
+    },
+    {
+      "category": "dish",
+      "query": "chapati",
+      "expect_any": ["roti", "chapati", "phulka"]
+    },
+    {
+      "category": "dish",
+      "query": "fried rice",
+      "expect_any": ["fried rice"]
+    },
+    {
+      "category": "dish",
+      "query": "dumplings",
+      "expect_any": ["dumpling"]
+    },
+    {
+      "category": "dish",
+      "query": "croissant",
+      "expect_any": ["croissant"]
+    },
+    {
+      "category": "dish",
+      "query": "pancakes",
+      "expect_any": ["pancake"]
+    },
+    {
+      "category": "dish",
+      "query": "omelette",
+      "expect_any": ["omelet", "omelette"]
+    },
+    {
+      "category": "dish",
+      "query": "french toast",
+      "expect_any": ["french toast"]
+    },
+    {
+      "category": "dish",
+      "query": "mac and cheese",
+      "expect_any": ["mac"]
+    },
+    {
+      "category": "dish",
+      "query": "fish and chips",
+      "expect_any": ["fish"]
+    },
+    {
+      "category": "dish",
+      "query": "jollof rice",
+      "expect_any": ["jollof"]
+    },
+    {
+      "category": "dish",
+      "query": "feijoada",
+      "expect_any": ["feijoada", "bean"]
+    },
+    {
+      "category": "dish",
+      "query": "moussaka",
+      "expect_any": ["moussaka"]
+    },
+    {
+      "category": "dish",
+      "query": "paella",
+      "expect_any": ["paella"]
+    },
+    {
+      "category": "dish",
+      "query": "lasagna",
+      "expect_any": ["lasagna"]
+    },
+    {
+      "category": "dish",
+      "query": "miso soup",
+      "expect_any": ["miso"]
+    },
+    {
+      "category": "dish",
+      "query": "tom yum soup",
+      "expect_any": ["tom yum"]
+    },
+    {
+      "category": "dish",
+      "query": "guacamole",
+      "expect_any": ["guacamole", "avocado"]
+    },
+    {
+      "category": "dish",
+      "query": "chili con carne",
+      "expect_any": ["chili"]
+    },
+    {
+      "category": "dish",
+      "query": "tabbouleh",
+      "expect_any": ["tabbouleh", "tabouli", "bulgur"]
+    },
+    {
+      "category": "dish",
+      "query": "shakshuka",
+      "expect_any": ["shakshuka", "egg"]
+    },
+    {
+      "category": "dish",
+      "query": "poke bowl",
+      "expect_any": ["poke", "fish"]
+    },
+    {
+      "category": "typo",
+      "query": "chiken breast",
+      "expect_any": ["chicken"]
+    },
+    {
+      "category": "typo",
+      "query": "brocoli",
+      "expect_any": ["broccoli"]
+    },
+    {
+      "category": "typo",
+      "query": "yoghurt",
+      "expect_any": ["yogurt"]
+    },
+    {
+      "category": "typo",
+      "query": "omlette",
+      "expect_any": ["omelet"]
+    },
+    {
+      "category": "typo",
+      "query": "spagetti",
+      "expect_any": ["spaghetti"]
+    },
+    {
+      "category": "typo",
+      "query": "avacado",
+      "expect_any": ["avocado"]
+    },
+    {
+      "category": "typo",
+      "query": "banannas",
+      "expect_any": ["banana"]
+    },
+    {
+      "category": "typo",
+      "query": "oatmeel",
+      "expect_any": ["oat"]
+    },
+    {
+      "category": "typo",
+      "query": "panner",
+      "expect_any": ["paneer"]
+    },
+    {
+      "category": "typo",
+      "query": "samossa",
+      "expect_any": ["samosa"]
+    },
+    {
+      "category": "regional_synonym",
+      "query": "aubergine",
+      "expect_any": ["eggplant", "aubergine"]
+    },
+    {
+      "category": "regional_synonym",
+      "query": "courgette",
+      "expect_any": ["zucchini", "courgette"]
+    },
+    {
+      "category": "regional_synonym",
+      "query": "coriander leaves",
+      "expect_any": ["coriander", "cilantro"]
+    },
+    {
+      "category": "regional_synonym",
+      "query": "capsicum",
+      "expect_any": ["pepper"]
+    },
+    {
+      "category": "regional_synonym",
+      "query": "prawns",
+      "expect_any": ["shrimp", "prawn"]
+    },
+    {
+      "category": "regional_synonym",
+      "query": "rocket",
+      "expect_any": ["arugula", "rocket"]
+    },
+    {
+      "category": "regional_synonym",
+      "query": "curd",
+      "expect_any": ["yogurt", "curd"]
+    },
+    {
+      "category": "regional_synonym",
+      "query": "mince",
+      "expect_any": ["ground", "beef", "mince"]
+    },
+    {
+      "category": "regional_synonym",
+      "query": "crisps",
+      "expect_any": ["chips"]
+    },
+    {
+      "category": "regional_synonym",
+      "query": "biscuit",
+      "expect_any": ["cookie", "biscuit", "cracker"]
+    },
+    {
+      "category": "sentence",
+      "query": "2 eggs and toast",
+      "expect_any": ["egg", "toast", "bread"]
+    },
+    {
+      "category": "sentence",
+      "query": "chicken salad with olive oil",
+      "expect_any": ["chicken", "salad"]
+    },
+    {
+      "category": "sentence",
+      "query": "rice and beans",
+      "expect_any": ["rice", "bean"]
+    },
+    {
+      "category": "sentence",
+      "query": "protein shake with banana",
+      "expect_any": ["shake", "banana", "protein"]
+    },
+    {
+      "category": "sentence",
+      "query": "oatmeal with milk and honey",
+      "expect_any": ["oat"]
+    },
+    {
+      "category": "sentence",
+      "query": "grilled cheese sandwich",
+      "expect_any": ["cheese"]
+    },
+    {
+      "category": "sentence",
+      "query": "yogurt with granola",
+      "expect_any": ["yogurt", "granola"]
+    },
+    {
+      "category": "sentence",
+      "query": "tea with milk and sugar",
+      "expect_any": ["tea"]
+    },
+    {
+      "category": "brand_or_restaurant",
+      "query": "big mac",
+      "expect_any": ["burger", "hamburger"],
+      "allow_fallback": true
+    },
+    {
+      "category": "brand_or_restaurant",
+      "query": "starbucks latte",
+      "expect_any": ["latte", "coffee"],
+      "allow_fallback": true
+    },
+    {
+      "category": "brand_or_restaurant",
+      "query": "coca cola",
+      "expect_any": ["cola"],
+      "allow_fallback": true
+    },
+    {
+      "category": "brand_or_restaurant",
+      "query": "oreo cookies",
+      "expect_any": ["cookie"],
+      "allow_fallback": true
+    },
+    {
+      "category": "brand_or_restaurant",
+      "query": "snickers bar",
+      "expect_any": ["chocolate", "candy"],
+      "allow_fallback": true
+    },
+    {
+      "category": "brand_or_restaurant",
+      "query": "kfc fried chicken",
+      "expect_any": ["fried chicken", "chicken"],
+      "allow_fallback": true
+    },
+    {
+      "category": "brand_or_restaurant",
+      "query": "subway sandwich",
+      "expect_any": ["sandwich"],
+      "allow_fallback": true
+    },
+    {
+      "category": "nonsense",
+      "query": "zzqxv",
+      "expect_any": [],
+      "expect_no_results": true
+    },
+    {
+      "category": "nonsense",
+      "query": "asdfgh jkl",
+      "expect_any": [],
+      "expect_no_results": true
+    },
+    {
+      "category": "nonsense",
+      "query": "qwertyuiop",
+      "expect_any": [],
+      "expect_no_results": true
+    }
+  ]
+}

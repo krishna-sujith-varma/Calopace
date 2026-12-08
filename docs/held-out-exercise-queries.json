@@ -1,0 +1,355 @@
+{
+  "_readme": "HELD-OUT exercise search benchmark written by Claude; not seen by AntiGravity while building. Run ONCE, report first-run numbers, then fix misses with GENERAL rules (no special-casing). Pass: any expect_any keyword appears in the display name or aliases of one of the top 3 results. allow_fallback: pass if a match is in the top 3 OR the Create exercise fallback is offered. nonsense: no results and fallback offered. Targets: top-3 >= 92% overall, 0 dead ends, list every miss with its top 5.",
+  "queries": [
+    {
+      "category": "common",
+      "query": "bench press",
+      "expect_any": ["bench press"]
+    },
+    {
+      "category": "common",
+      "query": "incline dumbbell press",
+      "expect_any": ["incline"]
+    },
+    {
+      "category": "common",
+      "query": "squat",
+      "expect_any": ["squat"]
+    },
+    {
+      "category": "common",
+      "query": "deadlift",
+      "expect_any": ["deadlift"]
+    },
+    {
+      "category": "common",
+      "query": "romanian deadlift",
+      "expect_any": ["romanian"]
+    },
+    {
+      "category": "common",
+      "query": "overhead press",
+      "expect_any": ["press"]
+    },
+    {
+      "category": "common",
+      "query": "lat pulldown",
+      "expect_any": ["pulldown"]
+    },
+    {
+      "category": "common",
+      "query": "pull up",
+      "expect_any": ["pull", "chin"]
+    },
+    {
+      "category": "common",
+      "query": "chin up",
+      "expect_any": ["chin", "pull"]
+    },
+    {
+      "category": "common",
+      "query": "barbell row",
+      "expect_any": ["row"]
+    },
+    {
+      "category": "common",
+      "query": "face pull",
+      "expect_any": ["face pull"]
+    },
+    {
+      "category": "common",
+      "query": "bicep curl",
+      "expect_any": ["curl"]
+    },
+    {
+      "category": "common",
+      "query": "hammer curl",
+      "expect_any": ["hammer"]
+    },
+    {
+      "category": "common",
+      "query": "tricep pushdown",
+      "expect_any": ["pushdown", "triceps"]
+    },
+    {
+      "category": "common",
+      "query": "skull crushers",
+      "expect_any": ["skull", "lying triceps"]
+    },
+    {
+      "category": "common",
+      "query": "leg press",
+      "expect_any": ["leg press"]
+    },
+    {
+      "category": "common",
+      "query": "leg curl",
+      "expect_any": ["leg curl", "curl"]
+    },
+    {
+      "category": "common",
+      "query": "leg extension",
+      "expect_any": ["leg extension", "extension"]
+    },
+    {
+      "category": "common",
+      "query": "calf raise",
+      "expect_any": ["calf"]
+    },
+    {
+      "category": "common",
+      "query": "hip thrust",
+      "expect_any": ["hip thrust", "glute bridge"]
+    },
+    {
+      "category": "common",
+      "query": "lunges",
+      "expect_any": ["lunge"]
+    },
+    {
+      "category": "common",
+      "query": "plank",
+      "expect_any": ["plank"]
+    },
+    {
+      "category": "common",
+      "query": "crunches",
+      "expect_any": ["crunch"]
+    },
+    {
+      "category": "common",
+      "query": "russian twist",
+      "expect_any": ["russian twist", "twist"]
+    },
+    {
+      "category": "common",
+      "query": "push up",
+      "expect_any": ["push-up", "push up", "pushup"]
+    },
+    {
+      "category": "common",
+      "query": "dips",
+      "expect_any": ["dip"]
+    },
+    {
+      "category": "common",
+      "query": "lateral raise",
+      "expect_any": ["lateral"]
+    },
+    {
+      "category": "common",
+      "query": "shrugs",
+      "expect_any": ["shrug"]
+    },
+    {
+      "category": "common",
+      "query": "cable fly",
+      "expect_any": ["fly", "crossover"]
+    },
+    {
+      "category": "common",
+      "query": "pec deck",
+      "expect_any": ["pec", "fly"]
+    },
+    {
+      "category": "common",
+      "query": "goblet squat",
+      "expect_any": ["goblet"]
+    },
+    {
+      "category": "common",
+      "query": "kettlebell swing",
+      "expect_any": ["swing", "kettlebell"]
+    },
+    {
+      "category": "common",
+      "query": "burpees",
+      "expect_any": ["burpee"]
+    },
+    {
+      "category": "common",
+      "query": "mountain climbers",
+      "expect_any": ["mountain climber"]
+    },
+    {
+      "category": "common",
+      "query": "t bar row",
+      "expect_any": ["t-bar", "t bar"]
+    },
+    {
+      "category": "common",
+      "query": "preacher curl",
+      "expect_any": ["preacher"]
+    },
+    {
+      "category": "common",
+      "query": "hack squat",
+      "expect_any": ["hack"]
+    },
+    {
+      "category": "common",
+      "query": "stiff leg deadlift",
+      "expect_any": ["stiff"]
+    },
+    {
+      "category": "common",
+      "query": "military press",
+      "expect_any": ["military", "press"]
+    },
+    {
+      "category": "common",
+      "query": "incline bench",
+      "expect_any": ["incline"]
+    },
+    {
+      "category": "typo_or_shorthand",
+      "query": "benchpress",
+      "expect_any": ["bench"]
+    },
+    {
+      "category": "typo_or_shorthand",
+      "query": "deadlfit",
+      "expect_any": ["deadlift"]
+    },
+    {
+      "category": "typo_or_shorthand",
+      "query": "shoulder pres",
+      "expect_any": ["press"]
+    },
+    {
+      "category": "typo_or_shorthand",
+      "query": "bicep curls",
+      "expect_any": ["curl"]
+    },
+    {
+      "category": "typo_or_shorthand",
+      "query": "tricep extention",
+      "expect_any": ["extension"]
+    },
+    {
+      "category": "typo_or_shorthand",
+      "query": "pullups",
+      "expect_any": ["pull"]
+    },
+    {
+      "category": "typo_or_shorthand",
+      "query": "lat pull down",
+      "expect_any": ["pulldown"]
+    },
+    {
+      "category": "typo_or_shorthand",
+      "query": "squats",
+      "expect_any": ["squat"]
+    },
+    {
+      "category": "typo_or_shorthand",
+      "query": "rdl",
+      "expect_any": ["romanian", "deadlift"]
+    },
+    {
+      "category": "typo_or_shorthand",
+      "query": "ohp",
+      "expect_any": ["overhead", "military", "press"]
+    },
+    {
+      "category": "muscle_word",
+      "query": "chest",
+      "expect_any": ["chest", "bench", "fly", "press"]
+    },
+    {
+      "category": "muscle_word",
+      "query": "back",
+      "expect_any": ["row", "pull", "lat"]
+    },
+    {
+      "category": "muscle_word",
+      "query": "legs",
+      "expect_any": ["squat", "leg", "lunge"]
+    },
+    {
+      "category": "muscle_word",
+      "query": "shoulders",
+      "expect_any": ["shoulder", "press", "raise"]
+    },
+    {
+      "category": "muscle_word",
+      "query": "biceps",
+      "expect_any": ["curl"]
+    },
+    {
+      "category": "muscle_word",
+      "query": "triceps",
+      "expect_any": ["triceps", "extension", "dip", "pushdown"]
+    },
+    {
+      "category": "muscle_word",
+      "query": "abs",
+      "expect_any": ["crunch", "plank", "ab"]
+    },
+    {
+      "category": "muscle_word",
+      "query": "glutes",
+      "expect_any": ["glute", "hip thrust", "bridge"]
+    },
+    {
+      "category": "cardio_or_activity",
+      "query": "running",
+      "expect_any": ["run"],
+      "allow_fallback": true
+    },
+    {
+      "category": "cardio_or_activity",
+      "query": "treadmill",
+      "expect_any": ["treadmill", "run"],
+      "allow_fallback": true
+    },
+    {
+      "category": "cardio_or_activity",
+      "query": "cycling",
+      "expect_any": ["cycl", "bike"],
+      "allow_fallback": true
+    },
+    {
+      "category": "cardio_or_activity",
+      "query": "rowing machine",
+      "expect_any": ["row"],
+      "allow_fallback": true
+    },
+    {
+      "category": "cardio_or_activity",
+      "query": "jump rope",
+      "expect_any": ["jump rope", "rope"],
+      "allow_fallback": true
+    },
+    {
+      "category": "cardio_or_activity",
+      "query": "swimming",
+      "expect_any": ["swim"],
+      "allow_fallback": true
+    },
+    {
+      "category": "cardio_or_activity",
+      "query": "yoga",
+      "expect_any": ["yoga"],
+      "allow_fallback": true
+    },
+    {
+      "category": "cardio_or_activity",
+      "query": "walking",
+      "expect_any": ["walk"],
+      "allow_fallback": true
+    },
+    {
+      "category": "nonsense",
+      "query": "zzqxv",
+      "expect_any": [],
+      "expect_no_results": true
+    },
+    {
+      "category": "nonsense",
+      "query": "asdfgh jkl",
+      "expect_any": [],
+      "expect_no_results": true
+    }
+  ]
+}

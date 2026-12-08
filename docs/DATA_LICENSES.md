@@ -28,8 +28,8 @@ This document tracks all third-party datasets, fonts, icon packs, and media asse
 
 - **Source:** github.com/yuhonas/free-exercise-db
 - **License:** The Unlicense / Public Domain Dedication (CC0 equivalent)
-- **Usage:** Base catalog of exercises (~800 exercises), muscle group mapping, mechanics, equipment requirements, and instructions.
-- **Notes:** Images referenced via CDN; cached locally; target bucket migration scheduled before v1.0 store submission.
+- **Usage:** Full imported catalog of **876** exercises (`data/exercises.json`), muscle group mapping, mechanics, force, level, equipment, instructions, and image URLs.
+- **Notes:** Exercise images are referenced by URL (`https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/...`) without bundling local image blobs into the APK.
 
 ---
 
@@ -38,9 +38,14 @@ This document tracks all third-party datasets, fonts, icon packs, and media asse
 ### USDA FoodData Central (SR Legacy + Foundation)
 
 - **Source:** U.S. Department of Agriculture, Agricultural Research Service
-- **Dataset:** Standard Reference Legacy (SR Legacy) & Foundation Foods only (Excluding branded commercial datasets)
+- **Dataset:** Full Standard Reference Legacy (SR Legacy 2018-04) + Foundation Foods (2025-04-24), deduplicated to **8,038** foods (`data/foods.usda.json`) with cooked/raw classification.
 - **License:** Public Domain (U.S. Government Work, CC0 1.0 Universal)
-- **Usage:** Baseline nutritional reference for raw ingredients, whole foods, meats, vegetables, and standard metric servings.
+- **Usage:** Verified baseline nutritional reference for raw ingredients, cooked/raw meats, grains, dairy, vegetables, and homemade dish templates (`data/dishes.templates.json`).
+
+### Calopace Home-Style Dish Templates (`data/dishes.templates.json`)
+
+- **Source:** Authored in-house from public-domain USDA SR Legacy + Foundation ingredient records (**150** dishes with editable assumed oil/ghee and portions).
+- **License:** Calopace original structured definitions over public-domain USDA data (`[NEEDS DIETITIAN REVIEW]`).
 
 ### Open Food Facts
 
@@ -56,12 +61,9 @@ This document tracks all third-party datasets, fonts, icon packs, and media asse
 ### Indian Nutrient Databank (INDB / ICMR-NIN IFCT 2017)
 
 - **Source:** Indian Food Composition Tables (IFCT 2017) by National Institute of Nutrition (ICMR-NIN), Hyderabad, India.
-- **License Status:** Government research publication.
+- **License Status:** FROZEN / NOT IMPORTED pending explicit license confirmation from owner.
 - **Usage Rules:**
-  - Primary source of regional Indian home-cooked foods and raw Indian ingredients.
-  - Used for non-commercial nutritional factual values.
-  - Prior to production monetization, verify exact terms with ICMR-NIN guidelines or utilize derived non-proprietary chemical macro equivalency tables.
-  - Recorded as: "Nutritional reference data derived from Indian Food Composition Tables (IFCT 2017), ICMR - National Institute of Nutrition."
+  - **Do NOT import or seed INDB into Supabase or the mobile app catalog** until license terms are explicitly confirmed. All Indian home-style dishes currently use Calopace-authored dish templates derived from public-domain USDA data.
 
 ---
 
