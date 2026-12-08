@@ -306,7 +306,9 @@ export default function FoodScreen() {
 
   const matchesSourceFilter = (food: FoodCatalogItem): boolean => {
     if (sourceFilter === 'all') return true;
-    const lvl = food.trust_level ?? (food.source === 'dish_template' ? 'recipe' : food.is_verified ? 'verified' : 'user');
+    const lvl =
+      food.trust_level ??
+      (food.source === 'dish_template' ? 'recipe' : food.is_verified ? 'verified' : 'user');
     return lvl === sourceFilter;
   };
 
@@ -315,7 +317,6 @@ export default function FoodScreen() {
       searchResult.collapsedGroups
         .filter((g) => g.isCommonTier && matchesSourceFilter(g.primary))
         .slice(0, 15),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [searchResult.collapsedGroups, sourceFilter],
   );
   const fullDbGroups: CollapsedVariantGroup[] = useMemo(
@@ -323,7 +324,6 @@ export default function FoodScreen() {
       searchResult.collapsedGroups
         .filter((g) => !g.isCommonTier && matchesSourceFilter(g.primary))
         .slice(0, 20),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [searchResult.collapsedGroups, sourceFilter],
   );
   const popularFoods = useMemo(

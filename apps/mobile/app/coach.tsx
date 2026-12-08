@@ -14,7 +14,7 @@ import { ArrowLeft, Send, Sparkles, Check, Pencil, X } from 'lucide-react-native
 import * as Haptics from 'expo-haptics';
 import { useTheme } from '../src/theme';
 import { GlassCard, GlassSurface } from '../src/components/glass';
-import { Screen } from '../src/components/ui/Screen';
+import { SapphireBackdrop } from '../src/components/ui';
 import { useTodayStore } from '../src/stores/todayStore';
 import { useAuthStore } from '../src/stores/authStore';
 import { useCoachStore, type CoachMessage } from '../src/stores/userActivityStores';
@@ -151,7 +151,8 @@ export default function CoachScreen() {
   };
 
   return (
-    <Screen scroll={false} style={{ flex: 1 }}>
+    <View style={{ flex: 1, backgroundColor: colors.bgStart }}>
+      <SapphireBackdrop />
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -225,10 +226,7 @@ export default function CoachScreen() {
                         marginBottom: 4,
                       }}
                     >
-                      <Sparkles
-                        color={isUser ? colors.onPrimaryContainer : colors.primary}
-                        size={14}
-                      />
+                      {!isUser && <Sparkles color={colors.primary} size={14} />}
                       <Text
                         style={[
                           typography.labelSm,
@@ -275,9 +273,7 @@ export default function CoachScreen() {
                                       { color: colors.textPrimary, textTransform: 'capitalize' },
                                     ]}
                                   >
-                                    {hasResolved
-                                      ? `Log to ${card.mealType}`
-                                      : 'Unresolved food'}
+                                    {hasResolved ? `Log to ${card.mealType}` : 'Unresolved food'}
                                   </Text>
                                   {!hideCalorieMetrics && card.totals && (
                                     <Text
@@ -304,7 +300,9 @@ export default function CoachScreen() {
                                         >
                                           I couldn&apos;t find &ldquo;{item.queryName}&rdquo;
                                         </Text>
-                                        <Text style={[typography.labelSm, { color: colors.outline }]}>
+                                        <Text
+                                          style={[typography.labelSm, { color: colors.outline }]}
+                                        >
                                           No fabricated numbers shown. Choose how to log it:
                                         </Text>
                                         <View style={styles.unresolvedActionsRow}>
@@ -326,7 +324,10 @@ export default function CoachScreen() {
                                             ]}
                                           >
                                             <Text
-                                              style={[typography.labelSm, { color: colors.primary }]}
+                                              style={[
+                                                typography.labelSm,
+                                                { color: colors.primary },
+                                              ]}
                                             >
                                               Search
                                             </Text>
@@ -393,7 +394,10 @@ export default function CoachScreen() {
                                       <View style={{ flex: 1 }}>
                                         <View style={styles.proposalItemTitleRow}>
                                           <Text
-                                            style={[typography.bodyMd, { color: colors.textPrimary }]}
+                                            style={[
+                                              typography.bodyMd,
+                                              { color: colors.textPrimary },
+                                            ]}
                                           >
                                             {item.displayName}
                                           </Text>
@@ -407,7 +411,10 @@ export default function CoachScreen() {
                                             ]}
                                           >
                                             <Text
-                                              style={[typography.labelSm, { color: colors.primary }]}
+                                              style={[
+                                                typography.labelSm,
+                                                { color: colors.primary },
+                                              ]}
                                             >
                                               {item.source === 'user' ? 'My Food' : 'Verified'}
                                             </Text>
@@ -436,7 +443,9 @@ export default function CoachScreen() {
                                               Grams:
                                             </Text>
                                             <TextInput
-                                              value={draftGramsByItem[item.id] ?? String(item.grams)}
+                                              value={
+                                                draftGramsByItem[item.id] ?? String(item.grams)
+                                              }
                                               onChangeText={(txt) => {
                                                 setDraftGramsByItem((prev) => ({
                                                   ...prev,
@@ -493,7 +502,10 @@ export default function CoachScreen() {
                                       >
                                         <Pencil color={colors.textPrimary} size={14} />
                                         <Text
-                                          style={[typography.labelSm, { color: colors.textPrimary }]}
+                                          style={[
+                                            typography.labelSm,
+                                            { color: colors.textPrimary },
+                                          ]}
                                         >
                                           {isEditing ? 'Done Editing' : 'Edit'}
                                         </Text>
@@ -778,7 +790,7 @@ export default function CoachScreen() {
               onChangeText={setInputText}
               placeholder={
                 !consents.ai_processing
-                  ? 'Enable AI Processing consent in Settings...'
+                  ? 'Enable AI Processing consent in Me → Privacy Consents to chat...'
                   : hideCalorieMetrics
                     ? 'Describe a meal or workout to prepare a log...'
                     : remainingProt !== null
@@ -820,12 +832,12 @@ export default function CoachScreen() {
           </View>
         </View>
       </KeyboardAvoidingView>
-    </Screen>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, paddingTop: 54 },
+  container: { flex: 1, paddingTop: 8 },
   topBar: {
     flexDirection: 'row',
     alignItems: 'center',

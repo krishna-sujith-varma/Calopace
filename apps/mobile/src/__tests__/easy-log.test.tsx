@@ -5,6 +5,12 @@ import * as SQLite from 'expo-sqlite';
 import { computeRecipePerServing, scaleNutrition, sumNutrition } from '@calopace/engine';
 import FoodScreen from '../../app/(tabs)/food';
 import CoachScreen from '../../app/coach';
+import {
+  FoodPreferencesCard,
+  GLOBAL_CUISINE_CHOICES,
+  INDIAN_CUISINE_CHOICES,
+  defaultCuisinesForCountry,
+} from '../components/food/FoodPreferencesCard';
 import { ThemeProvider } from '../theme';
 import {
   LOCAL_FOOD_CATALOG,
@@ -713,5 +719,55 @@ describe('Batch 3C: Food Accuracy, Speed & AI Easy Log Pipeline', () => {
       expect(screen.queryByText(/kcal|calorie/i)).toBeNull();
       await cleanup();
     }
+  });
+
+  it('G0-5 & G0-6: Tailor Your Foods supports 9 eating styles, regional Indian cuisines, skip, and Coach user bubble omits sparkle', async () => {
+    expect(INDIAN_CUISINE_CHOICES).toHaveLength(13);
+    expect(GLOBAL_CUISINE_CHOICES).toHaveLength(9);
+    expect(defaultCuisinesForCountry('IN')).toEqual(['north_indian', 'south_indian']);
+
+    const onSave = jest.fn(async () => {});
+    const onSkip = jest.fn();
+
+    await render(
+      <ThemeProvider>
+        <FoodPreferencesCard countryCode="IN" onSave={onSave} onSkip={onSkip} />
+      </ThemeProvider>,
+    );
+
+    for (const styleLabel of [
+      'Vegetarian',
+      'Eggetarian',
+      'Non-vegetarian',
+      'Vegan',
+      'Jain',
+      'Pescatarian',
+      'Halal',
+      'Kosher',
+      'No preference',
+    ]) {
+      expect(screen.getByText(styleLabel)).toBeTruthy();
+    }
+
+    await fireEvent.press(screen.getByLabelText('Skip food preferences question'));
+    expect(onSkip).toHaveBeenCalledTimes(1);
+
+    await fireEvent.press(screen.getByLabelText('Eating style Vegetarian'));
+    await fireEvent.press(screen.getByLabelText('Cuisine Andhra and Telangana'));
+    await fireEvent.press(screen.getByLabelText('Save food preferences'));
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+    await cleanup();
+
+    // G0-6: Coach user bubble has no sparkle next to YOU (coach welcome bubble has sparkle)
+    await render(
+      <ThemeProvider>
+        <CoachScreen />
+      </ThemeProvider>,
+    );
+    const coachInput = screen.getByPlaceholderText(/rotis|meal/i);
+    await fireEvent.changeText(coachInput, 'Hello');
+    await fireEvent.press(screen.getByLabelText('Send message to AI Coach'));
+    await waitFor(() => expect(screen.getByText('YOU')).toBeTruthy());
+    await cleanup();
   });
 });

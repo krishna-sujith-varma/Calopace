@@ -307,7 +307,6 @@ export default function TrainScreen() {
       setStaleIdleHours(Math.max(6, Math.round(gapMs / 3_600_000)));
       setStalePromptOpen(true);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isLiveSession, activeSessionId, activeSessionStartedAt, activeDraftUpdatedAtMs]);
 
   const elapsedSessionSec = useMemo(() => {
@@ -1693,7 +1692,9 @@ export default function TrainScreen() {
               },
             ]}
           >
-            <Text style={[typography.titleLg, { color: colors.textPrimary }]}>Workout Settings</Text>
+            <Text style={[typography.titleLg, { color: colors.textPrimary }]}>
+              Workout Settings
+            </Text>
             <View style={{ gap: 8 }}>
               <Text style={[typography.labelMd, { color: colors.outline }]}>Weight Unit</Text>
               <View style={styles.unitToggleWrap}>
@@ -1742,7 +1743,11 @@ export default function TrainScreen() {
                 accessibilityLabel="Discard active workout"
                 style={[
                   styles.discardModalBtn,
-                  { borderColor: colors.error, backgroundColor: colors.errorSubtleBg, borderRadius: radius.pill },
+                  {
+                    borderColor: colors.error,
+                    backgroundColor: colors.errorSubtleBg,
+                    borderRadius: radius.pill,
+                  },
                 ]}
               >
                 <Trash2 color={colors.error} size={16} />
