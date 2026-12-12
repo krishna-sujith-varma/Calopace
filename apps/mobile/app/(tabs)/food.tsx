@@ -1082,39 +1082,37 @@ export default function FoodScreen() {
       </View>
 
       {/* Meal Slot Picker (auto-selected by clock, changeable) */}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-        <View style={styles.slotRow}>
-          {MEAL_SLOTS.map((slot) => {
-            const active = selectedSlot === slot;
-            return (
-              <TouchableOpacity
-                key={slot}
-                onPress={() => setSelectedSlot(slot)}
-                accessibilityRole="button"
-                accessibilityLabel={`Select ${slot}`}
-                accessibilityState={{ selected: active }}
+      <View style={styles.slotRow}>
+        {MEAL_SLOTS.map((slot) => {
+          const active = selectedSlot === slot;
+          return (
+            <TouchableOpacity
+              key={slot}
+              onPress={() => setSelectedSlot(slot)}
+              accessibilityRole="button"
+              accessibilityLabel={`Select ${slot}`}
+              accessibilityState={{ selected: active }}
+              style={[
+                styles.slotChip,
+                {
+                  borderRadius: radius.pill,
+                  borderColor: active ? colors.primary : colors.outlineVariant,
+                  backgroundColor: active ? colors.primary : colors.surfaceContainer,
+                },
+              ]}
+            >
+              <Text
                 style={[
-                  styles.slotChip,
-                  {
-                    borderRadius: radius.pill,
-                    borderColor: active ? colors.primary : colors.outlineVariant,
-                    backgroundColor: active ? colors.primary : colors.surfaceContainer,
-                  },
+                  typography.labelLg,
+                  { color: active ? colors.onPrimary : colors.textPrimary, fontWeight: '700' },
                 ]}
               >
-                <Text
-                  style={[
-                    typography.labelLg,
-                    { color: active ? colors.onPrimary : colors.textPrimary, fontWeight: '700' },
-                  ]}
-                >
-                  {slot}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
-        </View>
-      </ScrollView>
+                {slot}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
 
       {/* ONE Unified Search Bar + Filter Icon + "+ Create" Trigger */}
       <View style={styles.searchRow}>
@@ -1747,7 +1745,8 @@ const styles = StyleSheet.create({
   tabular: { fontVariant: ['tabular-nums'] },
   slotRow: {
     flexDirection: 'row',
-    gap: 8,
+    flexWrap: 'wrap',
+    gap: 12,
     paddingVertical: 2,
   },
   slotChip: {
@@ -1759,7 +1758,7 @@ const styles = StyleSheet.create({
   searchRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 12,
   },
   searchBox: {
     flexDirection: 'row',
@@ -1776,8 +1775,8 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
   },
   clearBtn: {
-    width: 36,
-    height: 36,
+    width: 44,
+    height: 44,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1821,11 +1820,12 @@ const styles = StyleSheet.create({
   },
   filterRow: {
     flexDirection: 'row',
-    gap: 8,
+    flexWrap: 'wrap',
+    gap: 12,
   },
   filterChip: {
-    minHeight: 40,
-    paddingHorizontal: 12,
+    minHeight: 48,
+    paddingHorizontal: 14,
     borderWidth: 1,
     justifyContent: 'center',
   },
@@ -1865,14 +1865,14 @@ const styles = StyleSheet.create({
   rowActions: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 2,
+    gap: 12,
   },
   variantBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 2,
-    minHeight: 40,
-    paddingHorizontal: 8,
+    gap: 6,
+    minHeight: 48,
+    paddingHorizontal: 12,
     borderWidth: 1,
   },
   iconBtn48: {
