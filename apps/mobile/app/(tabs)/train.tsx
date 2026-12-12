@@ -84,10 +84,9 @@ import {
   type WorkoutDraftSetRow,
 } from '@/stores/userActivityStores';
 
-const WORKOUT_PRESETS = [
-  'Push',
-  'Pull',
-  'Legs',
+const PRIMARY_WORKOUT_CHIPS = ['Push', 'Pull', 'Legs', 'Bro Split'] as const;
+const BRO_SPLIT_DAYS = ['Chest', 'Back', 'Shoulders', 'Arms', 'Legs'] as const;
+const MORE_WORKOUT_TYPES = [
   'Upper',
   'Lower',
   'Full Body',
@@ -103,7 +102,7 @@ const WORKOUT_PRESETS = [
   'Mobility & Yoga',
   'Custom',
   'Empty',
-];
+] as const;
 const STALE_WORKOUT_IDLE_MS = 6 * 60 * 60 * 1000;
 
 const CARDIO_ACTIVITIES: Array<{ id: CardioActivityType; label: string; hasDistance: boolean }> = [
@@ -180,6 +179,8 @@ export default function TrainScreen() {
     null,
   );
   const [splitPickerOpen, setSplitPickerOpen] = useState(false);
+  const [moreWorkoutsOpen, setMoreWorkoutsOpen] = useState(false);
+  const [moreWorkoutsMode, setMoreWorkoutsMode] = useState<'all' | 'bro'>('all');
   const [quickLogExerciseId, setQuickLogExerciseId] = useState<string | null>(null);
   const [quickSetsCount, setQuickSetsCount] = useState(3);
   const [quickReps, setQuickReps] = useState(8);
@@ -1625,14 +1626,25 @@ export default function TrainScreen() {
                 Or choose a workout
               </Text>
               <View style={styles.presetsRow}>
-                {WORKOUT_PRESETS.map((preset) => {
+                {PRIMARY_WORKOUT_CHIPS.map((preset) => {
                   const isSuggested = preset === nextSuggestion.suggestedType;
                   return (
                     <TouchableOpacity
                       key={preset}
-                      onPress={() => void handleStartBlankOrPreset(preset)}
+                      onPress={() => {
+                        if (preset === 'Bro Split') {
+                          setMoreWorkoutsMode('bro');
+                          setMoreWorkoutsOpen(true);
+                        } else {
+                          void handleStartBlankOrPreset(preset);
+                        }
+                      }}
                       accessibilityRole="button"
-                      accessibilityLabel={`Start ${preset} workout`}
+                      accessibilityLabel={
+                        preset === 'Bro Split'
+                          ? 'Choose Bro Split workout'
+                          : `Start ${preset} workout`
+                      }
                       style={[
                         styles.presetChip,
                         {
@@ -1658,6 +1670,26 @@ export default function TrainScreen() {
                     </TouchableOpacity>
                   );
                 })}
+                <TouchableOpacity
+                  onPress={() => {
+                    setMoreWorkoutsMode('all');
+                    setMoreWorkoutsOpen(true);
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel="More workout types"
+                  style={[
+                    styles.presetChip,
+                    {
+                      borderRadius: radius.pill,
+                      borderColor: colors.outlineVariant,
+                      backgroundColor: colors.surfaceContainer,
+                    },
+                  ]}
+                >
+                  <Text style={[typography.labelLg, { color: colors.primary, fontWeight: '700' }]}>
+                    More...
+                  </Text>
+                </TouchableOpacity>
               </View>
             </View>
           </GlassCard>
@@ -2369,6 +2401,66 @@ export default function TrainScreen() {
               onPress={() => setQuickLogExerciseId(null)}
               accessibilityRole="button"
               accessibilityLabel="Cancel quick log"
+              style={styles.menuCancelBtn}
+            >
+              <Text style={[typography.labelLg, { color: colors.outline }]}>Cancel</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
+      {/* More Workout Types / Bro Split Modal */}
+      <Modal
+        visible={moreWorkoutsOpen}
+        animationType="fade"
+        transparent
+        onRequestClose={() => setMoreWorkoutsOpen(false)}
+      >
+        <View style={[styles.modalBackdrop, { backgroundColor: colors.modalBackdrop }]}>
+          <View
+            style={[
+              styles.modalCard,
+              {
+                backgroundColor: colors.surface,
+                borderColor: colors.glassBorderHighlight,
+                borderRadius: radius.xl,
+              },
+            ]}
+          >
+            <Text style={[typography.titleLg, { color: colors.textPrimary }]}>
+              {moreWorkoutsMode === 'bro' ? 'Bro Split Workouts' : 'All Workout Types'}
+            </Text>
+            <View style={styles.presetsRow}>
+              {(moreWorkoutsMode === 'bro' ? BRO_SPLIT_DAYS : MORE_WORKOUT_TYPES).map((preset) => (
+                <TouchableOpacity
+                  key={preset}
+                  onPress={() => {
+                    setMoreWorkoutsOpen(false);
+                    void handleStartBlankOrPreset(preset);
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Start ${preset} workout`}
+                  style={[
+                    styles.presetChip,
+                    {
+                      borderRadius: radius.pill,
+                      borderColor: colors.outlineVariant,
+                      backgroundColor: colors.surfaceContainer,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={[typography.labelLg, { color: colors.textPrimary, fontWeight: '600' }]}
+                  >
+                    {preset}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+            <TouchableOpacity
+              onPress={() => setMoreWorkoutsOpen(false)}
+              accessibilityRole="button"
+              accessibilityLabel="Close workout types"
               style={styles.menuCancelBtn}
             >
               <Text style={[typography.labelLg, { color: colors.outline }]}>Cancel</Text>

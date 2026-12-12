@@ -288,7 +288,8 @@ describe('Workout v2 Redesign Tests (PART 2 Scenarios a-g + Exercise Search Cura
     expect(screen.queryByLabelText('Workout settings')).toBeNull();
     expect(screen.queryByText(/Adaptive Training/i)).toBeNull();
 
-    // Start Empty workout and add Barbell Row, Push-Ups (bodyweight), Plank (timed), Assisted Pull-Up (negative weight)
+    // Start Empty workout via More... and add Barbell Row, Push-Ups (bodyweight), Plank (timed), Assisted Pull-Up (negative weight)
+    await fireEvent.press(screen.getByLabelText('More workout types'));
     await fireEvent.press(screen.getByLabelText('Start Empty workout'));
     await waitFor(() => expect(screen.getByLabelText('Add exercise')).toBeTruthy());
     await fireEvent.press(screen.getByLabelText('Add exercise'));
@@ -402,6 +403,7 @@ describe('Workout v2 Redesign Tests (PART 2 Scenarios a-g + Exercise Search Cura
     );
 
     // 1. Empty Finish blocked & Discard works cleanly
+    await fireEvent.press(screen.getByLabelText('More workout types'));
     await fireEvent.press(screen.getByLabelText('Start Empty workout'));
     await waitFor(() => expect(screen.getByLabelText('Finish workout session')).toBeTruthy());
     await fireEvent.press(screen.getByLabelText('Finish workout session'));
@@ -414,7 +416,7 @@ describe('Workout v2 Redesign Tests (PART 2 Scenarios a-g + Exercise Search Cura
     // Discard workout directly from active header (no Settings gear on Train)
     expect(screen.queryByLabelText('Workout settings')).toBeNull();
     await fireEvent.press(screen.getByLabelText('Discard active workout'));
-    await waitFor(() => expect(screen.getByLabelText('Start Empty workout')).toBeTruthy());
+    await waitFor(() => expect(screen.getByLabelText('More workout types')).toBeTruthy());
     expect(await queryActiveUserRows('workout_sessions', 'user-workout-a')).toHaveLength(0);
 
     // Empty completed workouts (0 sets) cannot be saved & existing empty ones are purged on load
@@ -580,6 +582,7 @@ describe('Workout v2 Redesign Tests (PART 2 Scenarios a-g + Exercise Search Cura
 
     // 3. Auto-complete sets + mid-workout app kill recovery
     expect(useWorkoutStore.getState().autoCompleteSets).toBe(true);
+    await fireEvent.press(screen.getByLabelText('More workout types'));
     await fireEvent.press(screen.getByLabelText('Start Empty workout'));
     await waitFor(() => expect(screen.getByLabelText('Add exercise')).toBeTruthy());
     await fireEvent.press(screen.getByLabelText('Add exercise'));
