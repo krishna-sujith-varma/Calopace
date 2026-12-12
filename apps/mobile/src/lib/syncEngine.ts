@@ -428,15 +428,20 @@ export async function loadAllUserActivityFromLocalDb(
     };
   };
 
-  const [rawUnit, rawRoutines, rawCustomEx, rawDraft, rawRest] = await Promise.all([
-    getSyncMeta(`workout_unit_${userId}`),
-    getSyncMeta(`workout_routines_${userId}`),
-    getSyncMeta(`custom_exercises_${userId}`),
-    getSyncMeta(`workout_draft_${userId}`),
-    getSyncMeta(`rest_timer_${userId}`),
-  ]);
+  const [rawUnit, rawAutoComplete, rawLogMode, rawRoutines, rawCustomEx, rawDraft, rawRest] =
+    await Promise.all([
+      getSyncMeta(`workout_unit_${userId}`),
+      getSyncMeta(`auto_complete_sets_${userId}`),
+      getSyncMeta(`workout_logging_mode_${userId}`),
+      getSyncMeta(`workout_routines_${userId}`),
+      getSyncMeta(`custom_exercises_${userId}`),
+      getSyncMeta(`workout_draft_${userId}`),
+      getSyncMeta(`rest_timer_${userId}`),
+    ]);
 
   const weightUnit: WeightUnit = rawUnit === 'lb' ? 'lb' : 'kg';
+  const autoCompleteSets = rawAutoComplete === '0' ? false : true;
+  const loggingMode: 'live' | 'finished' = rawLogMode === 'finished' ? 'finished' : 'live';
   let routines: SavedWorkoutRoutine[] = [];
   if (rawRoutines) {
     try {
@@ -502,6 +507,8 @@ export async function loadAllUserActivityFromLocalDb(
     activeSessionCompletedAt: activeSession?.completed_at ?? null,
     workoutSessionsCount: nonEmptyCompletedSessions.filter((s) => Boolean(s.completed_at)).length,
     weightUnit,
+    autoCompleteSets,
+    loggingMode,
     completedSets: sessionSets.map(mapSet),
     allHistoricalSets: setRows.map(mapSet),
     recentSessions: nonEmptyCompletedSessions
@@ -1058,6 +1065,19 @@ export async function updateWorkoutSessionNotesOffline(
 export async function saveWorkoutUnitOffline(userId: string, unit: WeightUnit): Promise<void> {
   useWorkoutStore.getState().setWeightUnit(unit);
   await setSyncMeta(`workout_unit_${userId}`, unit);
+}
+
+export async function saveAutoCompleteSetsOffline(userId: string, enabled: boolean): Promise<void> {
+  useWorkoutStore.getState().setAutoCompleteSets(enabled);
+  await setSyncMeta(`auto_complete_sets_${userId}`, enabled ? '1' : '0');
+}
+
+export async function saveWorkoutLoggingModeOffline(
+  userId: string,
+  mode: 'live' | 'finished',
+): Promise<void> {
+  useWorkoutStore.getState().setLoggingMode(mode);
+  await setSyncMeta(`workout_logging_mode_${userId}`, mode);
 }
 
 export async function saveActiveWorkoutDraftOffline(

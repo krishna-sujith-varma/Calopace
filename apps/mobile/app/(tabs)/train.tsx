@@ -20,7 +20,9 @@ import {
   estimateCardioCaloriesBurned,
   kgToDisplayWeight,
   nextTarget,
+  recommendSplit,
   restTimeForExercise,
+  stepWeightKg,
   suggestNextWorkoutType,
   summarizeWorkoutSessionAndPrs,
   type CardioActivityType,
@@ -66,6 +68,7 @@ import {
   saveActiveWorkoutDraftOffline,
   saveCustomExerciseOffline,
   saveRestTimerOffline,
+  saveWorkoutLoggingModeOffline,
   saveWorkoutRoutineOffline,
   startWorkoutSessionOffline,
   updateWorkoutSetOffline,
@@ -81,7 +84,26 @@ import {
   type WorkoutDraftSetRow,
 } from '@/stores/userActivityStores';
 
-const WORKOUT_PRESETS = ['Push', 'Pull', 'Legs', 'Upper', 'Lower', 'Full Body', 'Empty'];
+const WORKOUT_PRESETS = [
+  'Push',
+  'Pull',
+  'Legs',
+  'Upper',
+  'Lower',
+  'Full Body',
+  'Chest',
+  'Back',
+  'Shoulders',
+  'Arms',
+  'Glutes',
+  'Core',
+  'Cardio',
+  'HIIT',
+  'Calisthenics',
+  'Mobility & Yoga',
+  'Custom',
+  'Empty',
+];
 const STALE_WORKOUT_IDLE_MS = 6 * 60 * 60 * 1000;
 
 const CARDIO_ACTIVITIES: Array<{ id: CardioActivityType; label: string; hasDistance: boolean }> = [
@@ -119,6 +141,8 @@ export default function TrainScreen() {
     activeSessionStartedAt,
     activeSessionCompletedAt,
     weightUnit,
+    autoCompleteSets,
+    loggingMode,
     allHistoricalSets,
     recentSessions,
     routines,
@@ -155,6 +179,13 @@ export default function TrainScreen() {
   const [editingPastSession, setEditingPastSession] = useState<PersistedSessionSummary | null>(
     null,
   );
+  const [splitPickerOpen, setSplitPickerOpen] = useState(false);
+  const [quickLogExerciseId, setQuickLogExerciseId] = useState<string | null>(null);
+  const [quickSetsCount, setQuickSetsCount] = useState(3);
+  const [quickReps, setQuickReps] = useState(8);
+  const [quickWeightKg, setQuickWeightKg] = useState(40);
+  const [quickDiffWeights, setQuickDiffWeights] = useState(false);
+  const [quickPerSetKg, setQuickPerSetKg] = useState<number[]>([40, 40, 40]);
 
   const [cardioType, setCardioType] = useState<CardioActivityType>('running');
   const [cardioDuration, setCardioDuration] = useState('30');
@@ -420,7 +451,16 @@ export default function TrainScreen() {
     }));
   };
 
-  const handleStartBlankOrPreset = async (presetName: string) => {
+  const handleStartBlankOrPreset = async (
+    presetName: string,
+    modeOverride?: 'live' | 'finished',
+  ) => {
+    const nextMode = modeOverride ?? 'live';
+    if (user?.id) {
+      void saveWorkoutLoggingModeOffline(user.id, nextMode);
+    } else {
+      useWorkoutStore.getState().setLoggingMode(nextMode);
+    }
     const label = presetName === 'Empty' ? 'Custom Workout' : `${presetName} Day`;
     const sessId = user?.id
       ? (await startWorkoutSessionOffline(user.id, label)).id
@@ -534,34 +574,235 @@ export default function TrainScreen() {
     setAddedInPickerCount((c) => c + 1);
   };
 
+  const isSetReadyToAutoComplete = (row: WorkoutDraftSetRow, setType: WorkoutSetType): boolean => {
+    if (setType === 'timed' || setType === 'distance_duration') {
+      return row.durationSec > 0;
+    }
+    if (setType === 'bodyweight') {
+      return row.reps > 0;
+    }
+    if (setType === 'assisted') {
+      return row.weightKg < 0 && row.reps > 0;
+    }
+    return row.weightKg > 0 && row.reps > 0;
+  };
+
   const handleUpdateSetRow = (
     exId: string,
     localSetId: string,
     patch: Partial<WorkoutDraftSetRow>,
   ) => {
     if (!activeSessionId) return;
-    const nextCards = draftCards.map((c) => {
-      if (c.exerciseId !== exId) return c;
-      return {
-        ...c,
-        sets: c.sets.map((s) => (s.localId === localSetId ? { ...s, ...patch } : s)),
-      };
-    });
+    const card = draftCards.find((c) => c.exerciseId === exId);
+    const prevRow = card?.sets.find((s) => s.localId === localSetId);
+    if (!card || !prevRow) return;
+
+    const mergedRow: WorkoutDraftSetRow = { ...prevRow, ...patch };
+    const shouldAutoComplete =
+      autoCompleteSets &&
+      !prevRow.completed &&
+      patch.completed === undefined &&
+      isSetReadyToAutoComplete(mergedRow, card.setType);
+
+    const nextRow: WorkoutDraftSetRow = shouldAutoComplete
+      ? { ...mergedRow, completed: true, completedAtMs: Date.now() }
+      : mergedRow;
+
+    const nextCards = draftCards.map((c) =>
+      c.exerciseId !== exId
+        ? c
+        : {
+            ...c,
+            sets: c.sets.map((s) => (s.localId === localSetId ? nextRow : s)),
+          },
+    );
     persistDraft(activeSessionId, nextCards);
 
-    // If set was already persisted and weight/reps edited while checked, sync DB update cleanly
-    const targetRow = draftCards
-      .find((c) => c.exerciseId === exId)
-      ?.sets.find((s) => s.localId === localSetId);
-    if (user?.id && targetRow?.completed && targetRow.persistedSetId) {
+    if (shouldAutoComplete) {
+      if (!reduceMotion) void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      if (loggingMode === 'live') {
+        startRestTimerForExercise(card.exerciseId, card.exerciseName);
+      }
+      if (user?.id) {
+        const repsToStore =
+          card.setType === 'timed' || card.setType === 'distance_duration'
+            ? nextRow.durationSec
+            : nextRow.reps;
+        void logWorkoutSetOffline({
+          userId: user.id,
+          sessionId: activeSessionId,
+          sessionName: activeSessionName ?? 'Workout',
+          exerciseId: card.exerciseId,
+          weightKg: nextRow.weightKg,
+          reps: repsToStore,
+          rpe: nextRow.rpe,
+        }).then(({ setLog }) => {
+          setDraftCards((curr) =>
+            curr.map((c) =>
+              c.exerciseId !== exId
+                ? c
+                : {
+                    ...c,
+                    sets: c.sets.map((s) =>
+                      s.localId === localSetId ? { ...s, persistedSetId: setLog.id } : s,
+                    ),
+                  },
+            ),
+          );
+        });
+      }
+    } else if (user?.id && prevRow.completed && prevRow.persistedSetId) {
       if (patch.weightKg !== undefined || patch.reps !== undefined || patch.rpe !== undefined) {
-        void updateWorkoutSetOffline(user.id, targetRow.persistedSetId, {
+        void updateWorkoutSetOffline(user.id, prevRow.persistedSetId, {
           weightKg: patch.weightKg,
           reps: patch.reps,
           rpe: patch.rpe,
         });
       }
     }
+  };
+
+  const handleSameAsLastTime = async (exId: string) => {
+    if (!activeSessionId) return;
+    const card = draftCards.find((c) => c.exerciseId === exId);
+    const prev = lastSessionSetsForExercise(exId);
+    if (!card || prev.length === 0) return;
+
+    const nowMsVal = Date.now();
+    const filledSets: WorkoutDraftSetRow[] = [];
+    for (const p of prev) {
+      let persistedSetId: string | undefined;
+      if (user?.id) {
+        const repsToStore =
+          card.setType === 'timed' || card.setType === 'distance_duration'
+            ? (p.durationSec ?? p.reps)
+            : p.reps;
+        const { setLog } = await logWorkoutSetOffline({
+          userId: user.id,
+          sessionId: activeSessionId,
+          sessionName: activeSessionName ?? 'Workout',
+          exerciseId: card.exerciseId,
+          weightKg: p.weightKg,
+          reps: repsToStore,
+        });
+        persistedSetId = setLog.id;
+      }
+      filledSets.push({
+        localId: makeLocalId('set'),
+        weightKg: p.weightKg,
+        reps: p.reps,
+        durationSec: p.durationSec ?? 45,
+        distanceKm: p.distanceKm ?? 1,
+        rpe: null,
+        isWarmup: false,
+        completed: true,
+        completedAtMs: nowMsVal,
+        persistedSetId,
+      });
+    }
+
+    if (!reduceMotion) void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    if (loggingMode === 'live') {
+      startRestTimerForExercise(card.exerciseId, card.exerciseName);
+    }
+    const nextCards = draftCards.map((c) =>
+      c.exerciseId === exId ? { ...c, sets: filledSets } : c,
+    );
+    persistDraft(activeSessionId, nextCards);
+  };
+
+  const handleCompleteAllSets = async (exId: string) => {
+    if (!activeSessionId) return;
+    const card = draftCards.find((c) => c.exerciseId === exId);
+    if (!card) return;
+    const nowMsVal = Date.now();
+    const updatedSets: WorkoutDraftSetRow[] = [];
+    for (const s of card.sets) {
+      if (s.completed) {
+        updatedSets.push(s);
+        continue;
+      }
+      let persistedSetId = s.persistedSetId;
+      if (user?.id && !persistedSetId) {
+        const repsToStore =
+          card.setType === 'timed' || card.setType === 'distance_duration' ? s.durationSec : s.reps;
+        const { setLog } = await logWorkoutSetOffline({
+          userId: user.id,
+          sessionId: activeSessionId,
+          sessionName: activeSessionName ?? 'Workout',
+          exerciseId: card.exerciseId,
+          weightKg: s.weightKg,
+          reps: repsToStore,
+          rpe: s.rpe,
+        });
+        persistedSetId = setLog.id;
+      }
+      updatedSets.push({ ...s, completed: true, completedAtMs: nowMsVal, persistedSetId });
+    }
+    if (!reduceMotion) void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    const nextCards = draftCards.map((c) =>
+      c.exerciseId === exId ? { ...c, sets: updatedSets } : c,
+    );
+    persistDraft(activeSessionId, nextCards);
+  };
+
+  const handleOpenQuickLog = (exId: string) => {
+    const card = draftCards.find((c) => c.exerciseId === exId);
+    if (!card) return;
+    const first = card.sets[0];
+    const baseWeight = first?.weightKg ?? 40;
+    const count = Math.max(1, card.sets.length || 3);
+    setQuickSetsCount(count);
+    setQuickReps(card.setType === 'timed' ? (first?.durationSec ?? 45) : (first?.reps ?? 8));
+    setQuickWeightKg(baseWeight);
+    setQuickDiffWeights(false);
+    setQuickPerSetKg(Array.from({ length: count }, (_, i) => card.sets[i]?.weightKg ?? baseWeight));
+    setQuickLogExerciseId(exId);
+  };
+
+  const handleConfirmQuickLog = async () => {
+    if (!activeSessionId || !quickLogExerciseId) return;
+    const card = draftCards.find((c) => c.exerciseId === quickLogExerciseId);
+    if (!card) return;
+    const nowMsVal = Date.now();
+    const newSets: WorkoutDraftSetRow[] = [];
+    for (let i = 0; i < quickSetsCount; i += 1) {
+      const wKg = quickDiffWeights ? (quickPerSetKg[i] ?? quickWeightKg) : quickWeightKg;
+      const isTimedType = card.setType === 'timed' || card.setType === 'distance_duration';
+      let persistedSetId: string | undefined;
+      if (user?.id) {
+        const { setLog } = await logWorkoutSetOffline({
+          userId: user.id,
+          sessionId: activeSessionId,
+          sessionName: activeSessionName ?? 'Workout',
+          exerciseId: card.exerciseId,
+          weightKg: card.setType === 'bodyweight' || isTimedType ? 0 : wKg,
+          reps: quickReps,
+        });
+        persistedSetId = setLog.id;
+      }
+      newSets.push({
+        localId: makeLocalId('set'),
+        weightKg: card.setType === 'bodyweight' || isTimedType ? 0 : wKg,
+        reps: isTimedType ? 1 : quickReps,
+        durationSec: isTimedType ? quickReps : 45,
+        distanceKm: 1,
+        rpe: null,
+        isWarmup: false,
+        completed: true,
+        completedAtMs: nowMsVal,
+        persistedSetId,
+      });
+    }
+    if (!reduceMotion) void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    if (loggingMode === 'live') {
+      startRestTimerForExercise(card.exerciseId, card.exerciseName);
+    }
+    const nextCards = draftCards.map((c) =>
+      c.exerciseId === quickLogExerciseId ? { ...c, sets: newSets } : c,
+    );
+    persistDraft(activeSessionId, nextCards);
+    setQuickLogExerciseId(null);
   };
 
   const startRestTimerForExercise = (exId: string, exName: string) => {
@@ -631,7 +872,9 @@ export default function TrainScreen() {
 
     if (nextCompleted) {
       if (!reduceMotion) void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-      startRestTimerForExercise(card.exerciseId, card.exerciseName);
+      if (loggingMode === 'live') {
+        startRestTimerForExercise(card.exerciseId, card.exerciseName);
+      }
 
       if (user?.id) {
         const repsToStore =
@@ -974,19 +1217,25 @@ export default function TrainScreen() {
                 <Text style={[typography.titleLg, { color: colors.textPrimary }]}>
                   {activeSessionName ?? 'Active Workout'}
                 </Text>
-                <View style={styles.timerBadgeRow}>
-                  <Clock color={colors.primary} size={14} />
-                  <Text
-                    accessibilityLabel="Active workout elapsed timer"
-                    style={[
-                      typography.bodySm,
-                      styles.tabular,
-                      { color: colors.primary, fontWeight: '700' },
-                    ]}
-                  >
-                    {formatClockMmSs(elapsedSessionSec)}
+                {loggingMode === 'live' ? (
+                  <View style={styles.timerBadgeRow}>
+                    <Clock color={colors.primary} size={14} />
+                    <Text
+                      accessibilityLabel="Active workout elapsed timer"
+                      style={[
+                        typography.bodySm,
+                        styles.tabular,
+                        { color: colors.primary, fontWeight: '700' },
+                      ]}
+                    >
+                      {formatClockMmSs(elapsedSessionSec)}
+                    </Text>
+                  </View>
+                ) : (
+                  <Text style={[typography.bodySm, { color: colors.outline }]}>
+                    Finished workout log
                   </Text>
-                </View>
+                )}
               </View>
               <TouchableOpacity
                 onPress={() => void handleDiscardActiveSession()}
@@ -1025,7 +1274,7 @@ export default function TrainScreen() {
           </GlassCard>
 
           {/* Sticky Timestamp-Backed Rest Timer Bar */}
-          {activeRestTimer && restRemainingSec > 0 && (
+          {loggingMode === 'live' && activeRestTimer && restRemainingSec > 0 && (
             <GlassCard style={[styles.restBar, { borderColor: colors.primary }]}>
               <View style={styles.restBarLeft}>
                 <Timer color={colors.primary} size={18} />
@@ -1221,6 +1470,9 @@ export default function TrainScreen() {
                   onAddSet={handleAddSetRow}
                   onDeleteSet={handleDeleteSetRow}
                   onRemoveExercise={handleRemoveExerciseCard}
+                  onSameAsLastTime={(exId) => void handleSameAsLastTime(exId)}
+                  onQuickLog={handleOpenQuickLog}
+                  onCompleteAll={(exId) => void handleCompleteAllSets(exId)}
                 />
               );
             })
@@ -1263,6 +1515,19 @@ export default function TrainScreen() {
                   {nextSuggestion.reason}
                 </Text>
               </View>
+              <TouchableOpacity
+                onPress={() => setSplitPickerOpen(true)}
+                accessibilityRole="button"
+                accessibilityLabel="Change training split"
+                style={[
+                  styles.changeSplitBtn,
+                  { borderColor: colors.outlineVariant, borderRadius: radius.pill },
+                ]}
+              >
+                <Text style={[typography.labelSm, { color: colors.primary, fontWeight: '700' }]}>
+                  Change split
+                </Text>
+              </TouchableOpacity>
             </View>
 
             <View style={styles.ctaRow}>
@@ -1331,6 +1596,28 @@ export default function TrainScreen() {
                   )}
                 </>
               )}
+              <TouchableOpacity
+                onPress={() =>
+                  void handleStartBlankOrPreset(nextSuggestion.suggestedType, 'finished')
+                }
+                accessibilityRole="button"
+                accessibilityLabel="Log a finished workout"
+                style={[
+                  styles.secondaryRepeatBtn,
+                  {
+                    alignSelf: 'stretch',
+                    borderColor: colors.outlineVariant,
+                    backgroundColor: colors.surfaceContainer,
+                    borderRadius: radius.pill,
+                  },
+                ]}
+              >
+                <Text
+                  style={[typography.labelMd, { color: colors.textPrimary, fontWeight: '700' }]}
+                >
+                  Log a finished workout
+                </Text>
+              </TouchableOpacity>
             </View>
 
             <View style={styles.presetsSection}>
@@ -1876,6 +2163,309 @@ export default function TrainScreen() {
         </View>
       </Modal>
 
+      {/* Quick Log Sheet (Sets / Reps / Weight once -> Log N sets) */}
+      <Modal
+        visible={quickLogExerciseId !== null}
+        animationType="fade"
+        transparent
+        onRequestClose={() => setQuickLogExerciseId(null)}
+      >
+        <View style={[styles.modalBackdrop, { backgroundColor: colors.modalBackdrop }]}>
+          <View
+            style={[
+              styles.modalCard,
+              {
+                backgroundColor: colors.surface,
+                borderColor: colors.glassBorderHighlight,
+                borderRadius: radius.xl,
+              },
+            ]}
+          >
+            <Text style={[typography.titleLg, { color: colors.textPrimary }]}>
+              Quick log{' '}
+              {draftCards.find((c) => c.exerciseId === quickLogExerciseId)?.exerciseName ?? ''}
+            </Text>
+
+            <View style={styles.quickStepperRow}>
+              <Text style={[typography.labelLg, { color: colors.textSecondary, flex: 1 }]}>
+                Sets
+              </Text>
+              <TouchableOpacity
+                onPress={() => {
+                  const next = Math.max(1, quickSetsCount - 1);
+                  setQuickSetsCount(next);
+                  setQuickPerSetKg((prev) => prev.slice(0, next));
+                }}
+                accessibilityRole="button"
+                accessibilityLabel="Decrease quick log sets"
+                style={[
+                  styles.restAdjustBtn,
+                  { borderColor: colors.outlineVariant, borderRadius: radius.pill },
+                ]}
+              >
+                <Text style={[typography.titleMd, { color: colors.textPrimary }]}>-</Text>
+              </TouchableOpacity>
+              <Text
+                style={[
+                  typography.titleLg,
+                  styles.tabular,
+                  { color: colors.textPrimary, minWidth: 32, textAlign: 'center' },
+                ]}
+              >
+                {quickSetsCount}
+              </Text>
+              <TouchableOpacity
+                onPress={() => {
+                  const next = Math.min(10, quickSetsCount + 1);
+                  setQuickSetsCount(next);
+                  setQuickPerSetKg((prev) => [...prev, quickWeightKg]);
+                }}
+                accessibilityRole="button"
+                accessibilityLabel="Increase quick log sets"
+                style={[
+                  styles.restAdjustBtn,
+                  { borderColor: colors.outlineVariant, borderRadius: radius.pill },
+                ]}
+              >
+                <Text style={[typography.titleMd, { color: colors.textPrimary }]}>+</Text>
+              </TouchableOpacity>
+            </View>
+
+            <View style={styles.quickStepperRow}>
+              <Text style={[typography.labelLg, { color: colors.textSecondary, flex: 1 }]}>
+                {draftCards.find((c) => c.exerciseId === quickLogExerciseId)?.setType === 'timed'
+                  ? 'Seconds'
+                  : 'Reps'}
+              </Text>
+              <TouchableOpacity
+                onPress={() => setQuickReps((r) => Math.max(1, r - 1))}
+                accessibilityRole="button"
+                accessibilityLabel="Decrease quick log reps"
+                style={[
+                  styles.restAdjustBtn,
+                  { borderColor: colors.outlineVariant, borderRadius: radius.pill },
+                ]}
+              >
+                <Text style={[typography.titleMd, { color: colors.textPrimary }]}>-</Text>
+              </TouchableOpacity>
+              <Text
+                style={[
+                  typography.titleLg,
+                  styles.tabular,
+                  { color: colors.textPrimary, minWidth: 32, textAlign: 'center' },
+                ]}
+              >
+                {quickReps}
+              </Text>
+              <TouchableOpacity
+                onPress={() => setQuickReps((r) => r + 1)}
+                accessibilityRole="button"
+                accessibilityLabel="Increase quick log reps"
+                style={[
+                  styles.restAdjustBtn,
+                  { borderColor: colors.outlineVariant, borderRadius: radius.pill },
+                ]}
+              >
+                <Text style={[typography.titleMd, { color: colors.textPrimary }]}>+</Text>
+              </TouchableOpacity>
+            </View>
+
+            {(() => {
+              const qCard = draftCards.find((c) => c.exerciseId === quickLogExerciseId);
+              if (!qCard || qCard.setType === 'bodyweight' || qCard.setType === 'timed')
+                return null;
+              const dispW = kgToDisplayWeight(quickWeightKg, weightUnit);
+              return (
+                <>
+                  <View style={styles.quickStepperRow}>
+                    <Text style={[typography.labelLg, { color: colors.textSecondary, flex: 1 }]}>
+                      Weight ({weightUnit})
+                    </Text>
+                    <TouchableOpacity
+                      onPress={() =>
+                        setQuickWeightKg((w) => stepWeightKg(w, weightUnit, -1, qCard.setType))
+                      }
+                      accessibilityRole="button"
+                      accessibilityLabel="Decrease quick log weight"
+                      style={[
+                        styles.restAdjustBtn,
+                        { borderColor: colors.outlineVariant, borderRadius: radius.pill },
+                      ]}
+                    >
+                      <Text style={[typography.titleMd, { color: colors.textPrimary }]}>-</Text>
+                    </TouchableOpacity>
+                    <Text
+                      style={[
+                        typography.titleLg,
+                        styles.tabular,
+                        { color: colors.textPrimary, minWidth: 48, textAlign: 'center' },
+                      ]}
+                    >
+                      {dispW}
+                    </Text>
+                    <TouchableOpacity
+                      onPress={() =>
+                        setQuickWeightKg((w) => stepWeightKg(w, weightUnit, 1, qCard.setType))
+                      }
+                      accessibilityRole="button"
+                      accessibilityLabel="Increase quick log weight"
+                      style={[
+                        styles.restAdjustBtn,
+                        { borderColor: colors.outlineVariant, borderRadius: radius.pill },
+                      ]}
+                    >
+                      <Text style={[typography.titleMd, { color: colors.textPrimary }]}>+</Text>
+                    </TouchableOpacity>
+                  </View>
+                  <TouchableOpacity
+                    onPress={() => {
+                      const next = !quickDiffWeights;
+                      setQuickDiffWeights(next);
+                      if (next) {
+                        setQuickPerSetKg(
+                          Array.from({ length: quickSetsCount }, () => quickWeightKg),
+                        );
+                      }
+                    }}
+                    accessibilityRole="button"
+                    accessibilityLabel="Toggle different weight per set"
+                    style={[
+                      styles.menuActionBtn,
+                      {
+                        borderColor: quickDiffWeights ? colors.primary : colors.outlineVariant,
+                        borderRadius: radius.pill,
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        typography.labelSm,
+                        { color: quickDiffWeights ? colors.primary : colors.textSecondary },
+                      ]}
+                    >
+                      {quickDiffWeights
+                        ? 'Different weight per set: ON'
+                        : 'Different weight per set'}
+                    </Text>
+                  </TouchableOpacity>
+                </>
+              );
+            })()}
+
+            <TouchableOpacity
+              onPress={() => void handleConfirmQuickLog()}
+              accessibilityRole="button"
+              accessibilityLabel={`Log ${quickSetsCount} sets`}
+              style={[
+                styles.primaryStartBtn,
+                { backgroundColor: colors.primary, borderRadius: radius.pill },
+              ]}
+            >
+              <Text style={[typography.labelLg, { color: colors.onPrimary, fontWeight: '800' }]}>
+                Log {quickSetsCount} sets
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={() => setQuickLogExerciseId(null)}
+              accessibilityRole="button"
+              accessibilityLabel="Cancel quick log"
+              style={styles.menuCancelBtn}
+            >
+              <Text style={[typography.labelLg, { color: colors.outline }]}>Cancel</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Training Split Picker Modal */}
+      <Modal
+        visible={splitPickerOpen}
+        animationType="fade"
+        transparent
+        onRequestClose={() => setSplitPickerOpen(false)}
+      >
+        <View style={[styles.modalBackdrop, { backgroundColor: colors.modalBackdrop }]}>
+          <View
+            style={[
+              styles.modalCard,
+              {
+                backgroundColor: colors.surface,
+                borderColor: colors.glassBorderHighlight,
+                borderRadius: radius.xl,
+              },
+            ]}
+          >
+            <Text style={[typography.titleLg, { color: colors.textPrimary }]}>
+              Choose Training Split
+            </Text>
+            {(() => {
+              const rec = recommendSplit(
+                profile?.training_days_per_week ?? 4,
+                profile?.session_minutes ?? 60,
+                profile?.training_experience ?? 'intermediate',
+                profile?.goal ?? 'maintenance',
+              );
+              return (
+                <>
+                  <Text style={[typography.bodySm, { color: colors.textSecondary }]}>
+                    {rec.reason}
+                  </Text>
+                  {rec.options.map((opt) => {
+                    const active = opt.id === splitId;
+                    const isRec = opt.id === rec.recommended;
+                    return (
+                      <TouchableOpacity
+                        key={opt.id}
+                        onPress={() => {
+                          useAuthStore.getState().updateProfile({ selected_split: opt.id });
+                          setSplitPickerOpen(false);
+                        }}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Select split ${opt.label}`}
+                        style={[
+                          styles.menuActionBtn,
+                          {
+                            borderColor: active ? colors.primary : colors.outlineVariant,
+                            backgroundColor: active ? colors.overlayPill : 'transparent',
+                            borderRadius: radius.md,
+                            alignItems: 'flex-start',
+                            paddingVertical: 10,
+                          },
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            typography.labelLg,
+                            {
+                              color: active ? colors.primary : colors.textPrimary,
+                              fontWeight: '700',
+                            },
+                          ]}
+                        >
+                          {opt.label}
+                          {isRec ? ' (Recommended)' : ''}
+                        </Text>
+                        <Text style={[typography.labelSm, { color: colors.outline }]}>
+                          {opt.shortDesc}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </>
+              );
+            })()}
+            <TouchableOpacity
+              onPress={() => setSplitPickerOpen(false)}
+              accessibilityRole="button"
+              accessibilityLabel="Close split picker"
+              style={styles.menuCancelBtn}
+            >
+              <Text style={[typography.labelLg, { color: colors.outline }]}>Done</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
       {/* Stale Session (>6h idle) Recovery Modal */}
       <Modal
         visible={stalePromptOpen}
@@ -2119,6 +2709,18 @@ const styles = StyleSheet.create({
     minHeight: 48,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  changeSplitBtn: {
+    borderWidth: 1,
+    minHeight: 44,
+    paddingHorizontal: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  quickStepperRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
   },
   cardioLogItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
 });

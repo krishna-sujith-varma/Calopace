@@ -29,7 +29,7 @@ import { useTheme, type ThemeMode, type VisualEffectsMode } from '@/theme';
 import { BRAND } from '@/brand';
 import { supabase } from '@/lib/supabase';
 import { signOutAndClearSession, updateUserConsentInSupabase } from '@/lib/sessionData';
-import { saveWorkoutUnitOffline } from '@/lib/syncEngine';
+import { saveAutoCompleteSetsOffline, saveWorkoutUnitOffline } from '@/lib/syncEngine';
 import { useWorkoutStore } from '@/stores/userActivityStores';
 import { SyncStatusPill } from '@/components/ui/SyncStatusPill';
 
@@ -88,6 +88,8 @@ export default function MeScreen() {
   const [updatingConsent, setUpdatingConsent] = React.useState<ConsentType | null>(null);
   const weightUnit = useWorkoutStore((s) => s.weightUnit);
   const setWeightUnit = useWorkoutStore((s) => s.setWeightUnit);
+  const autoCompleteSets = useWorkoutStore((s) => s.autoCompleteSets);
+  const setAutoCompleteSets = useWorkoutStore((s) => s.setAutoCompleteSets);
 
   const email = user?.email ?? 'Not signed in';
   const displayName = user?.email ? user.email.split('@')[0] || 'Member' : 'Guest';
@@ -312,6 +314,27 @@ export default function MeScreen() {
               );
             })}
           </View>
+        </View>
+
+        <View style={[styles.settingRow, styles.divider, { borderTopColor: colors.divider }]}>
+          <View style={styles.settingLabelCol}>
+            <Text style={[typography.labelLg, { color: colors.textPrimary }]}>
+              Auto-complete sets
+            </Text>
+            <Text style={[typography.bodySm, { color: colors.textMuted, marginTop: 2 }]}>
+              Marks a set done once weight and reps are filled
+            </Text>
+          </View>
+          <Switch
+            value={autoCompleteSets}
+            accessibilityLabel="Auto-complete sets"
+            onValueChange={(nextVal) => {
+              if (user?.id) void saveAutoCompleteSetsOffline(user.id, nextVal);
+              else setAutoCompleteSets(nextVal);
+            }}
+            trackColor={{ false: colors.surfaceHigh, true: colors.primaryContainer }}
+            thumbColor={autoCompleteSets ? colors.onPrimaryContainer : colors.outline}
+          />
         </View>
 
         <View style={[styles.settingRow, styles.divider, { borderTopColor: colors.divider }]}>

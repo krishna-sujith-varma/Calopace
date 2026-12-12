@@ -275,6 +275,9 @@ describe('Workout v2 Redesign Tests (PART 2 Scenarios a-g + Exercise Search Cura
     await waitFor(() => expect(useWorkoutStore.getState().weightUnit).toBe('lb'));
     await fireEvent.press(screen.getByLabelText('Select weight unit kg'));
     await waitFor(() => expect(useWorkoutStore.getState().weightUnit).toBe('kg'));
+    // Test toggling Auto-complete sets OFF in Me so (c) exercises manual check-button + warm-up flow
+    await fireEvent(screen.getByLabelText('Auto-complete sets'), 'valueChange', false);
+    await waitFor(() => expect(useWorkoutStore.getState().autoCompleteSets).toBe(false));
     await cleanup();
 
     await render(
@@ -492,4 +495,113 @@ describe('Workout v2 Redesign Tests (PART 2 Scenarios a-g + Exercise Search Cura
     await waitFor(() => expect(screen.getByText('Pull Day Complete')).toBeTruthy());
     expect(screen.getByText('45 min')).toBeTruthy();
   }, 30000);
+
+  it('W3: auto-complete, Same as last time (7 taps for 5x3), Quick log (<=20 taps for 5 exercises), finished mode, and mid-workout kill recovery', async () => {
+    const pullExercises = PULL_EXERCISE_NAMES.map((name) =>
+      CURATED_EXERCISE_CATALOG.find((e) => e.displayName === name)!,
+    );
+    expect(pullExercises.every(Boolean)).toBe(true);
+
+    // Pre-seed a 5x3 Pull Day so "Same as last time" has history
+    const prior = await startWorkoutSessionOffline('user-workout-a', 'Pull Day');
+    for (const ex of pullExercises) {
+      for (let s = 0; s < 3; s += 1) {
+        await logWorkoutSetOffline({
+          userId: 'user-workout-a',
+          sessionId: prior.id,
+          exerciseId: ex.id,
+          weightKg: 45,
+          reps: 8,
+        });
+      }
+    }
+    await completeWorkoutSessionOffline('user-workout-a', prior.id);
+
+    await render(
+      <ThemeProvider>
+        <TrainScreen />
+      </ThemeProvider>,
+    );
+
+    // 1. Repeat 5x3 workout with "Same as last time" in 7 taps:
+    // Tap 1: Repeat last Pull (opens pre-populated 5 exercises)
+    let repeatTaps = 0;
+    await fireEvent.press(screen.getByLabelText('Repeat last Pull'));
+    repeatTaps += 1;
+    await waitFor(() => expect(screen.getByLabelText('Finish workout session')).toBeTruthy());
+
+    // Taps 2..6: "Same as last time" once per exercise (fills & completes all 3 sets)
+    for (const ex of pullExercises) {
+      await fireEvent.press(screen.getByLabelText(`Same as last time for ${ex.displayName}`));
+      repeatTaps += 1;
+    }
+
+    // Tap 7: Finish
+    await fireEvent.press(screen.getByLabelText('Finish workout session'));
+    repeatTaps += 1;
+    expect(repeatTaps).toBe(7);
+    await waitFor(() => expect(screen.getByText('Pull Day Complete')).toBeTruthy());
+    expect(screen.getByText('15')).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText('Done workout summary'));
+
+    // 2. Log a finished workout (NO timer, NO rest timer) + Quick log 5 exercises in <= 20 taps
+    let quickTaps = 0;
+    await fireEvent.press(screen.getByLabelText('Log a finished workout'));
+    quickTaps += 1;
+    await waitFor(() => expect(screen.getByText('Finished workout log')).toBeTruthy());
+    expect(screen.queryByLabelText('Active workout elapsed timer')).toBeNull();
+
+    // Open Add exercise (1 tap), switch to Recent (1 tap), pick 5 exercises (5 taps), close (1 tap) = 8 taps
+    await fireEvent.press(screen.getByLabelText('Add exercise'));
+    quickTaps += 1;
+    await fireEvent.press(screen.getByLabelText('Filter tab Recent'));
+    quickTaps += 1;
+    for (const ex of pullExercises) {
+      await fireEvent.press(screen.getByLabelText(`Add ${ex.displayName}`));
+      quickTaps += 1;
+    }
+    await fireEvent.press(screen.getByLabelText('Done adding exercises'));
+    quickTaps += 1;
+
+    // For each of the 5 exercises: Quick log (1 tap) + Log 3 sets (1 tap) = 10 taps
+    for (const ex of pullExercises) {
+      await fireEvent.press(screen.getByLabelText(`Quick log ${ex.displayName}`));
+      quickTaps += 1;
+      await fireEvent.press(screen.getByLabelText('Log 3 sets'));
+      quickTaps += 1;
+    }
+
+    // Finish (1 tap) -> total = 1 + 1 + 1 + 5 + 1 + 10 + 1 = 20 taps <= 20!
+    await fireEvent.press(screen.getByLabelText('Finish workout session'));
+    quickTaps += 1;
+    expect(quickTaps).toBeLessThanOrEqual(20);
+    await waitFor(() => expect(screen.getByText('Workout saved.')).toBeTruthy());
+    await fireEvent.press(screen.getByLabelText('Done workout summary'));
+
+    // 3. Auto-complete sets + mid-workout app kill recovery
+    expect(useWorkoutStore.getState().autoCompleteSets).toBe(true);
+    await fireEvent.press(screen.getByLabelText('Start Empty workout'));
+    await waitFor(() => expect(screen.getByLabelText('Add exercise')).toBeTruthy());
+    await fireEvent.press(screen.getByLabelText('Add exercise'));
+    await fireEvent.press(screen.getByLabelText(`Add ${pullExercises[0]!.displayName}`));
+    await fireEvent.press(screen.getByLabelText('Done adding exercises'));
+
+    // Edit reps on set 1 -> auto-completes without tapping check!
+    await fireEvent.press(
+      screen.getByLabelText(`Increase reps set 1 ${pullExercises[0]!.displayName}`),
+    );
+    await waitFor(() => {
+      const sets = useWorkoutStore.getState().completedSets;
+      expect(sets.length).toBeGreaterThanOrEqual(1);
+    });
+
+    // Simulate app close mid-workout & restore
+    await cleanup();
+    await closeLocalDatabase();
+    resetAllUserStores();
+    await loadAllUserActivityFromLocalDb('user-workout-a');
+    expect(useWorkoutStore.getState().activeSessionId).toBeTruthy();
+    expect(useWorkoutStore.getState().activeDraftExercises).toHaveLength(1);
+    expect(useWorkoutStore.getState().activeDraftExercises[0]!.sets[0]!.completed).toBe(true);
+  }, 45000);
 });

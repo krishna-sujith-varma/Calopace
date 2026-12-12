@@ -102,6 +102,8 @@ interface WorkoutState {
   workoutSessionsCount: number;
   selectedExerciseId: string | null;
   weightUnit: WeightUnit;
+  autoCompleteSets: boolean;
+  loggingMode: 'live' | 'finished';
   completedSets: PersistedWorkoutSet[];
   allHistoricalSets: PersistedWorkoutSet[];
   recentSessions: PersistedSessionSummary[];
@@ -115,6 +117,8 @@ interface WorkoutState {
   setSelectedExerciseId: (id: string | null) => void;
   setActiveSessionId: (id: string | null) => void;
   setWeightUnit: (unit: WeightUnit) => void;
+  setAutoCompleteSets: (enabled: boolean) => void;
+  setLoggingMode: (mode: 'live' | 'finished') => void;
   setRoutines: (routines: SavedWorkoutRoutine[]) => void;
   setCustomExercises: (exercises: CuratedExerciseItem[]) => void;
   setActiveRestTimer: (timer: ActiveRestTimerState | null) => void;
@@ -131,6 +135,8 @@ interface WorkoutState {
     activeSessionCompletedAt: string | null;
     workoutSessionsCount: number;
     weightUnit?: WeightUnit;
+    autoCompleteSets?: boolean;
+    loggingMode?: 'live' | 'finished';
     completedSets: PersistedWorkoutSet[];
     allHistoricalSets?: PersistedWorkoutSet[];
     recentSessions?: PersistedSessionSummary[];
@@ -153,6 +159,8 @@ export const useWorkoutStore = create<WorkoutState>((set) => ({
   workoutSessionsCount: 0,
   selectedExerciseId: null,
   weightUnit: 'kg',
+  autoCompleteSets: true,
+  loggingMode: 'live',
   completedSets: [],
   allHistoricalSets: [],
   recentSessions: [],
@@ -166,6 +174,8 @@ export const useWorkoutStore = create<WorkoutState>((set) => ({
   setSelectedExerciseId: (id) => set({ selectedExerciseId: id }),
   setActiveSessionId: (id) => set({ activeSessionId: id }),
   setWeightUnit: (weightUnit) => set({ weightUnit }),
+  setAutoCompleteSets: (autoCompleteSets) => set({ autoCompleteSets }),
+  setLoggingMode: (loggingMode) => set({ loggingMode }),
   setRoutines: (routines) => set({ routines }),
   setCustomExercises: (customExercises) => set({ customExercises }),
   setActiveRestTimer: (activeRestTimer) => set({ activeRestTimer }),
@@ -215,6 +225,8 @@ export const useWorkoutStore = create<WorkoutState>((set) => ({
       workoutSessionsCount: 0,
       selectedExerciseId: null,
       weightUnit: 'kg',
+      autoCompleteSets: true,
+      loggingMode: 'live',
       completedSets: [],
       allHistoricalSets: [],
       recentSessions: [],

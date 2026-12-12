@@ -56,6 +56,9 @@ interface ActiveExerciseCardProps {
   onAddSet: (exerciseId: string) => void;
   onDeleteSet: (exerciseId: string, localSetId: string) => void;
   onRemoveExercise: (exerciseId: string) => void;
+  onSameAsLastTime?: (exerciseId: string) => void;
+  onQuickLog?: (exerciseId: string) => void;
+  onCompleteAll?: (exerciseId: string) => void;
 }
 
 function formatPrevious(prev: PreviousSetDisplay | undefined, unit: WeightUnit): string {
@@ -83,6 +86,9 @@ export const ActiveExerciseCard: React.FC<ActiveExerciseCardProps> = ({
   onAddSet,
   onDeleteSet,
   onRemoveExercise,
+  onSameAsLastTime,
+  onQuickLog,
+  onCompleteAll,
 }) => {
   const { colors, radius, typography } = useTheme();
   const { width } = useWindowDimensions();
@@ -167,6 +173,38 @@ export const ActiveExerciseCard: React.FC<ActiveExerciseCardProps> = ({
           <Trash2 color={colors.error} size={18} />
         </TouchableOpacity>
       </View>
+
+      {previousSets.length > 0 && (
+        <View
+          style={[
+            styles.lastTimeRow,
+            {
+              backgroundColor: colors.surfaceContainer,
+              borderColor: colors.outlineVariant,
+              borderRadius: radius.md,
+            },
+          ]}
+        >
+          <Text style={[typography.labelSm, { color: colors.textSecondary, flex: 1 }]}>
+            Last time: {previousSets.length} × {formatPrevious(previousSets[0], weightUnit)}
+          </Text>
+          {onSameAsLastTime && (
+            <TouchableOpacity
+              onPress={() => onSameAsLastTime(card.exerciseId)}
+              accessibilityRole="button"
+              accessibilityLabel={`Same as last time for ${card.exerciseName}`}
+              style={[
+                styles.sameAsLastBtn,
+                { backgroundColor: colors.primary, borderRadius: radius.pill },
+              ]}
+            >
+              <Text style={[typography.labelSm, { color: colors.onPrimary, fontWeight: '800' }]}>
+                Same as last time
+              </Text>
+            </TouchableOpacity>
+          )}
+        </View>
+      )}
 
       {progressionHintKg !== null && hintDisplay !== null && card.setType === 'weighted' && (
         <TouchableOpacity
@@ -689,23 +727,68 @@ export const ActiveExerciseCard: React.FC<ActiveExerciseCardProps> = ({
         })}
       </View>
 
-      {/* Add Set */}
-      <TouchableOpacity
-        onPress={() => onAddSet(card.exerciseId)}
-        accessibilityRole="button"
-        accessibilityLabel={`Add set to ${card.exerciseName}`}
-        style={[
-          styles.addSetBtn,
-          {
-            borderColor: colors.outlineVariant,
-            backgroundColor: colors.surfaceContainer,
-            borderRadius: radius.pill,
-          },
-        ]}
-      >
-        <Plus color={colors.primary} size={15} />
-        <Text style={[typography.labelLg, { color: colors.primary }]}>Add Set</Text>
-      </TouchableOpacity>
+      {/* Add Set / Quick Log / Complete All */}
+      <View style={styles.footerActionsRow}>
+        <TouchableOpacity
+          onPress={() => onAddSet(card.exerciseId)}
+          accessibilityRole="button"
+          accessibilityLabel={`Add set to ${card.exerciseName}`}
+          style={[
+            styles.addSetBtn,
+            {
+              flex: 1,
+              borderColor: colors.outlineVariant,
+              backgroundColor: colors.surfaceContainer,
+              borderRadius: radius.pill,
+            },
+          ]}
+        >
+          <Plus color={colors.primary} size={15} />
+          <Text style={[typography.labelMd, { color: colors.primary, fontWeight: '700' }]}>
+            Add Set
+          </Text>
+        </TouchableOpacity>
+        {onQuickLog && (
+          <TouchableOpacity
+            onPress={() => onQuickLog(card.exerciseId)}
+            accessibilityRole="button"
+            accessibilityLabel={`Quick log ${card.exerciseName}`}
+            style={[
+              styles.addSetBtn,
+              {
+                flex: 1,
+                borderColor: colors.outlineVariant,
+                backgroundColor: colors.surfaceContainer,
+                borderRadius: radius.pill,
+              },
+            ]}
+          >
+            <Text style={[typography.labelMd, { color: colors.textPrimary, fontWeight: '700' }]}>
+              Quick log
+            </Text>
+          </TouchableOpacity>
+        )}
+        {onCompleteAll && card.sets.some((s) => !s.completed) && (
+          <TouchableOpacity
+            onPress={() => onCompleteAll(card.exerciseId)}
+            accessibilityRole="button"
+            accessibilityLabel={`Complete all sets for ${card.exerciseName}`}
+            style={[
+              styles.addSetBtn,
+              {
+                flex: 1,
+                borderColor: colors.primary,
+                backgroundColor: colors.overlayPill,
+                borderRadius: radius.pill,
+              },
+            ]}
+          >
+            <Text style={[typography.labelMd, { color: colors.primary, fontWeight: '800' }]}>
+              Complete all
+            </Text>
+          </TouchableOpacity>
+        )}
+      </View>
     </GlassCard>
   );
 };
@@ -866,6 +949,27 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderWidth: 1,
     minHeight: 48,
+    paddingHorizontal: 12,
     gap: 6,
+  },
+  footerActionsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 12,
+  },
+  lastTimeRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    borderWidth: 1,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    gap: 12,
+  },
+  sameAsLastBtn: {
+    minHeight: 40,
+    paddingHorizontal: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });
