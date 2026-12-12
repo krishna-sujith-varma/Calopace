@@ -62,9 +62,7 @@ export const WorkoutSummaryModal: React.FC<WorkoutSummaryModalProps> = ({
           <Text style={[typography.headlineMd, { color: colors.textPrimary }]}>
             {sessionName} Complete
           </Text>
-          <Text style={[typography.bodySm, { color: colors.outline }]}>
-            Great session — saved offline and queued for sync.
-          </Text>
+          <Text style={[typography.bodySm, { color: colors.outline }]}>Workout saved.</Text>
 
           <View style={styles.statsGrid}>
             <View

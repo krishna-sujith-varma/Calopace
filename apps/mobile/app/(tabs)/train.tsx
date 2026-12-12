@@ -1,13 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  Modal,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { Modal, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import {
   Activity,
   Bookmark,
@@ -16,11 +8,9 @@ import {
   Copy,
   Dumbbell,
   History,
-  Pencil,
+  MoreHorizontal,
   Play,
   Plus,
-  Settings,
-  Sparkles,
   Timer,
   Trash2,
 } from 'lucide-react-native';
@@ -28,6 +18,7 @@ import * as Haptics from 'expo-haptics';
 import {
   computeRestTimerRemainingSec,
   estimateCardioCaloriesBurned,
+  kgToDisplayWeight,
   nextTarget,
   restTimeForExercise,
   suggestNextWorkoutType,
@@ -76,7 +67,6 @@ import {
   saveCustomExerciseOffline,
   saveRestTimerOffline,
   saveWorkoutRoutineOffline,
-  saveWorkoutUnitOffline,
   startWorkoutSessionOffline,
   updateWorkoutSetOffline,
   type SessionNotesMetaV2,
@@ -138,7 +128,6 @@ export default function TrainScreen() {
     activeDraftUpdatedAtMs,
     activeRestTimer,
     cardioLogs,
-    setWeightUnit,
     setActiveDraft,
     setActiveRestTimer,
     setActiveSessionId,
@@ -148,7 +137,9 @@ export default function TrainScreen() {
   const [pickerOpen, setPickerOpen] = useState(false);
   const [addedInPickerCount, setAddedInPickerCount] = useState(0);
 
-  const [settingsSheetOpen, setSettingsSheetOpen] = useState(false);
+  const [historyMenuSession, setHistoryMenuSession] = useState<PersistedSessionSummary | null>(
+    null,
+  );
   const [emptyFinishPromptOpen, setEmptyFinishPromptOpen] = useState(false);
   const [stalePromptOpen, setStalePromptOpen] = useState(false);
   const [staleIdleHours, setStaleIdleHours] = useState(0);
@@ -754,7 +745,6 @@ export default function TrainScreen() {
     staleHandledSessionRef.current = activeSessionId;
     setStalePromptOpen(false);
     setEmptyFinishPromptOpen(false);
-    setSettingsSheetOpen(false);
     skipRestTimer();
     setDraftCards([]);
     if (user?.id) {
@@ -925,34 +915,46 @@ export default function TrainScreen() {
       (s) => Boolean(s.completedAt) && allHistoricalSets.some((st) => st.sessionId === s.id),
     ) ?? null;
 
+  const formatFriendlyWorkoutDate = (iso: string): string => {
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return iso.slice(0, 10);
+    const now = new Date();
+    const todayKey = `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}`;
+    const dKey = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+    if (dKey === todayKey) return 'Today';
+    const yest = new Date(now.getTime() - 86_400_000);
+    if (dKey === `${yest.getFullYear()}-${yest.getMonth()}-${yest.getDate()}`) return 'Yesterday';
+    const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    const months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+    return `${days[d.getDay()]} ${d.getDate()} ${months[d.getMonth()]}`;
+  };
+
   return (
     <Screen>
-      {/* Minimal Header: Title + Compact Sync + Single Settings Gear (no overlapping unit pills) */}
+      {/* Clean Header: Title + Sync Pill (settings live in Me only) */}
       <View style={styles.topBar}>
         <View style={{ flex: 1, minWidth: 120 }}>
           <Text style={[typography.headlineMd, { color: colors.textPrimary }]}>Train</Text>
-          <Text style={[typography.bodySm, { color: colors.outline }]} numberOfLines={1}>
-            {isLiveSession
-              ? (activeSessionName ?? 'Active Session')
-              : 'Adaptive Training & History'}
-          </Text>
+          {isLiveSession && (
+            <Text style={[typography.bodySm, { color: colors.outline }]} numberOfLines={1}>
+              {activeSessionName ?? 'Active Session'}
+            </Text>
+          )}
         </View>
         <SyncStatusPill compact />
-        <TouchableOpacity
-          onPress={() => setSettingsSheetOpen(true)}
-          accessibilityRole="button"
-          accessibilityLabel="Workout settings"
-          style={[
-            styles.settingsIconBtn,
-            {
-              borderColor: colors.outlineVariant,
-              backgroundColor: colors.surfaceContainer,
-              borderRadius: radius.pill,
-            },
-          ]}
-        >
-          <Settings color={colors.textPrimary} size={18} />
-        </TouchableOpacity>
       </View>
 
       {undoBanner && (
@@ -986,6 +988,25 @@ export default function TrainScreen() {
                   </Text>
                 </View>
               </View>
+              <TouchableOpacity
+                onPress={() => void handleDiscardActiveSession()}
+                accessibilityRole="button"
+                accessibilityLabel="Discard active workout"
+                style={[
+                  styles.secondaryRepeatBtn,
+                  {
+                    borderColor: colors.error,
+                    backgroundColor: colors.errorSubtleBg,
+                    borderRadius: radius.pill,
+                    minHeight: 48,
+                  },
+                ]}
+              >
+                <Trash2 color={colors.error} size={16} />
+                <Text style={[typography.labelMd, { color: colors.error, fontWeight: '700' }]}>
+                  Discard
+                </Text>
+              </TouchableOpacity>
               <TouchableOpacity
                 onPress={() => void handleFinishSession()}
                 accessibilityRole="button"
@@ -1234,10 +1255,9 @@ export default function TrainScreen() {
           {/* Suggested Workout + 1-Tap Repeat / Preset Starters */}
           <GlassCard style={styles.starterCard}>
             <View style={styles.suggestionRow}>
-              <Sparkles color={colors.primary} size={16} />
               <View style={{ flex: 1 }}>
                 <Text style={[typography.titleMd, { color: colors.textPrimary }]}>
-                  Suggested Next: {nextSuggestion.suggestedType} Day
+                  Today: {nextSuggestion.suggestedType} Day
                 </Text>
                 <Text style={[typography.bodySm, { color: colors.outline }]}>
                   {nextSuggestion.reason}
@@ -1312,43 +1332,39 @@ export default function TrainScreen() {
               )}
             </View>
 
-            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-              <View style={styles.presetsRow}>
-                {WORKOUT_PRESETS.map((preset) => {
-                  const isSuggested = preset === nextSuggestion.suggestedType;
-                  return (
-                    <TouchableOpacity
-                      key={preset}
-                      onPress={() => void handleStartBlankOrPreset(preset)}
-                      accessibilityRole="button"
-                      accessibilityLabel={`Start ${preset} workout`}
+            <View style={styles.presetsRow}>
+              {WORKOUT_PRESETS.map((preset) => {
+                const isSuggested = preset === nextSuggestion.suggestedType;
+                return (
+                  <TouchableOpacity
+                    key={preset}
+                    onPress={() => void handleStartBlankOrPreset(preset)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Start ${preset} workout`}
+                    style={[
+                      styles.presetChip,
+                      {
+                        borderRadius: radius.pill,
+                        borderColor: isSuggested ? colors.primary : colors.outlineVariant,
+                        backgroundColor: isSuggested ? colors.overlayPill : colors.surfaceContainer,
+                      },
+                    ]}
+                  >
+                    <Text
                       style={[
-                        styles.presetChip,
+                        typography.labelLg,
                         {
-                          borderRadius: radius.pill,
-                          borderColor: isSuggested ? colors.primary : colors.outlineVariant,
-                          backgroundColor: isSuggested
-                            ? colors.overlayPill
-                            : colors.surfaceContainer,
+                          color: isSuggested ? colors.primary : colors.textPrimary,
+                          fontWeight: isSuggested ? '800' : '600',
                         },
                       ]}
                     >
-                      <Text
-                        style={[
-                          typography.labelLg,
-                          {
-                            color: isSuggested ? colors.primary : colors.textPrimary,
-                            fontWeight: isSuggested ? '800' : '600',
-                          },
-                        ]}
-                      >
-                        {preset}
-                      </Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-            </ScrollView>
+                      {preset}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
           </GlassCard>
 
           {/* My Routines */}
@@ -1399,66 +1415,76 @@ export default function TrainScreen() {
           {/* Cardio Quick Log (Estimate-Only Burn, Never Added To Eating Budget) */}
           <GlassCard style={styles.sectionCard}>
             <View style={styles.sectionTitleRow}>
-              <Activity color={colors.primary} size={16} />
-              <Text style={[typography.titleMd, { color: colors.textPrimary }]}>Cardio Log</Text>
+              <Activity color={colors.primary} size={18} />
+              <Text style={[typography.titleMd, { color: colors.textPrimary }]}>
+                Cardio & Activities
+              </Text>
             </View>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-              <View style={styles.presetsRow}>
-                {CARDIO_ACTIVITIES.map((act) => {
-                  const active = cardioType === act.id;
-                  return (
-                    <TouchableOpacity
-                      key={act.id}
-                      onPress={() => setCardioType(act.id)}
+            <View style={styles.presetsRow}>
+              {CARDIO_ACTIVITIES.map((act) => {
+                const active = cardioType === act.id;
+                return (
+                  <TouchableOpacity
+                    key={act.id}
+                    onPress={() => setCardioType(act.id)}
+                    style={[
+                      styles.presetChip,
+                      {
+                        borderRadius: radius.pill,
+                        borderColor: active ? colors.primary : colors.outlineVariant,
+                        backgroundColor: active ? colors.primary : colors.surfaceContainer,
+                      },
+                    ]}
+                  >
+                    <Text
                       style={[
-                        styles.presetChip,
-                        {
-                          borderRadius: radius.pill,
-                          borderColor: active ? colors.primary : colors.outlineVariant,
-                          backgroundColor: active ? colors.primary : colors.surfaceContainer,
-                        },
+                        typography.labelSm,
+                        { color: active ? colors.onPrimary : colors.textPrimary },
                       ]}
                     >
-                      <Text
-                        style={[
-                          typography.labelSm,
-                          { color: active ? colors.onPrimary : colors.textPrimary },
-                        ]}
-                      >
-                        {act.label}
-                      </Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-            </ScrollView>
+                      {act.label}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
 
             <View style={styles.cardioInputs}>
-              <TextInput
-                value={cardioDuration}
-                onChangeText={setCardioDuration}
-                keyboardType="number-pad"
-                placeholder="Min"
-                placeholderTextColor={colors.outline}
-                accessibilityLabel="Cardio duration minutes"
-                style={[
-                  styles.cardioInput,
-                  { color: colors.textPrimary, borderColor: colors.outlineVariant },
-                ]}
-              />
-              {CARDIO_ACTIVITIES.find((a) => a.id === cardioType)?.hasDistance && (
+              <View style={styles.cardioFieldWrap}>
+                <Text style={[typography.labelSm, { color: colors.textSecondary }]}>
+                  Duration (min)
+                </Text>
                 <TextInput
-                  value={cardioDistance}
-                  onChangeText={setCardioDistance}
-                  keyboardType="decimal-pad"
-                  placeholder="km"
+                  value={cardioDuration}
+                  onChangeText={setCardioDuration}
+                  keyboardType="number-pad"
+                  placeholder="30"
                   placeholderTextColor={colors.outline}
-                  accessibilityLabel="Cardio distance km"
+                  accessibilityLabel="Cardio duration minutes"
                   style={[
                     styles.cardioInput,
                     { color: colors.textPrimary, borderColor: colors.outlineVariant },
                   ]}
                 />
+              </View>
+              {CARDIO_ACTIVITIES.find((a) => a.id === cardioType)?.hasDistance && (
+                <View style={styles.cardioFieldWrap}>
+                  <Text style={[typography.labelSm, { color: colors.textSecondary }]}>
+                    Distance (km)
+                  </Text>
+                  <TextInput
+                    value={cardioDistance}
+                    onChangeText={setCardioDistance}
+                    keyboardType="decimal-pad"
+                    placeholder="5"
+                    placeholderTextColor={colors.outline}
+                    accessibilityLabel="Cardio distance km"
+                    style={[
+                      styles.cardioInput,
+                      { color: colors.textPrimary, borderColor: colors.outlineVariant },
+                    ]}
+                  />
+                </View>
               )}
               <TouchableOpacity
                 onPress={() => {
@@ -1479,7 +1505,7 @@ export default function TrainScreen() {
                 ]}
               >
                 <Text style={[typography.labelLg, { color: colors.onPrimary, fontWeight: '800' }]}>
-                  Log Cardio
+                  Log activity
                 </Text>
               </TouchableOpacity>
             </View>
@@ -1533,6 +1559,22 @@ export default function TrainScreen() {
             ) : (
               recentSessions.map((sess) => {
                 const sessSets = allHistoricalSets.filter((s) => s.sessionId === sess.id);
+                const workingSets = sessSets.filter((s) => !s.isWarmup);
+                const totalVolKg = workingSets.reduce(
+                  (sum, s) => sum + Math.max(0, s.weightKg) * Math.max(0, s.reps),
+                  0,
+                );
+                const displayVol =
+                  weightUnit === 'lb'
+                    ? `${Math.round(kgToDisplayWeight(totalVolKg, 'lb')).toLocaleString()} lb`
+                    : `${Math.round(totalVolKg).toLocaleString()} kg`;
+                const startMs = Date.parse(sess.startedAt);
+                const endMs = sess.completedAt ? Date.parse(sess.completedAt) : startMs;
+                const durMin =
+                  Number.isFinite(startMs) && Number.isFinite(endMs)
+                    ? Math.max(1, Math.round((endMs - startMs) / 60_000))
+                    : null;
+                const dateLabel = formatFriendlyWorkoutDate(sess.startedAt);
                 return (
                   <View
                     key={sess.id}
@@ -1541,7 +1583,7 @@ export default function TrainScreen() {
                       { borderColor: colors.outlineVariant, borderRadius: radius.md },
                     ]}
                   >
-                    <View style={{ flex: 1 }}>
+                    <View style={{ flex: 1, gap: 2 }}>
                       <Text
                         style={[
                           typography.bodyMd,
@@ -1550,26 +1592,19 @@ export default function TrainScreen() {
                       >
                         {sess.name}
                       </Text>
-                      <Text style={[typography.labelSm, { color: colors.outline }]}>
-                        {sess.startedAt.slice(0, 10)} • {sessSets.filter((s) => !s.isWarmup).length}{' '}
-                        working sets
+                      <Text style={[typography.labelSm, styles.tabular, { color: colors.outline }]}>
+                        {dateLabel}
+                        {durMin ? ` · ${durMin} min` : ''} · {displayVol} · {workingSets.length}{' '}
+                        sets
                       </Text>
                     </View>
                     <TouchableOpacity
-                      onPress={() => void handleRepeatSession(sess)}
+                      onPress={() => setHistoryMenuSession(sess)}
                       accessibilityRole="button"
-                      accessibilityLabel={`Copy ${sess.name}`}
+                      accessibilityLabel={`Actions for ${sess.name}`}
                       style={styles.iconBtn48}
                     >
-                      <Copy color={colors.primary} size={17} />
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                      onPress={() => setEditingPastSession(sess)}
-                      accessibilityRole="button"
-                      accessibilityLabel={`Edit ${sess.name}`}
-                      style={styles.iconBtn48}
-                    >
-                      <Pencil color={colors.primary} size={17} />
+                      <MoreHorizontal color={colors.textPrimary} size={20} />
                     </TouchableOpacity>
                   </View>
                 );
@@ -1674,12 +1709,12 @@ export default function TrainScreen() {
         onClose={() => setEditingPastSession(null)}
       />
 
-      {/* Workout Settings Sheet (KG/LB Units + Discard Active Workout) */}
+      {/* History Row "..." Action Sheet (Repeat, Edit, Delete with Undo) */}
       <Modal
-        visible={settingsSheetOpen}
+        visible={historyMenuSession !== null}
         animationType="fade"
         transparent
-        onRequestClose={() => setSettingsSheetOpen(false)}
+        onRequestClose={() => setHistoryMenuSession(null)}
       >
         <View style={[styles.modalBackdrop, { backgroundColor: colors.modalBackdrop }]}>
           <View
@@ -1693,82 +1728,80 @@ export default function TrainScreen() {
             ]}
           >
             <Text style={[typography.titleLg, { color: colors.textPrimary }]}>
-              Workout Settings
+              {historyMenuSession?.name ?? 'Workout'}
             </Text>
-            <View style={{ gap: 8 }}>
-              <Text style={[typography.labelMd, { color: colors.outline }]}>Weight Unit</Text>
-              <View style={styles.unitToggleWrap}>
-                {(['kg', 'lb'] as const).map((u) => {
-                  const active = weightUnit === u;
-                  return (
-                    <TouchableOpacity
-                      key={u}
-                      onPress={() => {
-                        if (user?.id) void saveWorkoutUnitOffline(user.id, u);
-                        else setWeightUnit(u);
-                      }}
-                      accessibilityRole="button"
-                      accessibilityLabel={`Select weight unit ${u}`}
-                      style={[
-                        styles.unitBtn,
-                        {
-                          flex: 1,
-                          borderRadius: radius.pill,
-                          borderColor: active ? colors.primary : colors.outlineVariant,
-                          backgroundColor: active ? colors.primary : colors.surfaceContainer,
-                        },
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          typography.labelMd,
-                          {
-                            color: active ? colors.onPrimary : colors.textPrimary,
-                            fontWeight: '800',
-                          },
-                        ]}
-                      >
-                        {u.toUpperCase()}
-                      </Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-            </View>
-
-            {isLiveSession && (
-              <TouchableOpacity
-                onPress={() => void handleDiscardActiveSession()}
-                accessibilityRole="button"
-                accessibilityLabel="Discard active workout"
-                style={[
-                  styles.discardModalBtn,
-                  {
-                    borderColor: colors.error,
-                    backgroundColor: colors.errorSubtleBg,
-                    borderRadius: radius.pill,
-                  },
-                ]}
-              >
-                <Trash2 color={colors.error} size={16} />
-                <Text style={[typography.labelLg, { color: colors.error, fontWeight: '700' }]}>
-                  Discard workout
-                </Text>
-              </TouchableOpacity>
-            )}
-
             <TouchableOpacity
-              onPress={() => setSettingsSheetOpen(false)}
+              onPress={() => {
+                const sess = historyMenuSession;
+                setHistoryMenuSession(null);
+                if (sess) void handleRepeatSession(sess);
+              }}
               accessibilityRole="button"
-              accessibilityLabel="Close workout settings"
+              accessibilityLabel={`Repeat ${historyMenuSession?.name ?? 'workout'}`}
               style={[
-                styles.primaryStartBtn,
-                { backgroundColor: colors.primary, borderRadius: radius.pill, flex: 0 },
+                styles.menuActionBtn,
+                { borderColor: colors.outlineVariant, borderRadius: radius.pill },
               ]}
             >
-              <Text style={[typography.labelLg, { color: colors.onPrimary, fontWeight: '800' }]}>
-                Done
+              <Text style={[typography.labelLg, { color: colors.textPrimary, fontWeight: '700' }]}>
+                Repeat
               </Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={() => {
+                const sess = historyMenuSession;
+                setHistoryMenuSession(null);
+                if (sess) setEditingPastSession(sess);
+              }}
+              accessibilityRole="button"
+              accessibilityLabel={`Edit ${historyMenuSession?.name ?? 'workout'}`}
+              style={[
+                styles.menuActionBtn,
+                { borderColor: colors.outlineVariant, borderRadius: radius.pill },
+              ]}
+            >
+              <Text style={[typography.labelLg, { color: colors.textPrimary, fontWeight: '700' }]}>
+                Edit
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={async () => {
+                const sess = historyMenuSession;
+                setHistoryMenuSession(null);
+                if (!sess) return;
+                const setIds = allHistoricalSets
+                  .filter((s) => s.sessionId === sess.id && s.id)
+                  .map((s) => s.id!);
+                if (user?.id) await deleteWorkoutSessionOffline(user.id, sess.id);
+                setUndoBanner({
+                  kind: 'past_session',
+                  label: `Deleted ${sess.name}`,
+                  sessionId: sess.id,
+                  setIds,
+                });
+              }}
+              accessibilityRole="button"
+              accessibilityLabel={`Delete ${historyMenuSession?.name ?? 'workout'}`}
+              style={[
+                styles.menuActionBtn,
+                {
+                  borderColor: colors.error,
+                  backgroundColor: colors.errorSubtleBg,
+                  borderRadius: radius.pill,
+                },
+              ]}
+            >
+              <Text style={[typography.labelLg, { color: colors.error, fontWeight: '700' }]}>
+                Delete
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={() => setHistoryMenuSession(null)}
+              accessibilityRole="button"
+              accessibilityLabel="Cancel"
+              style={styles.menuCancelBtn}
+            >
+              <Text style={[typography.labelLg, { color: colors.outline }]}>Cancel</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -1926,13 +1959,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginBottom: 8,
   },
-  settingsIconBtn: {
-    width: 48,
-    minHeight: 48,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   modalBackdrop: {
     flex: 1,
     justifyContent: 'center',
@@ -1951,14 +1977,6 @@ const styles = StyleSheet.create({
     minHeight: 48,
     gap: 8,
     paddingHorizontal: 14,
-  },
-  unitToggleWrap: { flexDirection: 'row', gap: 8 },
-  unitBtn: {
-    borderWidth: 1,
-    paddingHorizontal: 14,
-    minHeight: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   stack: { gap: 12 },
   tabular: { fontVariant: ['tabular-nums'] },
@@ -1982,7 +2000,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   restBarLeft: { flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1, minWidth: 140 },
-  restActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  restActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   restPromptBar: {
     paddingHorizontal: 12,
     paddingVertical: 10,
@@ -1991,19 +2009,19 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 8,
+    gap: 12,
   },
-  restPromptActions: { flexDirection: 'row', gap: 6 },
+  restPromptActions: { flexDirection: 'row', gap: 12 },
   restPromptBtn: {
-    paddingHorizontal: 12,
-    minHeight: 38,
+    paddingHorizontal: 14,
+    minHeight: 48,
     alignItems: 'center',
     justifyContent: 'center',
   },
   restAdjustBtn: {
     borderWidth: 1,
-    paddingHorizontal: 10,
-    minHeight: 44,
+    paddingHorizontal: 12,
+    minHeight: 48,
     minWidth: 48,
     alignItems: 'center',
     justifyContent: 'center',
@@ -2019,7 +2037,7 @@ const styles = StyleSheet.create({
   },
   starterCard: { padding: 14, gap: 12 },
   suggestionRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  ctaRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  ctaRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   primaryStartBtn: {
     flex: 1,
     flexDirection: 'row',
@@ -2037,35 +2055,36 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     gap: 6,
   },
-  presetsRow: { flexDirection: 'row', gap: 8 },
+  presetsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   presetChip: {
     borderWidth: 1,
     paddingHorizontal: 14,
-    minHeight: 44,
+    minHeight: 48,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  sectionCard: { padding: 14, gap: 10 },
-  sectionTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  sectionCard: { padding: 14, gap: 12 },
+  sectionTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   historyRow: {
     flexDirection: 'row',
     alignItems: 'center',
     borderWidth: 1,
     paddingHorizontal: 12,
-    paddingVertical: 8,
-    gap: 4,
+    paddingVertical: 10,
+    gap: 12,
   },
   smallCta: {
     paddingHorizontal: 16,
-    minHeight: 44,
+    minHeight: 48,
     minWidth: 64,
     alignItems: 'center',
     justifyContent: 'center',
   },
   iconBtn48: { minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
-  cardioInputs: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  cardioInputs: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', gap: 12 },
+  cardioFieldWrap: { gap: 4 },
   cardioInput: {
-    width: 72,
+    width: 88,
     borderWidth: 1,
     borderRadius: 10,
     minHeight: 48,
@@ -2074,6 +2093,19 @@ const styles = StyleSheet.create({
   },
   logCardioBtn: {
     flex: 1,
+    minWidth: 120,
+    minHeight: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  menuActionBtn: {
+    borderWidth: 1,
+    minHeight: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 16,
+  },
+  menuCancelBtn: {
     minHeight: 48,
     alignItems: 'center',
     justifyContent: 'center',

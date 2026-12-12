@@ -380,10 +380,25 @@ export async function loadAllUserActivityFromLocalDb(
     appliedCheckIn: hasTodayAcceptedCheckin,
   });
 
+  const setSessionIds = new Set(setRows.map((s) => s.session_id));
+  const emptyCompletedSessions = sessionRows.filter(
+    (sess) => Boolean(sess.completed_at) && !setSessionIds.has(sess.id),
+  );
+  if (emptyCompletedSessions.length > 0) {
+    for (const emptySess of emptyCompletedSessions) {
+      await softDeleteLocalRowAndEnqueue('workout_sessions', userId, emptySess.id);
+    }
+  }
+  const nonEmptyCompletedSessions = sessionRows.filter(
+    (sess) => !sess.completed_at || setSessionIds.has(sess.id),
+  );
+
   const preferredSessionId = useWorkoutStore.getState().activeSessionId;
   const activeSession =
-    (preferredSessionId ? sessionRows.find((s) => s.id === preferredSessionId) : undefined) ??
-    sessionRows.find((s) => !s.completed_at) ??
+    (preferredSessionId
+      ? nonEmptyCompletedSessions.find((s) => s.id === preferredSessionId)
+      : undefined) ??
+    nonEmptyCompletedSessions.find((s) => !s.completed_at) ??
     null;
 
   const sessionMetaById = new Map<string, SessionNotesMetaV2>(
@@ -485,17 +500,20 @@ export async function loadAllUserActivityFromLocalDb(
     activeSessionName: activeSession?.name ?? null,
     activeSessionStartedAt: activeSession?.started_at ?? null,
     activeSessionCompletedAt: activeSession?.completed_at ?? null,
-    workoutSessionsCount: sessionRows.length,
+    workoutSessionsCount: nonEmptyCompletedSessions.filter((s) => Boolean(s.completed_at)).length,
     weightUnit,
     completedSets: sessionSets.map(mapSet),
     allHistoricalSets: setRows.map(mapSet),
-    recentSessions: sessionRows.slice(0, 30).map((sess) => ({
-      id: sess.id,
-      name: sess.name,
-      startedAt: sess.started_at,
-      completedAt: sess.completed_at,
-      notes: sess.notes,
-    })),
+    recentSessions: nonEmptyCompletedSessions
+      .filter((sess) => Boolean(sess.completed_at))
+      .slice(0, 30)
+      .map((sess) => ({
+        id: sess.id,
+        name: sess.name,
+        startedAt: sess.started_at,
+        completedAt: sess.completed_at,
+        notes: sess.notes,
+      })),
     routines,
     customExercises,
     activeDraftSessionId,
@@ -970,6 +988,13 @@ export async function completeWorkoutSessionOffline(
   const sessions = await queryActiveUserRows('workout_sessions', userId);
   const existing = sessions.find((s) => s.id === sessionId);
   if (!existing) return null;
+
+  const allSets = await queryActiveUserRows('set_logs', userId);
+  const sessionSets = allSets.filter((s) => s.session_id === sessionId);
+  if (sessionSets.length === 0) {
+    await discardWorkoutSessionOffline(userId, sessionId);
+    return null;
+  }
 
   const ts = getNextIsoTimestamp();
   const completedAt = explicitCompletedAt ?? ts;
@@ -1489,6 +1514,13 @@ export async function renameWorkoutSessionOffline(
   const sessions = await queryActiveUserRows('workout_sessions', userId);
   const existing = sessions.find((s) => s.id === sessionId);
   if (!existing) return null;
+
+  const allSets = await queryActiveUserRows('set_logs', userId);
+  const sessionSets = allSets.filter((s) => s.session_id === sessionId);
+  if (sessionSets.length === 0) {
+    await discardWorkoutSessionOffline(userId, sessionId);
+    return null;
+  }
   const ts = getNextIsoTimestamp();
   const updated: LocalWorkoutSessionRow = {
     ...existing,

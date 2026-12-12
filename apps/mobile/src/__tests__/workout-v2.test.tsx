@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import * as SQLite from 'expo-sqlite';
 import { kgToDisplayWeight } from '@calopace/engine';
 import TrainScreen from '../../app/(tabs)/train';
+import MeScreen from '../../app/(tabs)/me';
 import { ThemeProvider, useTheme } from '../theme';
 import { CURATED_EXERCISE_CATALOG, searchCuratedExercises } from '../lib/exerciseSearch';
 import {
@@ -264,19 +265,25 @@ describe('Workout v2 Redesign Tests (PART 2 Scenarios a-g + Exercise Search Cura
     }
     await completeWorkoutSessionOffline('user-workout-a', prevSess.id);
 
+    // (d) Switch unit via Me Settings & verify stored kg converts correctly
+    await render(
+      <ThemeProvider>
+        <MeScreen />
+      </ThemeProvider>,
+    );
+    await fireEvent.press(screen.getByLabelText('Select weight unit lb'));
+    await waitFor(() => expect(useWorkoutStore.getState().weightUnit).toBe('lb'));
+    await fireEvent.press(screen.getByLabelText('Select weight unit kg'));
+    await waitFor(() => expect(useWorkoutStore.getState().weightUnit).toBe('kg'));
+    await cleanup();
+
     await render(
       <ThemeProvider>
         <TrainScreen />
       </ThemeProvider>,
     );
-
-    // (d) Switch unit via Workout Settings sheet & verify stored kg converts correctly
-    await fireEvent.press(screen.getByLabelText('Workout settings'));
-    await fireEvent.press(screen.getByLabelText('Select weight unit lb'));
-    expect(useWorkoutStore.getState().weightUnit).toBe('lb');
-    await fireEvent.press(screen.getByLabelText('Select weight unit kg'));
-    expect(useWorkoutStore.getState().weightUnit).toBe('kg');
-    await fireEvent.press(screen.getByLabelText('Close workout settings'));
+    expect(screen.queryByLabelText('Workout settings')).toBeNull();
+    expect(screen.queryByText(/Adaptive Training/i)).toBeNull();
 
     // Start Empty workout and add Barbell Row, Push-Ups (bodyweight), Plank (timed), Assisted Pull-Up (negative weight)
     await fireEvent.press(screen.getByLabelText('Start Empty workout'));
@@ -334,7 +341,8 @@ describe('Workout v2 Redesign Tests (PART 2 Scenarios a-g + Exercise Search Cura
     const allSets = await queryActiveUserRows('set_logs', 'user-workout-a');
     expect(allSets.some((s) => s.exercise_id === assistedEx.id && s.weight_kg === -20)).toBe(true);
 
-    // (f) Edit past session: rename & copy session cleanly
+    // (f) Edit past session via "..." menu: rename & copy session cleanly
+    await fireEvent.press(screen.getByLabelText('Actions for Custom Workout'));
     await fireEvent.press(screen.getByLabelText('Edit Custom Workout'));
     await fireEvent.changeText(
       screen.getByLabelText('Past session name input'),
@@ -400,10 +408,16 @@ describe('Workout v2 Redesign Tests (PART 2 Scenarios a-g + Exercise Search Cura
     await fireEvent.press(screen.getByLabelText('Keep going with workout'));
     await waitFor(() => expect(screen.queryByText('Nothing logged yet')).toBeNull());
 
-    // Open Workout Settings sheet -> Discard workout
-    await fireEvent.press(screen.getByLabelText('Workout settings'));
+    // Discard workout directly from active header (no Settings gear on Train)
+    expect(screen.queryByLabelText('Workout settings')).toBeNull();
     await fireEvent.press(screen.getByLabelText('Discard active workout'));
     await waitFor(() => expect(screen.getByLabelText('Start Empty workout')).toBeTruthy());
+    expect(await queryActiveUserRows('workout_sessions', 'user-workout-a')).toHaveLength(0);
+
+    // Empty completed workouts (0 sets) cannot be saved & existing empty ones are purged on load
+    const emptySess = await startWorkoutSessionOffline('user-workout-a', 'Empty Pull');
+    const savedEmpty = await completeWorkoutSessionOffline('user-workout-a', emptySess.id);
+    expect(savedEmpty).toBeNull();
     expect(await queryActiveUserRows('workout_sessions', 'user-workout-a')).toHaveLength(0);
     await cleanup();
 

@@ -20,7 +20,6 @@ import {
   QrCode,
   Search,
   SlidersHorizontal,
-  Sparkles,
   Star,
   Trash2,
   X,
@@ -1219,7 +1218,7 @@ export default function FoodScreen() {
             },
           ]}
         >
-          <Sparkles color={colors.primary} size={16} />
+          <Plus color={colors.primary} size={16} />
           <Text style={[typography.labelLg, { color: colors.primary, flex: 1 }]}>
             Quick text log: &ldquo;{trimmedQuery}&rdquo; into {selectedSlot} Tray
           </Text>

@@ -177,7 +177,7 @@ export default function CoachScreen() {
             <View style={{ flex: 1 }}>
               <Text style={[typography.titleLg, { color: colors.textPrimary }]}>Ask AI Coach</Text>
               <Text style={[typography.labelSm, { color: colors.outline }]}>
-                AI Easy Log • PII stripped • Confirm before saving
+                Ask and log • Confirm before saving
               </Text>
             </View>
             {!hideCalorieMetrics && remainingKcal !== null && (
@@ -193,7 +193,7 @@ export default function CoachScreen() {
             <GlassCard tier="blur" title="AI Processing Withdrawn" badge="Consent Required">
               <Text style={[typography.bodyMd, { color: colors.textSecondary }]}>
                 AI Processing consent is withdrawn. Turn it back on under Me → Privacy Consents
-                whenever you want to chat or use AI Easy Log.
+                whenever you want to chat or use Coach.
               </Text>
             </GlassCard>
           ) : null}

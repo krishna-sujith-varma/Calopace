@@ -1,5 +1,13 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Alert } from 'react-native';
+import {
+  Alert,
+  PixelRatio,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+  useWindowDimensions,
+} from 'react-native';
 import { useRouter } from 'expo-router';
 import {
   Zap,
@@ -16,17 +24,23 @@ import { useTheme } from '../../src/theme';
 import { GlassSurface } from '../../src/components/glass';
 import {
   CalorieArcGauge,
+  CircularAddButton,
   Screen,
   WeekAdherenceStrip,
   QuickLogModal,
+  SyncStatusPill,
 } from '../../src/components/ui';
 import { useTodayStore } from '../../src/stores/todayStore';
 import { useAuthStore } from '../../src/stores/authStore';
 import { useWorkoutStore } from '../../src/stores/userActivityStores';
+import { loadAllUserActivityFromLocalDb, logWaterOffline } from '../../src/lib/syncEngine';
 
 export default function TodayScreen() {
   const router = useRouter();
   const { colors, radius, spacing, typography, reduceMotion } = useTheme();
+  const { width } = useWindowDimensions();
+  const fontScale = PixelRatio.getFontScale();
+  const wrapTilesAtScale = fontScale >= 1.6 && width < 480;
   const {
     caloriesLogged,
     calorieTarget,
@@ -49,7 +63,13 @@ export default function TodayScreen() {
   const { user, consents, sensitiveMode, allowsCalorieTargets, allowsWeightTargets, streakDays } =
     useAuthStore();
   const { completedSets } = useWorkoutStore();
-  const hideCalorieMetrics = sensitiveMode || !allowsCalorieTargets;
+  const hideCalorieMetrics = sensitiveMode || !allowsCalorieTargets || calorieTarget === null;
+
+  React.useEffect(() => {
+    if (user?.id) {
+      void loadAllUserActivityFromLocalDb(user.id);
+    }
+  }, [user?.id]);
 
   const displayName = user?.email ? user.email.split('@')[0] || 'Member' : 'Member';
   const initials = displayName.slice(0, 2).toUpperCase() || 'CP';
@@ -64,13 +84,15 @@ export default function TodayScreen() {
   const waterPercent =
     waterTargetMl > 0 ? Math.min(Math.round((waterMl / waterTargetMl) * 100), 100) : 0;
   const carbsPercent =
-    carbsTarget && carbsTarget > 0
+    carbsTarget !== null && carbsTarget > 0
       ? Math.min(Math.round((carbsLogged / carbsTarget) * 100), 100)
       : 0;
   const fatPercent =
-    fatTarget && fatTarget > 0 ? Math.min(Math.round((fatLogged / fatTarget) * 100), 100) : 0;
+    fatTarget !== null && fatTarget > 0
+      ? Math.min(Math.round((fatLogged / fatTarget) * 100), 100)
+      : 0;
   const proteinPercent =
-    proteinTarget && proteinTarget > 0
+    proteinTarget !== null && proteinTarget > 0
       ? Math.min(Math.round((proteinLogged / proteinTarget) * 100), 100)
       : 0;
 
@@ -83,7 +105,11 @@ export default function TodayScreen() {
       return;
     }
     if (!reduceMotion) void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    logWater(250);
+    if (user?.id) {
+      void logWaterOffline(user.id, 250);
+    } else {
+      logWater(250);
+    }
   };
 
   const latestFood = loggedFoods[0] ?? null;
@@ -92,7 +118,7 @@ export default function TodayScreen() {
     <Screen contentContainerStyle={{ paddingBottom: 96 }}>
       {/* Greeting Header */}
       <View style={styles.headerRow}>
-        <View>
+        <View style={styles.headerGreetingCol}>
           <View style={styles.titleRow}>
             <Text style={[typography.headlineLg, { color: colors.textPrimary }]}>
               Hi, {displayName}!
@@ -124,6 +150,9 @@ export default function TodayScreen() {
           <Text style={[typography.bodyMd, { color: colors.textSecondary, marginTop: 2 }]}>
             {todayLabel}
           </Text>
+          <View style={{ marginTop: 6 }}>
+            <SyncStatusPill compact />
+          </View>
         </View>
 
         <TouchableOpacity
@@ -138,7 +167,7 @@ export default function TodayScreen() {
           activeOpacity={0.8}
           onPress={() => router.push('/(tabs)/me')}
           accessibilityRole="button"
-          accessibilityLabel="Open profile settings"
+          accessibilityLabel="Open profile"
         >
           <Text
             style={[typography.labelLg, { color: colors.onPrimaryContainer, fontWeight: '800' }]}
@@ -166,7 +195,10 @@ export default function TodayScreen() {
             {
               label: 'Carbs',
               pct: carbsPercent,
-              val: `${Math.round(carbsLogged)} / ${carbsTarget ?? 0}g`,
+              val:
+                carbsTarget !== null
+                  ? `${Math.round(carbsLogged)} / ${carbsTarget}g`
+                  : `${Math.round(carbsLogged)}g`,
               color: colors.macroCarbs,
               bg: colors.macroCarbsBg,
               icon: <Wheat color={colors.macroCarbs} size={14} />,
@@ -174,7 +206,10 @@ export default function TodayScreen() {
             {
               label: 'Fat',
               pct: fatPercent,
-              val: `${Math.round(fatLogged)} / ${fatTarget ?? 0}g`,
+              val:
+                fatTarget !== null
+                  ? `${Math.round(fatLogged)} / ${fatTarget}g`
+                  : `${Math.round(fatLogged)}g`,
               color: colors.macroFat,
               bg: colors.macroFatBg,
               icon: <Droplets color={colors.macroFat} size={14} />,
@@ -182,7 +217,10 @@ export default function TodayScreen() {
             {
               label: 'Protein',
               pct: proteinPercent,
-              val: `${Math.round(proteinLogged)} / ${proteinTarget ?? 0}g`,
+              val:
+                proteinTarget !== null
+                  ? `${Math.round(proteinLogged)} / ${proteinTarget}g`
+                  : `${Math.round(proteinLogged)}g`,
               color: colors.macroProtein,
               bg: colors.macroProteinBg,
               icon: <Dumbbell color={colors.macroProtein} size={14} />,
@@ -192,7 +230,7 @@ export default function TodayScreen() {
               key={tile.label}
               tier="translucent"
               radius={radius.xl}
-              style={styles.flex1}
+              style={wrapTilesAtScale ? styles.macroTileWrapped : styles.flex1}
             >
               <View style={styles.macroTileHeader}>
                 <View style={[styles.macroIconBox, { backgroundColor: tile.bg }]}>{tile.icon}</View>
@@ -256,11 +294,10 @@ export default function TodayScreen() {
       <View style={{ gap: spacing.sm }}>
         <View style={styles.sectionHeaderRow}>
           <Text style={[typography.titleMd, { color: colors.textPrimary }]}>Today's Meals</Text>
-          <TouchableOpacity onPress={() => router.push('/(tabs)/food')}>
-            <Text style={[typography.labelMd, { color: colors.primary, fontWeight: '600' }]}>
-              Log meal
-            </Text>
-          </TouchableOpacity>
+          <CircularAddButton
+            onPress={() => router.push('/(tabs)/food')}
+            accessibilityLabel="Log meal"
+          />
         </View>
 
         <GlassSurface tier="translucent" radius={radius.xl} contentStyle={styles.comingUpContent}>
@@ -314,7 +351,13 @@ export default function TodayScreen() {
       </View>
 
       {/* Steps & Water Grid */}
-      <View style={[styles.macroTilesRow, { gap: spacing.gutter12 }]}>
+      <View
+        style={[
+          styles.macroTilesRow,
+          wrapTilesAtScale && styles.verticalStack,
+          { gap: spacing.gutter12 },
+        ]}
+      >
         <GlassSurface tier="translucent" radius={radius.xl} style={styles.flex1}>
           <View style={styles.halfHeader}>
             <Text style={[typography.labelMd, { color: colors.textSecondary }]}>Steps</Text>
@@ -417,7 +460,7 @@ export default function TodayScreen() {
             >
               <Dumbbell color={colors.primary} size={20} />
             </View>
-            <View>
+            <View style={styles.workoutTextCol}>
               <Text style={[typography.titleMd, { color: colors.textPrimary }]}>
                 Strength Training
               </Text>
@@ -470,7 +513,7 @@ export default function TodayScreen() {
         onScanMeal={() => router.push('/(tabs)/food')}
         onSearchFood={() => router.push('/(tabs)/food')}
         onBarcode={() => router.push('/(tabs)/food')}
-        onLogWater={() => logWater(250)}
+        onLogWater={handleWaterPress}
         onLogWeight={() => router.push('/(tabs)/progress')}
         onStartWorkout={() => router.push('/(tabs)/train')}
         allowsWeightTargets={allowsWeightTargets && !sensitiveMode}
@@ -480,8 +523,15 @@ export default function TodayScreen() {
 }
 
 const styles = StyleSheet.create({
-  headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  headerRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: 8,
+  },
+  headerGreetingCol: { flex: 1, minWidth: 160 },
+  titleRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
   streakBadge: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -497,9 +547,17 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  macroTilesRow: { flexDirection: 'row' },
-  flex1: { flex: 1 },
-  macroTileHeader: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8 },
+  macroTilesRow: { flexDirection: 'row', flexWrap: 'wrap' },
+  verticalStack: { flexDirection: 'column' },
+  flex1: { flex: 1, minWidth: 96 },
+  macroTileWrapped: { flexGrow: 1, flexBasis: '46%', minWidth: 140 },
+  macroTileHeader: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 6,
+    marginBottom: 8,
+  },
   macroIconBox: {
     width: 26,
     height: 26,
@@ -515,8 +573,9 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingVertical: 10,
     paddingHorizontal: 14,
+    gap: 8,
   },
-  coachLeft: { flexDirection: 'row', alignItems: 'center' },
+  coachLeft: { flexDirection: 'row', alignItems: 'center', flex: 1, flexShrink: 1 },
   coachIconCircle: {
     width: 32,
     height: 32,
@@ -526,11 +585,14 @@ const styles = StyleSheet.create({
   },
   sectionHeaderRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: 8,
   },
   comingUpContent: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
     padding: 12,
@@ -556,21 +618,31 @@ const styles = StyleSheet.create({
   },
   halfHeader: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: 4,
     marginBottom: 8,
   },
   pillBadge: { paddingHorizontal: 8, paddingVertical: 2 },
-  statLine: { flexDirection: 'row', alignItems: 'baseline', marginBottom: 10 },
+  statLine: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'baseline',
+    marginBottom: 10,
+  },
   miniTrack: { width: '100%', height: 6, overflow: 'hidden' },
   miniFill: { height: '100%' },
   workoutContent: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
     padding: 12,
+    gap: 8,
   },
-  workoutLeft: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  workoutLeft: { flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1, minWidth: 180 },
+  workoutTextCol: { flex: 1, minWidth: 120 },
   workoutThumb: {
     width: 48,
     height: 48,
