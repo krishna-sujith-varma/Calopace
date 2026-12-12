@@ -1,8 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
-  KeyboardAvoidingView,
   Modal,
-  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -10,6 +8,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { ChevronDown, ChevronUp, Plus, Search, X } from 'lucide-react-native';
 import type { WorkoutSetType } from '@calopace/engine';
 import { useTheme } from '../../theme';
@@ -128,17 +127,10 @@ export const ExercisePickerModal: React.FC<ExercisePickerModalProps> = ({
 
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-      <KeyboardAvoidingView
-        style={[
-          styles.backdrop,
-          { backgroundColor: colors.modalBackdrop, paddingBottom: keyboardHeight },
-        ]}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
+      <SafeAreaView style={[styles.backdrop, { backgroundColor: colors.modalBackdrop }]}>
         <View
           style={[
             styles.sheet,
-            keyboardHeight > 0 && { flex: 1, maxHeight: '96%' },
             {
               backgroundColor: colors.surface,
               borderColor: colors.glassBorderHighlight,
@@ -269,42 +261,48 @@ export const ExercisePickerModal: React.FC<ExercisePickerModalProps> = ({
             </TouchableOpacity>
           </View>
 
-          {/* Muscle Filter Chips */}
-          <View style={styles.chipsRow}>
-            {MUSCLE_CHIPS.map((m) => {
-              const active = muscle === m;
-              return (
-                <TouchableOpacity
-                  key={m}
-                  onPress={() => setMuscle(m)}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Filter muscle ${m}`}
-                  style={[
-                    styles.chip,
-                    {
-                      borderRadius: radius.pill,
-                      borderColor: active ? colors.primary : colors.outlineVariant,
-                      backgroundColor: active ? colors.overlayPill : 'transparent',
-                    },
-                  ]}
-                >
-                  <Text
+          {/* Muscle Filter Chips (hidden while actively typing so search & results stay roomy) */}
+          {keyboardHeight === 0 && (
+            <View style={styles.chipsRow}>
+              {MUSCLE_CHIPS.map((m) => {
+                const active = muscle === m;
+                return (
+                  <TouchableOpacity
+                    key={m}
+                    onPress={() => setMuscle(m)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Filter muscle ${m}`}
                     style={[
-                      typography.labelSm,
+                      styles.chip,
                       {
-                        color: active ? colors.primary : colors.outline,
-                        textTransform: 'capitalize',
+                        borderRadius: radius.pill,
+                        borderColor: active ? colors.primary : colors.outlineVariant,
+                        backgroundColor: active ? colors.overlayPill : 'transparent',
                       },
                     ]}
                   >
-                    {m}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
+                    <Text
+                      style={[
+                        typography.labelSm,
+                        {
+                          color: active ? colors.primary : colors.outline,
+                          textTransform: 'capitalize',
+                        },
+                      ]}
+                    >
+                      {m}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          )}
 
-          <ScrollView style={styles.resultsScroll} keyboardShouldPersistTaps="handled">
+          <ScrollView
+            style={styles.resultsScroll}
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={{ paddingBottom: keyboardHeight + 24 }}
+          >
             {createOpen ? (
               <View
                 style={[
@@ -640,7 +638,7 @@ export const ExercisePickerModal: React.FC<ExercisePickerModalProps> = ({
             )}
           </ScrollView>
         </View>
-      </KeyboardAvoidingView>
+      </SafeAreaView>
     </Modal>
   );
 };
@@ -648,7 +646,8 @@ export const ExercisePickerModal: React.FC<ExercisePickerModalProps> = ({
 const styles = StyleSheet.create({
   backdrop: { flex: 1, justifyContent: 'flex-end' },
   sheet: {
-    height: '88%',
+    flex: 1,
+    marginTop: 12,
     borderTopWidth: 1,
     padding: 16,
     gap: 10,

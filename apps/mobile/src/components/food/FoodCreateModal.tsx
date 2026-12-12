@@ -1,8 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
-  KeyboardAvoidingView,
   Modal,
-  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -78,10 +76,7 @@ export const FoodCreateModal: React.FC<FoodCreateModalProps> = ({
 
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-      <KeyboardAvoidingView
-        style={[styles.backdrop, { paddingBottom: keyboardHeight }]}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
+      <View style={styles.backdrop}>
         <View
           style={[
             styles.sheet,
@@ -114,7 +109,10 @@ export const FoodCreateModal: React.FC<FoodCreateModalProps> = ({
             </TouchableOpacity>
           </View>
 
-          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.body}>
+          <ScrollView
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={[styles.body, { paddingBottom: keyboardHeight + 16 }]}
+          >
             {mode === 'menu' && (
               <View style={styles.menuList}>
                 <TouchableOpacity
@@ -475,7 +473,7 @@ export const FoodCreateModal: React.FC<FoodCreateModalProps> = ({
             )}
           </ScrollView>
         </View>
-      </KeyboardAvoidingView>
+      </View>
     </Modal>
   );
 };

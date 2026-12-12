@@ -1,8 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
-  KeyboardAvoidingView,
   Modal,
-  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -52,13 +50,7 @@ export const PastSessionModal: React.FC<PastSessionModalProps> = ({
 
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-      <KeyboardAvoidingView
-        style={[
-          styles.backdrop,
-          { backgroundColor: colors.modalBackdrop, paddingBottom: keyboardHeight },
-        ]}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
+      <View style={[styles.backdrop, { backgroundColor: colors.modalBackdrop }]}>
         <View
           style={[
             styles.sheet,
@@ -113,7 +105,11 @@ export const PastSessionModal: React.FC<PastSessionModalProps> = ({
             </TouchableOpacity>
           </View>
 
-          <ScrollView style={{ flex: 1 }}>
+          <ScrollView
+            style={{ flex: 1 }}
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={{ paddingBottom: keyboardHeight + 24 }}
+          >
             <View style={styles.setList}>
               {sets.map((s, idx) => {
                 const exName =
@@ -224,7 +220,7 @@ export const PastSessionModal: React.FC<PastSessionModalProps> = ({
             </TouchableOpacity>
           </View>
         </View>
-      </KeyboardAvoidingView>
+      </View>
     </Modal>
   );
 };
