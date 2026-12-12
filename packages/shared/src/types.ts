@@ -8,9 +8,23 @@ export type Sex = 'male' | 'female' | 'other';
 export type Goal = 'fat_loss' | 'maintenance' | 'muscle_gain';
 export type ActivityLevel = 'sedentary' | 'light' | 'moderate' | 'very_active' | 'athlete';
 export type MealType = 'breakfast' | 'lunch' | 'dinner' | 'snack';
-export type LoggingMethod = 'manual' | 'barcode' | 'photo' | 'quick_add';
+export type LoggingMethod = 'manual' | 'barcode' | 'photo' | 'quick_add' | 'ai_coach';
+export type CookingState = 'cooked' | 'raw' | 'as_is';
+export type FoodTrustLevel = 'verified' | 'recipe' | 'package' | 'user' | 'estimate';
+export type DietType =
+  'veg' | 'eggetarian' | 'non_veg' | 'vegan' | 'jain' | 'halal' | 'kosher' | 'pescatarian';
+export type AllergenType =
+  'peanuts' | 'tree_nuts' | 'dairy' | 'eggs' | 'gluten' | 'soy' | 'fish' | 'shellfish' | 'sesame';
+export type WeightUnit = 'kg' | 'lb';
+export type CardioActivityType =
+  'walking' | 'running' | 'cycling' | 'swimming' | 'yoga' | 'sports' | 'other';
 export type StepSource = 'health_connect' | 'healthkit' | 'manual';
 export type ConsentType = 'health_data' | 'ai_processing' | 'analytics';
+
+export type ScreeningStatus = 'ok' | 'caution' | 'blocked';
+export type InjuryRegion = 'back' | 'shoulder' | 'knee' | 'wrist' | 'ankle';
+export type TrainingExperience = 'beginner' | 'intermediate' | 'advanced';
+export type WorkoutSplitId = 'full_body' | 'upper_lower' | 'ppl' | 'bro' | 'ppl_ul' | 'custom';
 
 export interface UserProfileEntity {
   id: UUID;
@@ -22,7 +36,22 @@ export interface UserProfileEntity {
   goal: Goal;
   activity_level: ActivityLevel;
   training_days_per_week: number;
+  training_experience: TrainingExperience;
+  session_minutes: number;
+  equipment: string[];
+  selected_split: WorkoutSplitId;
+  country_code?: string | null;
+  diet_type?: DietType | null;
+  halal_preference?: boolean;
+  kosher_preference?: boolean;
+  cuisines?: string[];
+  allergens?: AllergenType[];
+  weight_unit?: WeightUnit;
   sensitive_mode: boolean;
+  eating_disorder_history: boolean;
+  pregnancy_or_nursing: boolean;
+  medical_conditions: string[];
+  injuries: InjuryRegion[];
   is_onboarded: boolean;
   created_at: string;
   updated_at: string;
@@ -42,12 +71,14 @@ export interface UserConsentEntity {
 export interface UserTargetEntity {
   id: UUID;
   user_id: UUID;
-  calories: number;
-  protein_grams: number;
-  carbs_grams: number;
-  fat_grams: number;
+  calories: number | null;
+  protein_grams: number | null;
+  carbs_grams: number | null;
+  fat_grams: number | null;
   water_ml: number;
   step_goal: number;
+  screening_status: ScreeningStatus;
+  screening_reasons: string[];
   is_active: boolean;
   created_at: string;
   updated_at: string;
@@ -131,4 +162,30 @@ export interface SyncResult {
   syncedCount: number;
   conflictsResolved: number;
   failedCount: number;
+}
+
+export interface SearchIndexItem {
+  id: string;
+  d: string;
+  vg: string;
+  ct: 0 | 1;
+  tr: 'v' | 'r';
+  dt: 'vegan' | 'veg' | 'eggetarian' | 'non_veg';
+  hk: number;
+  cs: 'c' | 'r' | 'a';
+  al: AllergenType[];
+  cu: string[];
+  ml: string[];
+  rb?: 0 | 1;
+}
+
+export interface PrebuiltSearchIndexPayload {
+  version: string;
+  generatedAt: string;
+  totalItems: number;
+  commonTierCount: number;
+  quarantinedCount: number;
+  items: SearchIndexItem[];
+  prefixBuckets: Record<string, number[]>;
+  vocab: string[];
 }
