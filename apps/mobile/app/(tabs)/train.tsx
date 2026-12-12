@@ -1314,6 +1314,7 @@ export default function TrainScreen() {
                       style={[
                         styles.secondaryRepeatBtn,
                         {
+                          alignSelf: 'stretch',
                           borderColor: colors.outlineVariant,
                           backgroundColor: colors.surfaceContainer,
                           borderRadius: radius.pill,
@@ -1332,38 +1333,45 @@ export default function TrainScreen() {
               )}
             </View>
 
-            <View style={styles.presetsRow}>
-              {WORKOUT_PRESETS.map((preset) => {
-                const isSuggested = preset === nextSuggestion.suggestedType;
-                return (
-                  <TouchableOpacity
-                    key={preset}
-                    onPress={() => void handleStartBlankOrPreset(preset)}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Start ${preset} workout`}
-                    style={[
-                      styles.presetChip,
-                      {
-                        borderRadius: radius.pill,
-                        borderColor: isSuggested ? colors.primary : colors.outlineVariant,
-                        backgroundColor: isSuggested ? colors.overlayPill : colors.surfaceContainer,
-                      },
-                    ]}
-                  >
-                    <Text
+            <View style={styles.presetsSection}>
+              <Text style={[typography.labelSm, { color: colors.textSecondary }]}>
+                Or choose a workout
+              </Text>
+              <View style={styles.presetsRow}>
+                {WORKOUT_PRESETS.map((preset) => {
+                  const isSuggested = preset === nextSuggestion.suggestedType;
+                  return (
+                    <TouchableOpacity
+                      key={preset}
+                      onPress={() => void handleStartBlankOrPreset(preset)}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Start ${preset} workout`}
                       style={[
-                        typography.labelLg,
+                        styles.presetChip,
                         {
-                          color: isSuggested ? colors.primary : colors.textPrimary,
-                          fontWeight: isSuggested ? '800' : '600',
+                          borderRadius: radius.pill,
+                          borderColor: isSuggested ? colors.primary : colors.outlineVariant,
+                          backgroundColor: isSuggested
+                            ? colors.overlayPill
+                            : colors.surfaceContainer,
                         },
                       ]}
                     >
-                      {preset}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
+                      <Text
+                        style={[
+                          typography.labelLg,
+                          {
+                            color: isSuggested ? colors.primary : colors.textPrimary,
+                            fontWeight: isSuggested ? '800' : '600',
+                          },
+                        ]}
+                      >
+                        {preset}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
             </View>
           </GlassCard>
 
@@ -2035,30 +2043,32 @@ const styles = StyleSheet.create({
     minHeight: 52,
     gap: 8,
   },
-  starterCard: { padding: 14, gap: 12 },
-  suggestionRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  ctaRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  starterCard: { padding: 16, gap: 16 },
+  suggestionRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  ctaRow: { flexDirection: 'column', gap: 12 },
   primaryStartBtn: {
-    flex: 1,
+    alignSelf: 'stretch',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     minHeight: 50,
-    gap: 8,
+    paddingHorizontal: 18,
+    gap: 10,
   },
   secondaryRepeatBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    minHeight: 50,
-    paddingHorizontal: 14,
+    minHeight: 48,
+    paddingHorizontal: 18,
     borderWidth: 1,
-    gap: 6,
+    gap: 10,
   },
-  presetsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  presetsSection: { gap: 10 },
+  presetsRow: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 12, columnGap: 12 },
   presetChip: {
     borderWidth: 1,
-    paddingHorizontal: 14,
+    paddingHorizontal: 16,
     minHeight: 48,
     alignItems: 'center',
     justifyContent: 'center',

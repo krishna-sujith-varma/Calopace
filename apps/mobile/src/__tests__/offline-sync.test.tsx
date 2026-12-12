@@ -108,22 +108,22 @@ function setupSupabaseMock(remote: RemoteMockStore) {
             remote.failNetwork
               ? { data: null, error: { message: 'Network request failed' } }
               : {
-                data: [
-                  {
-                    user_id: uid,
-                    consent_type: 'health_data',
-                    granted: true,
-                    withdrawn_at: null,
-                  },
-                  {
-                    user_id: uid,
-                    consent_type: 'ai_processing',
-                    granted: true,
-                    withdrawn_at: null,
-                  },
-                ],
-                error: null,
-              },
+                  data: [
+                    {
+                      user_id: uid,
+                      consent_type: 'health_data',
+                      granted: true,
+                      withdrawn_at: null,
+                    },
+                    {
+                      user_id: uid,
+                      consent_type: 'ai_processing',
+                      granted: true,
+                      withdrawn_at: null,
+                    },
+                  ],
+                  error: null,
+                },
         }),
       } as never;
     }
@@ -151,18 +151,18 @@ function setupSupabaseMock(remote: RemoteMockStore) {
                     remote.failNetwork
                       ? { data: null, error: { message: 'Network request failed' } }
                       : {
-                        data: {
-                          calories: 2000,
-                          protein_grams: 150,
-                          carbs_grams: 200,
-                          fat_grams: 65,
-                          water_ml: 2800,
-                          step_goal: 8000,
-                          screening_status: 'ok',
-                          screening_reasons: [],
+                          data: {
+                            calories: 2000,
+                            protein_grams: 150,
+                            carbs_grams: 200,
+                            fat_grams: 65,
+                            water_ml: 2800,
+                            step_goal: 8000,
+                            screening_status: 'ok',
+                            screening_reasons: [],
+                          },
+                          error: null,
                         },
-                        error: null,
-                      },
                 }),
               }),
             }),
