@@ -38,6 +38,7 @@ import { useTheme } from '../../src/theme';
 import { GlassCard, GlassSurface } from '../../src/components/glass';
 import { Screen } from '../../src/components/ui/Screen';
 import { CircularAddButton } from '../../src/components/ui/CircularAddButton';
+import { DebouncedSearchInput } from '../../src/components/ui/DebouncedSearchInput';
 import { SyncStatusPill } from '../../src/components/ui/SyncStatusPill';
 import { UndoToastBanner } from '../../src/components/ui/UndoToastBanner';
 import { SearchDebugTimingOverlay } from '../../src/components/ui/SearchDebugTimingOverlay';
@@ -1125,28 +1126,21 @@ export default function FoodScreen() {
           }}
         >
           <Search color={colors.outline} size={18} />
-          <TextInput
+          <DebouncedSearchInput
             ref={searchInputRef}
             value={searchQuery}
-            onChangeText={setSearchQuery}
+            onChangeDebounced={setSearchQuery}
             blurOnSubmit={false}
             placeholder="Search foods, dishes, or describe a meal..."
             placeholderTextColor={colors.outline}
             accessibilityLabel="Food search input"
+            clearAccessibilityLabel="Clear search"
+            clearButtonStyle={styles.clearBtn}
+            clearIconColor={colors.outline}
             style={[styles.searchInput, { color: colors.textPrimary }]}
           />
           {ENABLE_FOOD_PHOTO_SCAN && <Camera color={colors.outline} size={18} />}
           {ENABLE_BARCODE_SCAN && <QrCode color={colors.outline} size={18} />}
-          {isSearching && (
-            <TouchableOpacity
-              onPress={() => setSearchQuery('')}
-              accessibilityRole="button"
-              accessibilityLabel="Clear search"
-              style={styles.clearBtn}
-            >
-              <X color={colors.outline} size={16} />
-            </TouchableOpacity>
-          )}
         </GlassSurface>
 
         <TouchableOpacity

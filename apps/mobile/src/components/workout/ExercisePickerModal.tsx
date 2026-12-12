@@ -9,11 +9,12 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ChevronDown, ChevronUp, Plus, Search, X } from 'lucide-react-native';
+import { ChevronDown, ChevronUp, Plus, Search } from 'lucide-react-native';
 import type { WorkoutSetType } from '@calopace/engine';
 import { useTheme } from '../../theme';
 import { useKeyboardHeight } from '../../lib/useKeyboardHeight';
 import { CircularAddButton } from '../ui/CircularAddButton';
+import { DebouncedSearchInput } from '../ui/DebouncedSearchInput';
 import {
   searchCuratedExercises,
   type CuratedExerciseItem,
@@ -173,24 +174,17 @@ export const ExercisePickerModal: React.FC<ExercisePickerModalProps> = ({
             ]}
           >
             <Search color={colors.outline} size={18} />
-            <TextInput
+            <DebouncedSearchInput
               value={query}
-              onChangeText={setQuery}
+              onChangeDebounced={setQuery}
               placeholder="Search exercises (e.g. rdl, bench press, plank)..."
               placeholderTextColor={colors.outline}
               accessibilityLabel="Exercise search input"
+              clearAccessibilityLabel="Clear exercise search"
+              clearButtonStyle={styles.iconBtn48}
+              clearIconColor={colors.outline}
               style={[styles.searchInput, { color: colors.textPrimary }]}
             />
-            {query.length > 0 && (
-              <TouchableOpacity
-                onPress={() => setQuery('')}
-                accessibilityRole="button"
-                accessibilityLabel="Clear exercise search"
-                style={styles.iconBtn48}
-              >
-                <X color={colors.outline} size={16} />
-              </TouchableOpacity>
-            )}
           </View>
 
           {/* Tabs: For workout / Recent / Frequent / All */}
