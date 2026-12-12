@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import {
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -10,6 +12,7 @@ import {
 } from 'react-native';
 import { X } from 'lucide-react-native';
 import { useTheme } from '../../theme';
+import { useKeyboardHeight } from '../../lib/useKeyboardHeight';
 
 export type CreateModalMode = 'menu' | 'custom_food' | 'recipe_meal' | 'quick_add';
 
@@ -51,6 +54,7 @@ export const FoodCreateModal: React.FC<FoodCreateModalProps> = ({
   onSaveQuickAdd,
 }) => {
   const { colors, radius, typography } = useTheme();
+  const keyboardHeight = useKeyboardHeight();
   const [mode, setMode] = useState<CreateModalMode>(initialMode);
   const [foodName, setFoodName] = useState(prefillName);
   const [basis, setBasis] = useState<'per100g' | 'perServing'>('per100g');
@@ -74,7 +78,10 @@ export const FoodCreateModal: React.FC<FoodCreateModalProps> = ({
 
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-      <View style={styles.backdrop}>
+      <KeyboardAvoidingView
+        style={[styles.backdrop, { paddingBottom: keyboardHeight }]}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
         <View
           style={[
             styles.sheet,
@@ -468,7 +475,7 @@ export const FoodCreateModal: React.FC<FoodCreateModalProps> = ({
             )}
           </ScrollView>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 };

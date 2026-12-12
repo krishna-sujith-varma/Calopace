@@ -1,6 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import {
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -11,6 +13,7 @@ import {
 import { ChevronDown, ChevronUp, Plus, Search, X } from 'lucide-react-native';
 import type { WorkoutSetType } from '@calopace/engine';
 import { useTheme } from '../../theme';
+import { useKeyboardHeight } from '../../lib/useKeyboardHeight';
 import { CircularAddButton } from '../ui/CircularAddButton';
 import {
   searchCuratedExercises,
@@ -70,6 +73,7 @@ export const ExercisePickerModal: React.FC<ExercisePickerModalProps> = ({
   onClose,
 }) => {
   const { colors, radius, typography } = useTheme();
+  const keyboardHeight = useKeyboardHeight();
   const [query, setQuery] = useState('');
   const [tab, setTab] = useState<NonNullable<ExerciseSearchOptions['tab']>>('for_workout');
   const [muscle, setMuscle] = useState('all');
@@ -124,10 +128,17 @@ export const ExercisePickerModal: React.FC<ExercisePickerModalProps> = ({
 
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-      <View style={[styles.backdrop, { backgroundColor: colors.modalBackdrop }]}>
+      <KeyboardAvoidingView
+        style={[
+          styles.backdrop,
+          { backgroundColor: colors.modalBackdrop, paddingBottom: keyboardHeight },
+        ]}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
         <View
           style={[
             styles.sheet,
+            keyboardHeight > 0 && { flex: 1, maxHeight: '96%' },
             {
               backgroundColor: colors.surface,
               borderColor: colors.glassBorderHighlight,
@@ -629,7 +640,7 @@ export const ExercisePickerModal: React.FC<ExercisePickerModalProps> = ({
             )}
           </ScrollView>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 };
