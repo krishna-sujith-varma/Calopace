@@ -327,10 +327,6 @@ export default function FoodScreen() {
         .slice(0, 20),
     [searchResult.collapsedGroups, sourceFilter],
   );
-  const popularFoods = useMemo(
-    () => searchResult.commonItems.slice(0, 10),
-    [searchResult.commonItems],
-  );
 
   const favoriteFoodsShelf = useMemo(
     () =>
@@ -1512,26 +1508,11 @@ export default function FoodScreen() {
             </View>
           )}
 
-          <View style={styles.sectionStack}>
-            <View style={styles.popularHeader}>
-              <Text style={[typography.titleMd, { color: colors.textPrimary }]}>
-                Popular for you
-              </Text>
-              {(profile?.diet_type || (profile?.allergens && profile.allergens.length > 0)) && (
-                <Text style={[typography.labelSm, { color: colors.outline }]}>
-                  Based on standard recipes — check product/restaurant labels.
-                </Text>
-              )}
-            </View>
-            {popularFoods.map((item) =>
-              renderFoodRow({
-                variantGroupKey: item.variantGroupKey ?? item.id,
-                primary: item,
-                variants: [item],
-                isCommonTier: true,
-              }),
-            )}
-          </View>
+          {frequentShelf.length === 0 && savedMeals.length === 0 && favoriteFoodsShelf.length === 0 && (
+            <Text style={[typography.bodyMd, { color: colors.outline, paddingVertical: 8 }]}>
+              Foods you log will appear here.
+            </Text>
+          )}
         </View>
       )}
 
