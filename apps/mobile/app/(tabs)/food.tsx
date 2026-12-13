@@ -48,6 +48,7 @@ import {
   type TrayItemEntry,
 } from '../../src/components/food/FoodTrayPanel';
 import { FoodCreateModal, type CreateModalMode } from '../../src/components/food/FoodCreateModal';
+import { FoodDetailModal } from '../../src/components/food/FoodDetailModal';
 import { FoodPreferencesCard } from '../../src/components/food/FoodPreferencesCard';
 import { SwipeableFoodLogRow } from '../../src/components/food/SwipeableFoodLogRow';
 import {
@@ -168,6 +169,7 @@ export default function FoodScreen() {
   const [fullDbExpanded, setFullDbExpanded] = useState(false);
   const [expandedVariants, setExpandedVariants] = useState<Record<string, boolean>>({});
   const [prefsDismissed, setPrefsDismissed] = useState(false);
+  const [detailGroup, setDetailGroup] = useState<CollapsedVariantGroup | null>(null);
 
   const [trayItems, setTrayItems] = useState<TrayItemEntry[]>([]);
   const [createModalOpen, setCreateModalOpen] = useState(
@@ -889,11 +891,7 @@ export default function FoodScreen() {
       >
         <View style={styles.resultRowTop}>
           <TouchableOpacity
-            onPress={() =>
-              addFoodToTray(food, undefined, undefined, undefined, {
-                clearSearchAndKeepKeyboard: true,
-              })
-            }
+            onPress={() => setDetailGroup(group)}
             accessibilityRole="button"
             accessibilityLabel={`Select ${displayName}`}
             style={styles.resultMainTouch}
@@ -960,7 +958,9 @@ export default function FoodScreen() {
               )}
             </View>
             <Text style={[typography.bodySm, { color: colors.outline }]}>
-              {rowAddPortion.quantity} {rowAddPortion.unit} ({Math.round(rowAddPortion.grams)}g)
+              {rowAddPortion.unit === 'g'
+                ? `${Math.round(rowAddPortion.grams)} g`
+                : `${rowAddPortion.quantity} ${rowAddPortion.unit} (${Math.round(rowAddPortion.grams)} g)`}
               {!hideCalorieMetrics
                 ? ` • ${previewScaled.calories} kcal • P ${previewScaled.protein}g • C ${previewScaled.carbs}g • F ${previewScaled.fat}g`
                 : ''}
@@ -1706,6 +1706,18 @@ export default function FoodScreen() {
           </View>
         </View>
       </Modal>
+      <FoodDetailModal
+        visible={detailGroup !== null}
+        variants={detailGroup?.variants ?? []}
+        initialFood={detailGroup?.primary ?? null}
+        hideCalorieMetrics={hideCalorieMetrics}
+        countryCode={profile?.country_code}
+        userCuisines={profile?.cuisines}
+        onAddToTray={(food, quantity, unit, grams) =>
+          addFoodToTray(food, quantity, unit, grams, { clearSearchAndKeepKeyboard: true })
+        }
+        onClose={() => setDetailGroup(null)}
+      />
     </Screen>
   );
 }
