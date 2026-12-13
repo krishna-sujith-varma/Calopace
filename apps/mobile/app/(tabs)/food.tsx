@@ -43,10 +43,11 @@ import { SyncStatusPill } from '../../src/components/ui/SyncStatusPill';
 import { UndoToastBanner } from '../../src/components/ui/UndoToastBanner';
 import { SearchDebugTimingOverlay } from '../../src/components/ui/SearchDebugTimingOverlay';
 import {
-  FoodTrayPanel,
-  type ComputedTrayItem,
-  type TrayItemEntry,
-} from '../../src/components/food/FoodTrayPanel';
+  OPEN_FOOD_FACTS_ATTRIBUTION,
+  searchOpenFoodFactsOnline,
+} from '../../src/lib/openFoodFacts';
+import { upsertPackagedFoodCache } from '../../src/lib/localDb';
+import { FoodTrayPanel, type ComputedTrayItem, type TrayItemEntry } from '../../src/components/food/FoodTrayPanel';
 import { FoodCreateModal, type CreateModalMode } from '../../src/components/food/FoodCreateModal';
 import { FoodDetailModal } from '../../src/components/food/FoodDetailModal';
 import { FoodPreferencesCard } from '../../src/components/food/FoodPreferencesCard';
@@ -170,6 +171,10 @@ export default function FoodScreen() {
   const [expandedVariants, setExpandedVariants] = useState<Record<string, boolean>>({});
   const [prefsDismissed, setPrefsDismissed] = useState(false);
   const [detailGroup, setDetailGroup] = useState<CollapsedVariantGroup | null>(null);
+  const [packagedResults, setPackagedResults] = useState<FoodCatalogItem[]>([]);
+  const [packagedLoading, setPackagedLoading] = useState(false);
+  const [packagedError, setPackagedError] = useState<string | null>(null);
+  const [packagedSearchedQuery, setPackagedSearchedQuery] = useState<string | null>(null);
 
   const [trayItems, setTrayItems] = useState<TrayItemEntry[]>([]);
   const [createModalOpen, setCreateModalOpen] = useState(
@@ -574,6 +579,27 @@ export default function FoodScreen() {
     );
   };
 
+  useEffect(() => {
+    setPackagedResults([]);
+    setPackagedError(null);
+    setPackagedSearchedQuery(null);
+  }, [trimmedQuery]);
+
+  const handleSearchPackagedFoods = async () => {
+    if (!trimmedQuery || packagedLoading) return;
+    setPackagedLoading(true);
+    setPackagedError(null);
+    try {
+      const items = await searchOpenFoodFactsOnline(trimmedQuery);
+      setPackagedResults(items);
+      setPackagedSearchedQuery(trimmedQuery);
+    } catch {
+      setPackagedError('Could not reach Open Food Facts. Check your connection and try again.');
+    } finally {
+      setPackagedLoading(false);
+    }
+  };
+
   const handleLogTray = async () => {
     if (!consents.health_data || trayItems.length === 0) return;
 
@@ -605,6 +631,23 @@ export default function FoodScreen() {
             ? 'Household measure'
             : 'Manual log',
       });
+      for (const entry of trayItems) {
+        if (entry.food.source === 'open_food_facts' && entry.food.barcode) {
+          await upsertPackagedFoodCache({
+            barcode: entry.food.barcode,
+            name: entry.food.displayName ?? entry.food.name,
+            brand: entry.food.brand ?? '',
+            calories_per_100g: entry.food.calories,
+            protein_per_100g: entry.food.protein_g,
+            carbs_per_100g: entry.food.carbs_g,
+            fat_per_100g: entry.food.fat_g,
+            fiber_per_100g: entry.food.fiber_g,
+            serving_size: entry.food.serving_size,
+            serving_unit: entry.food.serving_unit,
+            attribution: OPEN_FOOD_FACTS_ATTRIBUTION,
+          });
+        }
+      }
       await saveLastFoodPortionsOffline(
         user.id,
         trayComputed.computedItems.map((c) => {
@@ -1241,47 +1284,12 @@ export default function FoodScreen() {
           {searchResult.items.length === 0 ? (
             <GlassCard style={styles.emptyCard}>
               <Text style={[typography.titleMd, { color: colors.textPrimary }]}>
-                No direct match for &ldquo;{trimmedQuery}&rdquo;
+                No local match for &ldquo;{trimmedQuery}&rdquo;
               </Text>
               <Text style={[typography.bodySm, { color: colors.outline }]}>
-                Create your own private food or log directly.
+                Try searching packaged foods online, creating a private food, or building from
+                ingredients.
               </Text>
-              <View style={styles.emptyActions}>
-                <TouchableOpacity
-                  onPress={() => {
-                    setCreateModalMode('custom_food');
-                    setCreateModalOpen(true);
-                  }}
-                  accessibilityRole="button"
-                  accessibilityLabel="Create custom food fallback"
-                  style={[
-                    styles.fallbackBtn,
-                    { backgroundColor: colors.primary, borderRadius: radius.pill },
-                  ]}
-                >
-                  <Text
-                    style={[typography.labelLg, { color: colors.onPrimary, fontWeight: '800' }]}
-                  >
-                    Create Custom Food
-                  </Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  onPress={() => {
-                    setCreateModalMode('quick_add');
-                    setCreateModalOpen(true);
-                  }}
-                  accessibilityRole="button"
-                  accessibilityLabel="Quick add calories fallback"
-                  style={[
-                    styles.fallbackBtn,
-                    { borderColor: colors.primary, borderWidth: 1, borderRadius: radius.pill },
-                  ]}
-                >
-                  <Text style={[typography.labelLg, { color: colors.primary }]}>
-                    {hideCalorieMetrics ? 'Quick Log Meal' : 'Quick Add Calories'}
-                  </Text>
-                </TouchableOpacity>
-              </View>
             </GlassCard>
           ) : (
             <View style={styles.sectionStack}>
@@ -1320,6 +1328,90 @@ export default function FoodScreen() {
               )}
             </View>
           )}
+
+          {packagedSearchedQuery !== null && (
+            <View style={styles.sectionStack}>
+              <Text style={[typography.titleMd, { color: colors.textPrimary }]}>
+                Packaged Foods ({packagedResults.length})
+              </Text>
+              <Text style={[typography.labelSm, { color: colors.outline }]}>
+                {OPEN_FOOD_FACTS_ATTRIBUTION}
+              </Text>
+              {packagedResults.length === 0 ? (
+                <Text style={[typography.bodySm, { color: colors.outline }]}>
+                  No packaged foods with complete calorie data found for &ldquo;
+                  {packagedSearchedQuery}&rdquo;.
+                </Text>
+              ) : (
+                packagedResults.map((item) =>
+                  renderFoodRow({
+                    variantGroupKey: item.id,
+                    primary: item,
+                    variants: [item],
+                    isCommonTier: false,
+                  }),
+                )
+              )}
+            </View>
+          )}
+
+          {packagedError && (
+            <Text style={[typography.bodySm, { color: colors.error }]}>{packagedError}</Text>
+          )}
+
+          <GlassCard style={styles.emptyCard}>
+            <Text style={[typography.titleMd, { color: colors.textPrimary }]}>
+              Can&apos;t find it?
+            </Text>
+            <View style={styles.emptyActions}>
+              <TouchableOpacity
+                onPress={() => {
+                  setCreateModalMode('custom_food');
+                  setCreateModalOpen(true);
+                }}
+                accessibilityRole="button"
+                accessibilityLabel="Create custom food fallback"
+                style={[
+                  styles.fallbackBtn,
+                  { backgroundColor: colors.primary, borderRadius: radius.pill },
+                ]}
+              >
+                <Text style={[typography.labelLg, { color: colors.onPrimary, fontWeight: '800' }]}>
+                  Create food
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={() => {
+                  setCreateModalMode('recipe_meal');
+                  setCreateModalOpen(true);
+                }}
+                accessibilityRole="button"
+                accessibilityLabel="Build from ingredients fallback"
+                style={[
+                  styles.fallbackBtn,
+                  { borderColor: colors.primary, borderWidth: 1, borderRadius: radius.pill },
+                ]}
+              >
+                <Text style={[typography.labelLg, { color: colors.primary }]}>
+                  Build from ingredients
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={() => void handleSearchPackagedFoods()}
+                disabled={packagedLoading}
+                accessibilityRole="button"
+                accessibilityLabel="Search packaged foods online"
+                style={[
+                  styles.fallbackBtn,
+                  { borderColor: colors.outlineVariant, borderWidth: 1, borderRadius: radius.pill },
+                ]}
+              >
+                <Text style={[typography.labelLg, { color: colors.textPrimary }]}>
+                  {packagedLoading ? 'Searching packaged foods...' : 'Search packaged foods'}
+                </Text>
+              </TouchableOpacity>
+            </View>
+          </GlassCard>
         </View>
       ) : (
         /* PRE-SEARCH SHELVES & POPULAR */
