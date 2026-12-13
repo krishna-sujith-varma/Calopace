@@ -610,6 +610,8 @@ describe('Offline SQLite Queue, Sync Engine, LWW & Isolation', () => {
       </ThemeProvider>,
     );
 
+    await fireEvent.changeText(screen.getByLabelText('Food search input'), 'oats');
+    await waitFor(() => expect(screen.getAllByLabelText(/^Add /).length).toBeGreaterThan(0));
     const addButtons = screen.getAllByLabelText(/^Add /);
     expect(addButtons.length).toBeGreaterThan(0);
     const flatAddStyle = Object.assign(

@@ -606,6 +606,8 @@ describe('Batch 3C: Food Accuracy, Speed & AI Easy Log Pipeline', () => {
 
     expect(screen.queryByText(/kcal/i)).toBeNull();
 
+    await fireEvent.changeText(screen.getByLabelText('Food search input'), 'omelette');
+    await waitFor(() => expect(screen.getAllByLabelText(/^Add /).length).toBeGreaterThan(0));
     const addBtn = screen.getAllByLabelText(/^Add /)[0]!;
     await fireEvent.press(addBtn);
     await waitFor(() => expect(screen.getByTestId('food-tray-panel')).toBeTruthy());

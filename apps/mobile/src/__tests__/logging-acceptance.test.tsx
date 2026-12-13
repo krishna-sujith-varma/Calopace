@@ -203,9 +203,11 @@ describe('Logging Acceptance Tests (PART A Food + PART B Workouts)', () => {
     // Zero dead end: pre-fills private Custom Food with typed name
     await fireEvent.changeText(searchInput, 'zqwxyz-nonexistent-item');
     await waitFor(() => {
-      expect(screen.getByText(/No direct match for/i)).toBeTruthy();
+      expect(screen.getByText(/No local match for/i)).toBeTruthy();
+      expect(screen.getByText("Can't find it?")).toBeTruthy();
       expect(screen.getByLabelText('Create custom food fallback')).toBeTruthy();
-      expect(screen.getByLabelText('Quick add calories fallback')).toBeTruthy();
+      expect(screen.getByLabelText('Build from ingredients fallback')).toBeTruthy();
+      expect(screen.getByLabelText('Search packaged foods online')).toBeTruthy();
     });
 
     await fireEvent.press(screen.getByLabelText('Create custom food fallback'));
