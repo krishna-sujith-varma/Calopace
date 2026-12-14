@@ -1,8 +1,16 @@
 import type { FoodCatalogItem } from './catalog';
+import appConfig from '../../../../config/app.json';
 
-export const OPEN_FOOD_FACTS_USER_AGENT = 'Calopace/1.0 (https://calopace.app; support@calopace.app)';
+export const OPEN_FOOD_FACTS_USER_AGENT = `${appConfig.appName}/${appConfig.appVersion} (${appConfig.appUrl}; ${appConfig.supportEmail})`;
 export const OPEN_FOOD_FACTS_ATTRIBUTION =
   'Packaged food data powered by Open Food Facts (ODbL). Package data - check the label.';
+
+export class OpenFoodFactsFriendlyError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'OpenFoodFactsFriendlyError';
+  }
+}
 
 interface OffNutriments {
   'energy-kcal_100g'?: number | string;
@@ -80,7 +88,9 @@ export function mapOffProductToPackagedFood(product: OffProductRaw): FoodCatalog
   const servings = hasValidServing
     ? [
         {
-          name: product.serving_size?.trim() ? `serving (${product.serving_size.trim()})` : 'serving',
+          name: product.serving_size?.trim()
+            ? `serving (${product.serving_size.trim()})`
+            : 'serving',
           grams: Math.round(servingQty * 10) / 10,
         },
         { name: 'g', grams: 1 },
@@ -112,9 +122,11 @@ export function mapOffProductToPackagedFood(product: OffProductRaw): FoodCatalog
  * Online Open Food Facts search — invoked ONLY when the user explicitly taps
  * "Search packaged foods", never on every keystroke.
  */
+export type FetchLike = (url: string, init?: RequestInit) => Promise<Response>;
+
 export async function searchOpenFoodFactsOnline(
   query: string,
-  fetchImpl: typeof fetch = fetch,
+  fetchImpl: FetchLike = fetch as unknown as FetchLike,
 ): Promise<FoodCatalogItem[]> {
   const trimmed = query.trim();
   if (!trimmed) return [];
@@ -125,16 +137,41 @@ export async function searchOpenFoodFactsOnline(
     '&search_simple=1&action=process&json=1&page_size=15' +
     '&fields=code,product_name,brands,serving_size,serving_quantity,nutriments';
 
-  const res = await fetchImpl(url, {
-    method: 'GET',
-    headers: {
-      'User-Agent': OPEN_FOOD_FACTS_USER_AGENT,
-      Accept: 'application/json',
-    },
-  });
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timeoutId = controller ? setTimeout(() => controller.abort(), 10000) : null;
 
+  let res: Response;
+  try {
+    res = await fetchImpl(url, {
+      method: 'GET',
+      signal: controller?.signal,
+      headers: {
+        'User-Agent': OPEN_FOOD_FACTS_USER_AGENT,
+        Accept: 'application/json',
+      },
+    });
+  } catch (err) {
+    if (err instanceof Error && err.name === 'AbortError') {
+      throw new OpenFoodFactsFriendlyError(
+        'Packaged food search took too long. Please try again in a moment.',
+      );
+    }
+    throw new OpenFoodFactsFriendlyError(
+      'You appear to be offline or the packaged food service is unreachable. Please check your connection and try again.',
+    );
+  } finally {
+    if (timeoutId) clearTimeout(timeoutId);
+  }
+
+  if (res.status === 429 || res.status >= 500) {
+    throw new OpenFoodFactsFriendlyError(
+      'Open Food Facts is busy right now. Please try again in a moment.',
+    );
+  }
   if (!res.ok) {
-    throw new Error(`Open Food Facts returned HTTP ${res.status}`);
+    throw new OpenFoodFactsFriendlyError(
+      'Could not load packaged foods right now. Please try again shortly.',
+    );
   }
 
   const data = (await res.json()) as OffSearchResponse;

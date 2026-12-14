@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import type { Tabs } from 'expo-router';
 import {
   Animated,
   LayoutChangeEvent,
@@ -7,15 +8,23 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../theme';
+
+export type CapsuleTabBarProps = Parameters<
+  NonNullable<React.ComponentProps<typeof Tabs>['tabBar']>
+>[0];
 
 /**
  * Floating capsule bottom tab bar with a sliding active pill
  * matching docs/capsule_tab_bar_rising_graph.png.
  */
-export const CapsuleTabBar: React.FC<BottomTabBarProps> = ({ state, descriptors, navigation }) => {
+export const CapsuleTabBar: React.FC<CapsuleTabBarProps> = ({
+  state,
+  descriptors,
+  navigateToTab,
+  emitter,
+}) => {
   const { colors, isDark } = useTheme();
   const insets = useSafeAreaInsets();
   const [barWidth, setBarWidth] = useState(0);
@@ -52,12 +61,13 @@ export const CapsuleTabBar: React.FC<BottomTabBarProps> = ({ state, descriptors,
         styles.outerWrap,
         {
           paddingBottom: Math.max(insets.bottom, 10),
-          backgroundColor: colors.background,
+          backgroundColor: colors.bgStart,
         },
       ]}
     >
       <View
         onLayout={handleLayout}
+        accessibilityRole="tablist"
         style={[
           styles.capsule,
           {
@@ -95,18 +105,18 @@ export const CapsuleTabBar: React.FC<BottomTabBarProps> = ({ state, descriptors,
           const tint = isFocused ? activeColor : colors.outline;
 
           const onPress = () => {
-            const event = navigation.emit({
+            const event = emitter.emit({
               type: 'tabPress',
               target: route.key,
               canPreventDefault: true,
             });
             if (!isFocused && !event.defaultPrevented) {
-              navigation.navigate(route.name, route.params);
+              navigateToTab(route.key);
             }
           };
 
           const onLongPress = () => {
-            navigation.emit({
+            emitter.emit({
               type: 'tabLongPress',
               target: route.key,
             });
@@ -116,8 +126,8 @@ export const CapsuleTabBar: React.FC<BottomTabBarProps> = ({ state, descriptors,
             <TouchableOpacity
               key={route.key}
               accessibilityRole="tab"
-              accessibilityState={isFocused ? { selected: true } : {}}
-              accessibilityLabel={options.tabBarAccessibilityLabel ?? label}
+              accessibilityState={{ selected: isFocused }}
+              accessibilityLabel={options.tabBarAccessibilityLabel ?? `${label} tab`}
               onPress={onPress}
               onLongPress={onLongPress}
               style={styles.tabItem}
@@ -130,6 +140,9 @@ export const CapsuleTabBar: React.FC<BottomTabBarProps> = ({ state, descriptors,
               })}
               <Text
                 numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.75}
+                maxFontSizeMultiplier={1.35}
                 style={[
                   styles.tabLabel,
                   {
@@ -150,7 +163,7 @@ export const CapsuleTabBar: React.FC<BottomTabBarProps> = ({ state, descriptors,
 
 const styles = StyleSheet.create({
   outerWrap: {
-    paddingHorizontal: 14,
+    paddingHorizontal: 10,
     paddingTop: 6,
   },
   capsule: {

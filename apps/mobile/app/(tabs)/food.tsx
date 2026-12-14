@@ -44,10 +44,15 @@ import { UndoToastBanner } from '../../src/components/ui/UndoToastBanner';
 import { SearchDebugTimingOverlay } from '../../src/components/ui/SearchDebugTimingOverlay';
 import {
   OPEN_FOOD_FACTS_ATTRIBUTION,
+  OpenFoodFactsFriendlyError,
   searchOpenFoodFactsOnline,
 } from '../../src/lib/openFoodFacts';
 import { upsertPackagedFoodCache } from '../../src/lib/localDb';
-import { FoodTrayPanel, type ComputedTrayItem, type TrayItemEntry } from '../../src/components/food/FoodTrayPanel';
+import {
+  FoodTrayPanel,
+  type ComputedTrayItem,
+  type TrayItemEntry,
+} from '../../src/components/food/FoodTrayPanel';
 import { FoodCreateModal, type CreateModalMode } from '../../src/components/food/FoodCreateModal';
 import { FoodDetailModal } from '../../src/components/food/FoodDetailModal';
 import { FoodPreferencesCard } from '../../src/components/food/FoodPreferencesCard';
@@ -593,8 +598,12 @@ export default function FoodScreen() {
       const items = await searchOpenFoodFactsOnline(trimmedQuery);
       setPackagedResults(items);
       setPackagedSearchedQuery(trimmedQuery);
-    } catch {
-      setPackagedError('Could not reach Open Food Facts. Check your connection and try again.');
+    } catch (err) {
+      setPackagedError(
+        err instanceof OpenFoodFactsFriendlyError
+          ? err.message
+          : 'Packaged food search is unavailable right now. Please check your connection and try again.',
+      );
     } finally {
       setPackagedLoading(false);
     }
@@ -1363,6 +1372,9 @@ export default function FoodScreen() {
             <Text style={[typography.titleMd, { color: colors.textPrimary }]}>
               Can&apos;t find it?
             </Text>
+            <Text style={[typography.labelSm, { color: colors.outline }]}>
+              {OPEN_FOOD_FACTS_ATTRIBUTION}
+            </Text>
             <View style={styles.emptyActions}>
               <TouchableOpacity
                 onPress={() => {
@@ -1600,11 +1612,13 @@ export default function FoodScreen() {
             </View>
           )}
 
-          {frequentShelf.length === 0 && savedMeals.length === 0 && favoriteFoodsShelf.length === 0 && (
-            <Text style={[typography.bodyMd, { color: colors.outline, paddingVertical: 8 }]}>
-              Foods you log will appear here.
-            </Text>
-          )}
+          {frequentShelf.length === 0 &&
+            savedMeals.length === 0 &&
+            favoriteFoodsShelf.length === 0 && (
+              <Text style={[typography.bodyMd, { color: colors.outline, paddingVertical: 8 }]}>
+                Foods you log will appear here.
+              </Text>
+            )}
         </View>
       )}
 
