@@ -1,0 +1,213 @@
+# Removed Synthetic & Duplicate Dishes
+
+- **Previous count:** 790
+- **Removed:** 204 (200 synthetic region/style cross-products + 4 duplicates)
+- **Added real replacements:** 3
+- **New total:** 589
+
+## Removed Entries
+
+- `0357` **Chicken Tikka Masala (Home-Style)** — _Duplicate dish entry_
+- `0365` **Aloo Paratha (Potato-Stuffed Flatbread)** — _Duplicate dish entry_
+- `0366` **Gobi Paratha (Cauliflower-Stuffed Flatbread)** — _Duplicate dish entry_
+- `0417` **Andhra Kodi Kura (Spicy Chicken Curry)** — _Duplicate dish entry_
+- `0561` **Indian Paneer Tawa Masala** — _Synthetic region/style cross-product_
+- `0562` **Indian Paneer Garlic Pepper Roast** — _Synthetic region/style cross-product_
+- `0563` **Indian Paneer Coconut Curry** — _Synthetic region/style cross-product_
+- `0564` **Indian Paneer Palak / Saag Curry** — _Synthetic region/style cross-product_
+- `0565` **Indian Paneer Kadai Masala** — _Synthetic region/style cross-product_
+- `0566` **Indian Paneer Spiced Pulao Bowl** — _Synthetic region/style cross-product_
+- `0567` **Indian Paneer Street Kathi Wrap** — _Synthetic region/style cross-product_
+- `0568` **Indian Paneer Brown Rice Bowl** — _Synthetic region/style cross-product_
+- `0569` **Indian Paneer 2 Whole-Wheat Rotis & Curry Combo** — _Synthetic region/style cross-product_
+- `0570` **Indian Paneer Millet Khichdi Bowl** — _Synthetic region/style cross-product_
+- `0571` **Indian Chicken Tawa Masala** — _Synthetic region/style cross-product_
+- `0572` **Indian Chicken Garlic Pepper Roast** — _Synthetic region/style cross-product_
+- `0573` **Indian Chicken Coconut Curry** — _Synthetic region/style cross-product_
+- `0574` **Indian Chicken Palak / Saag Curry** — _Synthetic region/style cross-product_
+- `0575` **Indian Chicken Kadai Masala** — _Synthetic region/style cross-product_
+- `0576` **Indian Chicken Spiced Pulao Bowl** — _Synthetic region/style cross-product_
+- `0577` **Indian Chicken Street Kathi Wrap** — _Synthetic region/style cross-product_
+- `0578` **Indian Chicken Brown Rice Bowl** — _Synthetic region/style cross-product_
+- `0579` **Indian Chicken 2 Whole-Wheat Rotis & Curry Combo** — _Synthetic region/style cross-product_
+- `0580` **Indian Chicken Millet Khichdi Bowl** — _Synthetic region/style cross-product_
+- `0581` **Indian Egg Tawa Masala** — _Synthetic region/style cross-product_
+- `0582` **Indian Egg Garlic Pepper Roast** — _Synthetic region/style cross-product_
+- `0583` **Indian Egg Coconut Curry** — _Synthetic region/style cross-product_
+- `0584` **Indian Egg Palak / Saag Curry** — _Synthetic region/style cross-product_
+- `0585` **Indian Egg Kadai Masala** — _Synthetic region/style cross-product_
+- `0586` **Indian Egg Spiced Pulao Bowl** — _Synthetic region/style cross-product_
+- `0587` **Indian Egg Street Kathi Wrap** — _Synthetic region/style cross-product_
+- `0588` **Indian Egg Brown Rice Bowl** — _Synthetic region/style cross-product_
+- `0589` **Indian Egg 2 Whole-Wheat Rotis & Curry Combo** — _Synthetic region/style cross-product_
+- `0590` **Indian Egg Millet Khichdi Bowl** — _Synthetic region/style cross-product_
+- `0591` **Indian Tofu Tawa Masala** — _Synthetic region/style cross-product_
+- `0592` **Indian Tofu Garlic Pepper Roast** — _Synthetic region/style cross-product_
+- `0593` **Indian Tofu Coconut Curry** — _Synthetic region/style cross-product_
+- `0594` **Indian Tofu Palak / Saag Curry** — _Synthetic region/style cross-product_
+- `0595` **Indian Tofu Kadai Masala** — _Synthetic region/style cross-product_
+- `0596` **Indian Tofu Spiced Pulao Bowl** — _Synthetic region/style cross-product_
+- `0597` **Indian Tofu Street Kathi Wrap** — _Synthetic region/style cross-product_
+- `0598` **Indian Tofu Brown Rice Bowl** — _Synthetic region/style cross-product_
+- `0599` **Indian Tofu 2 Whole-Wheat Rotis & Curry Combo** — _Synthetic region/style cross-product_
+- `0600` **Indian Tofu Millet Khichdi Bowl** — _Synthetic region/style cross-product_
+- `0601` **Indian Chickpea Tawa Masala** — _Synthetic region/style cross-product_
+- `0602` **Indian Chickpea Garlic Pepper Roast** — _Synthetic region/style cross-product_
+- `0603` **Indian Chickpea Coconut Curry** — _Synthetic region/style cross-product_
+- `0604` **Indian Chickpea Palak / Saag Curry** — _Synthetic region/style cross-product_
+- `0605` **Indian Chickpea Kadai Masala** — _Synthetic region/style cross-product_
+- `0606` **Indian Chickpea Spiced Pulao Bowl** — _Synthetic region/style cross-product_
+- `0607` **Indian Chickpea Street Kathi Wrap** — _Synthetic region/style cross-product_
+- `0608` **Indian Chickpea Brown Rice Bowl** — _Synthetic region/style cross-product_
+- `0609` **Indian Chickpea 2 Whole-Wheat Rotis & Curry Combo** — _Synthetic region/style cross-product_
+- `0610` **Indian Chickpea Millet Khichdi Bowl** — _Synthetic region/style cross-product_
+- `0611` **Indian Rajma Tawa Masala** — _Synthetic region/style cross-product_
+- `0612` **Indian Rajma Garlic Pepper Roast** — _Synthetic region/style cross-product_
+- `0613` **Indian Rajma Coconut Curry** — _Synthetic region/style cross-product_
+- `0614` **Indian Rajma Palak / Saag Curry** — _Synthetic region/style cross-product_
+- `0615` **Indian Rajma Kadai Masala** — _Synthetic region/style cross-product_
+- `0616` **Indian Rajma Spiced Pulao Bowl** — _Synthetic region/style cross-product_
+- `0617` **Indian Rajma Street Kathi Wrap** — _Synthetic region/style cross-product_
+- `0618` **Indian Rajma Brown Rice Bowl** — _Synthetic region/style cross-product_
+- `0619` **Indian Rajma 2 Whole-Wheat Rotis & Curry Combo** — _Synthetic region/style cross-product_
+- `0620` **Indian Rajma Millet Khichdi Bowl** — _Synthetic region/style cross-product_
+- `0621` **Indian Fish Tawa Masala** — _Synthetic region/style cross-product_
+- `0622` **Indian Fish Garlic Pepper Roast** — _Synthetic region/style cross-product_
+- `0623` **Indian Fish Coconut Curry** — _Synthetic region/style cross-product_
+- `0624` **Indian Fish Palak / Saag Curry** — _Synthetic region/style cross-product_
+- `0625` **Indian Fish Kadai Masala** — _Synthetic region/style cross-product_
+- `0626` **Indian Fish Spiced Pulao Bowl** — _Synthetic region/style cross-product_
+- `0627` **Indian Fish Street Kathi Wrap** — _Synthetic region/style cross-product_
+- `0628` **Indian Fish Brown Rice Bowl** — _Synthetic region/style cross-product_
+- `0629` **Indian Fish 2 Whole-Wheat Rotis & Curry Combo** — _Synthetic region/style cross-product_
+- `0630` **Indian Fish Millet Khichdi Bowl** — _Synthetic region/style cross-product_
+- `0631` **Indian Prawn Tawa Masala** — _Synthetic region/style cross-product_
+- `0632` **Indian Prawn Garlic Pepper Roast** — _Synthetic region/style cross-product_
+- `0633` **Indian Prawn Coconut Curry** — _Synthetic region/style cross-product_
+- `0634` **Indian Prawn Palak / Saag Curry** — _Synthetic region/style cross-product_
+- `0635` **Indian Prawn Kadai Masala** — _Synthetic region/style cross-product_
+- `0636` **Indian Prawn Spiced Pulao Bowl** — _Synthetic region/style cross-product_
+- `0637` **Indian Prawn Street Kathi Wrap** — _Synthetic region/style cross-product_
+- `0638` **Indian Prawn Brown Rice Bowl** — _Synthetic region/style cross-product_
+- `0639` **Indian Prawn 2 Whole-Wheat Rotis & Curry Combo** — _Synthetic region/style cross-product_
+- `0640` **Indian Prawn Millet Khichdi Bowl** — _Synthetic region/style cross-product_
+- `0641` **Aloo / Potato North Indian Dry Sabzi** — _Synthetic region/style cross-product_
+- `0642` **Aloo / Potato South Indian Coconut Poriyal** — _Synthetic region/style cross-product_
+- `0643` **Aloo / Potato Andhra Spiced Fry (Vepudu)** — _Synthetic region/style cross-product_
+- `0644` **Aloo / Potato Gujarati Besan-Spiced Shaak** — _Synthetic region/style cross-product_
+- `0645` **Aloo / Potato Bengali Homestyle Bhaja** — _Synthetic region/style cross-product_
+- `0646` **Aloo / Potato Maharashtrian Masala Bhaji** — _Synthetic region/style cross-product_
+- `0647` **Aloo / Potato Karnataka Tempered Palya** — _Synthetic region/style cross-product_
+- `0648` **Aloo / Potato Rajasthani Spiced Sabzi** — _Synthetic region/style cross-product_
+- `0649` **Aloo / Potato Stuffed Whole-Wheat Paratha** — _Synthetic region/style cross-product_
+- `0650` **Aloo / Potato Dal & Rice Comfort Bowl** — _Synthetic region/style cross-product_
+- `0651` **Aloo / Potato Hyderabadi Tamarind Masala** — _Synthetic region/style cross-product_
+- `0652` **Aloo / Potato Indian Street Masala Cup** — _Synthetic region/style cross-product_
+- `0653` **Bhindi / Okra North Indian Dry Sabzi** — _Synthetic region/style cross-product_
+- `0654` **Bhindi / Okra South Indian Coconut Poriyal** — _Synthetic region/style cross-product_
+- `0655` **Bhindi / Okra Andhra Spiced Fry (Vepudu)** — _Synthetic region/style cross-product_
+- `0656` **Bhindi / Okra Gujarati Besan-Spiced Shaak** — _Synthetic region/style cross-product_
+- `0657` **Bhindi / Okra Bengali Homestyle Bhaja** — _Synthetic region/style cross-product_
+- `0658` **Bhindi / Okra Maharashtrian Masala Bhaji** — _Synthetic region/style cross-product_
+- `0659` **Bhindi / Okra Karnataka Tempered Palya** — _Synthetic region/style cross-product_
+- `0660` **Bhindi / Okra Rajasthani Spiced Sabzi** — _Synthetic region/style cross-product_
+- `0661` **Bhindi / Okra Stuffed Whole-Wheat Paratha** — _Synthetic region/style cross-product_
+- `0662` **Bhindi / Okra Dal & Rice Comfort Bowl** — _Synthetic region/style cross-product_
+- `0663` **Bhindi / Okra Hyderabadi Tamarind Masala** — _Synthetic region/style cross-product_
+- `0664` **Bhindi / Okra Indian Street Masala Cup** — _Synthetic region/style cross-product_
+- `0665` **Baingan / Eggplant North Indian Dry Sabzi** — _Synthetic region/style cross-product_
+- `0666` **Baingan / Eggplant South Indian Coconut Poriyal** — _Synthetic region/style cross-product_
+- `0667` **Baingan / Eggplant Andhra Spiced Fry (Vepudu)** — _Synthetic region/style cross-product_
+- `0668` **Baingan / Eggplant Gujarati Besan-Spiced Shaak** — _Synthetic region/style cross-product_
+- `0669` **Baingan / Eggplant Bengali Homestyle Bhaja** — _Synthetic region/style cross-product_
+- `0670` **Baingan / Eggplant Maharashtrian Masala Bhaji** — _Synthetic region/style cross-product_
+- `0671` **Baingan / Eggplant Karnataka Tempered Palya** — _Synthetic region/style cross-product_
+- `0672` **Baingan / Eggplant Rajasthani Spiced Sabzi** — _Synthetic region/style cross-product_
+- `0673` **Baingan / Eggplant Stuffed Whole-Wheat Paratha** — _Synthetic region/style cross-product_
+- `0674` **Baingan / Eggplant Dal & Rice Comfort Bowl** — _Synthetic region/style cross-product_
+- `0675` **Baingan / Eggplant Hyderabadi Tamarind Masala** — _Synthetic region/style cross-product_
+- `0676` **Baingan / Eggplant Indian Street Masala Cup** — _Synthetic region/style cross-product_
+- `0677` **Gobi / Cauliflower North Indian Dry Sabzi** — _Synthetic region/style cross-product_
+- `0678` **Gobi / Cauliflower South Indian Coconut Poriyal** — _Synthetic region/style cross-product_
+- `0679` **Gobi / Cauliflower Andhra Spiced Fry (Vepudu)** — _Synthetic region/style cross-product_
+- `0680` **Gobi / Cauliflower Gujarati Besan-Spiced Shaak** — _Synthetic region/style cross-product_
+- `0681` **Gobi / Cauliflower Bengali Homestyle Bhaja** — _Synthetic region/style cross-product_
+- `0682` **Gobi / Cauliflower Maharashtrian Masala Bhaji** — _Synthetic region/style cross-product_
+- `0683` **Gobi / Cauliflower Karnataka Tempered Palya** — _Synthetic region/style cross-product_
+- `0684` **Gobi / Cauliflower Rajasthani Spiced Sabzi** — _Synthetic region/style cross-product_
+- `0685` **Gobi / Cauliflower Stuffed Whole-Wheat Paratha** — _Synthetic region/style cross-product_
+- `0686` **Gobi / Cauliflower Dal & Rice Comfort Bowl** — _Synthetic region/style cross-product_
+- `0687` **Gobi / Cauliflower Hyderabadi Tamarind Masala** — _Synthetic region/style cross-product_
+- `0688` **Gobi / Cauliflower Indian Street Masala Cup** — _Synthetic region/style cross-product_
+- `0689` **Patta Gobi / Cabbage North Indian Dry Sabzi** — _Synthetic region/style cross-product_
+- `0690` **Patta Gobi / Cabbage South Indian Coconut Poriyal** — _Synthetic region/style cross-product_
+- `0691` **Patta Gobi / Cabbage Andhra Spiced Fry (Vepudu)** — _Synthetic region/style cross-product_
+- `0692` **Patta Gobi / Cabbage Gujarati Besan-Spiced Shaak** — _Synthetic region/style cross-product_
+- `0693` **Patta Gobi / Cabbage Bengali Homestyle Bhaja** — _Synthetic region/style cross-product_
+- `0694` **Patta Gobi / Cabbage Maharashtrian Masala Bhaji** — _Synthetic region/style cross-product_
+- `0695` **Patta Gobi / Cabbage Karnataka Tempered Palya** — _Synthetic region/style cross-product_
+- `0696` **Patta Gobi / Cabbage Rajasthani Spiced Sabzi** — _Synthetic region/style cross-product_
+- `0697` **Patta Gobi / Cabbage Stuffed Whole-Wheat Paratha** — _Synthetic region/style cross-product_
+- `0698` **Patta Gobi / Cabbage Dal & Rice Comfort Bowl** — _Synthetic region/style cross-product_
+- `0699` **Patta Gobi / Cabbage Hyderabadi Tamarind Masala** — _Synthetic region/style cross-product_
+- `0700` **Patta Gobi / Cabbage Indian Street Masala Cup** — _Synthetic region/style cross-product_
+- `0701` **Palak / Spinach North Indian Dry Sabzi** — _Synthetic region/style cross-product_
+- `0702` **Palak / Spinach South Indian Coconut Poriyal** — _Synthetic region/style cross-product_
+- `0703` **Palak / Spinach Andhra Spiced Fry (Vepudu)** — _Synthetic region/style cross-product_
+- `0704` **Palak / Spinach Gujarati Besan-Spiced Shaak** — _Synthetic region/style cross-product_
+- `0705` **Palak / Spinach Bengali Homestyle Bhaja** — _Synthetic region/style cross-product_
+- `0706` **Palak / Spinach Maharashtrian Masala Bhaji** — _Synthetic region/style cross-product_
+- `0707` **Palak / Spinach Karnataka Tempered Palya** — _Synthetic region/style cross-product_
+- `0708` **Palak / Spinach Rajasthani Spiced Sabzi** — _Synthetic region/style cross-product_
+- `0709` **Palak / Spinach Stuffed Whole-Wheat Paratha** — _Synthetic region/style cross-product_
+- `0710` **Palak / Spinach Dal & Rice Comfort Bowl** — _Synthetic region/style cross-product_
+- `0711` **Palak / Spinach Hyderabadi Tamarind Masala** — _Synthetic region/style cross-product_
+- `0712` **Palak / Spinach Indian Street Masala Cup** — _Synthetic region/style cross-product_
+- `0713` **Matar / Green Peas North Indian Dry Sabzi** — _Synthetic region/style cross-product_
+- `0714` **Matar / Green Peas South Indian Coconut Poriyal** — _Synthetic region/style cross-product_
+- `0715` **Matar / Green Peas Andhra Spiced Fry (Vepudu)** — _Synthetic region/style cross-product_
+- `0716` **Matar / Green Peas Gujarati Besan-Spiced Shaak** — _Synthetic region/style cross-product_
+- `0717` **Matar / Green Peas Bengali Homestyle Bhaja** — _Synthetic region/style cross-product_
+- `0718` **Matar / Green Peas Maharashtrian Masala Bhaji** — _Synthetic region/style cross-product_
+- `0719` **Matar / Green Peas Karnataka Tempered Palya** — _Synthetic region/style cross-product_
+- `0720` **Matar / Green Peas Rajasthani Spiced Sabzi** — _Synthetic region/style cross-product_
+- `0721` **Matar / Green Peas Stuffed Whole-Wheat Paratha** — _Synthetic region/style cross-product_
+- `0722` **Matar / Green Peas Dal & Rice Comfort Bowl** — _Synthetic region/style cross-product_
+- `0723` **Matar / Green Peas Hyderabadi Tamarind Masala** — _Synthetic region/style cross-product_
+- `0724` **Matar / Green Peas Indian Street Masala Cup** — _Synthetic region/style cross-product_
+- `0725` **Gajar / Carrot North Indian Dry Sabzi** — _Synthetic region/style cross-product_
+- `0726` **Gajar / Carrot South Indian Coconut Poriyal** — _Synthetic region/style cross-product_
+- `0727` **Gajar / Carrot Andhra Spiced Fry (Vepudu)** — _Synthetic region/style cross-product_
+- `0728` **Gajar / Carrot Gujarati Besan-Spiced Shaak** — _Synthetic region/style cross-product_
+- `0729` **Gajar / Carrot Bengali Homestyle Bhaja** — _Synthetic region/style cross-product_
+- `0730` **Gajar / Carrot Maharashtrian Masala Bhaji** — _Synthetic region/style cross-product_
+- `0731` **Gajar / Carrot Karnataka Tempered Palya** — _Synthetic region/style cross-product_
+- `0732` **Gajar / Carrot Rajasthani Spiced Sabzi** — _Synthetic region/style cross-product_
+- `0733` **Gajar / Carrot Stuffed Whole-Wheat Paratha** — _Synthetic region/style cross-product_
+- `0734` **Gajar / Carrot Dal & Rice Comfort Bowl** — _Synthetic region/style cross-product_
+- `0735` **Gajar / Carrot Hyderabadi Tamarind Masala** — _Synthetic region/style cross-product_
+- `0736` **Gajar / Carrot Indian Street Masala Cup** — _Synthetic region/style cross-product_
+- `0737` **Kaddu / Pumpkin North Indian Dry Sabzi** — _Synthetic region/style cross-product_
+- `0738` **Kaddu / Pumpkin South Indian Coconut Poriyal** — _Synthetic region/style cross-product_
+- `0739` **Kaddu / Pumpkin Andhra Spiced Fry (Vepudu)** — _Synthetic region/style cross-product_
+- `0740` **Kaddu / Pumpkin Gujarati Besan-Spiced Shaak** — _Synthetic region/style cross-product_
+- `0741` **Kaddu / Pumpkin Bengali Homestyle Bhaja** — _Synthetic region/style cross-product_
+- `0742` **Kaddu / Pumpkin Maharashtrian Masala Bhaji** — _Synthetic region/style cross-product_
+- `0743` **Kaddu / Pumpkin Karnataka Tempered Palya** — _Synthetic region/style cross-product_
+- `0744` **Kaddu / Pumpkin Rajasthani Spiced Sabzi** — _Synthetic region/style cross-product_
+- `0745` **Kaddu / Pumpkin Stuffed Whole-Wheat Paratha** — _Synthetic region/style cross-product_
+- `0746` **Kaddu / Pumpkin Dal & Rice Comfort Bowl** — _Synthetic region/style cross-product_
+- `0747` **Kaddu / Pumpkin Hyderabadi Tamarind Masala** — _Synthetic region/style cross-product_
+- `0748` **Kaddu / Pumpkin Indian Street Masala Cup** — _Synthetic region/style cross-product_
+- `0749` **Mushroom North Indian Dry Sabzi** — _Synthetic region/style cross-product_
+- `0750` **Mushroom South Indian Coconut Poriyal** — _Synthetic region/style cross-product_
+- `0751` **Mushroom Andhra Spiced Fry (Vepudu)** — _Synthetic region/style cross-product_
+- `0752` **Mushroom Gujarati Besan-Spiced Shaak** — _Synthetic region/style cross-product_
+- `0753` **Mushroom Bengali Homestyle Bhaja** — _Synthetic region/style cross-product_
+- `0754` **Mushroom Maharashtrian Masala Bhaji** — _Synthetic region/style cross-product_
+- `0755` **Mushroom Karnataka Tempered Palya** — _Synthetic region/style cross-product_
+- `0756` **Mushroom Rajasthani Spiced Sabzi** — _Synthetic region/style cross-product_
+- `0757` **Mushroom Stuffed Whole-Wheat Paratha** — _Synthetic region/style cross-product_
+- `0758` **Mushroom Dal & Rice Comfort Bowl** — _Synthetic region/style cross-product_
+- `0759` **Mushroom Hyderabadi Tamarind Masala** — _Synthetic region/style cross-product_
+- `0760` **Mushroom Indian Street Masala Cup** — _Synthetic region/style cross-product_
