@@ -21,7 +21,13 @@ interface DishTemplate {
   aliases?: string[];
   variantGroupKey?: string;
   justification?: string;
-  ingredients: Array<{ foodId: string; fdcId: number; name: string; grams: number; isOil?: boolean }>;
+  ingredients: Array<{
+    foodId: string;
+    fdcId: number;
+    name: string;
+    grams: number;
+    isOil?: boolean;
+  }>;
   trust_level?: 'recipe';
   needs_dietitian_review?: boolean;
   source?: 'dish_template';
@@ -52,7 +58,10 @@ for (const d of dishes) {
     removed.push({ id: d.id, name: d.name, reason: 'Duplicate dish entry' });
     continue;
   }
-  const norm = d.name.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const norm = d.name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
   if (seenNames.has(norm)) {
     removed.push({ id: d.id, name: d.name, reason: 'Duplicate normalized name' });
     continue;
@@ -64,12 +73,27 @@ for (const d of dishes) {
   if (lower.includes('bhindi') || lower.includes('bendakaya')) {
     d.variantGroupKey = 'bhindi_sabzi';
     d.aliases = Array.from(
-      new Set([...(d.aliases ?? []), 'bhindi fry', 'bendakaya fry', 'vendakkai poriyal', 'bhinda nu shaak', 'bhendi bhaji']),
+      new Set([
+        ...(d.aliases ?? []),
+        'bhindi fry',
+        'bendakaya fry',
+        'vendakkai poriyal',
+        'bhinda nu shaak',
+        'bhendi bhaji',
+      ]),
     );
   } else if (lower.includes('baingan') || lower.includes('eggplant')) {
     d.variantGroupKey = 'baingan_sabzi';
     d.aliases = Array.from(
-      new Set([...(d.aliases ?? []), 'baingan bharta', 'vankaya curry', 'kathirikai poriyal', 'begun bhaja', 'ringan nu shaak', 'wangyache bharit']),
+      new Set([
+        ...(d.aliases ?? []),
+        'baingan bharta',
+        'vankaya curry',
+        'kathirikai poriyal',
+        'begun bhaja',
+        'ringan nu shaak',
+        'wangyache bharit',
+      ]),
     );
   } else if (lower.includes('aloo gobi')) {
     d.variantGroupKey = 'aloo_gobi';
@@ -104,7 +128,7 @@ const replacements: DishTemplate[] = [
     ],
     assumed_oil_grams: 5,
     yield_factor: 0.88,
-    oil_food_id: 'usda-172336',
+    oil_food_id: '11000000-0000-4000-8000-000000172336',
     oil_name: 'Oil, canola',
     variantGroupKey: 'cabbage_sabzi',
     aliases: [
@@ -123,9 +147,25 @@ const replacements: DishTemplate[] = [
     ],
     justification: 'Everyday Indian stir-fried cabbage side dish eaten nationwide.',
     ingredients: [
-      { foodId: 'usda-169975', fdcId: 169975, name: 'Cabbage, raw', grams: 140 },
-      { foodId: 'usda-170000', fdcId: 170000, name: 'Onions, raw', grams: 25 },
-      { foodId: 'usda-172336', fdcId: 172336, name: 'Oil, canola', grams: 5, isOil: true },
+      {
+        foodId: '11000000-0000-4000-8000-000000169975',
+        fdcId: 169975,
+        name: 'Cabbage, raw',
+        grams: 140,
+      },
+      {
+        foodId: '11000000-0000-4000-8000-000000170000',
+        fdcId: 170000,
+        name: 'Onions, raw',
+        grams: 25,
+      },
+      {
+        foodId: '11000000-0000-4000-8000-000000172336',
+        fdcId: 172336,
+        name: 'Oil, canola',
+        grams: 5,
+        isOil: true,
+      },
     ],
     trust_level: 'recipe',
     needs_dietitian_review: true,
@@ -150,7 +190,7 @@ const replacements: DishTemplate[] = [
     ],
     assumed_oil_grams: 4,
     yield_factor: 0.9,
-    oil_food_id: 'usda-172336',
+    oil_food_id: '11000000-0000-4000-8000-000000172336',
     oil_name: 'Oil, canola',
     variantGroupKey: 'carrot_sabzi',
     aliases: [
@@ -165,10 +205,31 @@ const replacements: DishTemplate[] = [
     ],
     justification: 'Everyday South Indian steamed and tempered carrot stir-fry.',
     ingredients: [
-      { foodId: 'usda-170394', fdcId: 170394, name: 'Carrots, cooked, boiled, drained, without salt', grams: 115 },
-      { foodId: 'usda-170169', fdcId: 170169, name: 'Nuts, coconut meat, raw', grams: 12 },
-      { foodId: 'usda-170000', fdcId: 170000, name: 'Onions, raw', grams: 15 },
-      { foodId: 'usda-172336', fdcId: 172336, name: 'Oil, canola', grams: 4, isOil: true },
+      {
+        foodId: '11000000-0000-4000-8000-000000170394',
+        fdcId: 170394,
+        name: 'Carrots, cooked, boiled, drained, without salt',
+        grams: 115,
+      },
+      {
+        foodId: '11000000-0000-4000-8000-000000170169',
+        fdcId: 170169,
+        name: 'Nuts, coconut meat, raw',
+        grams: 12,
+      },
+      {
+        foodId: '11000000-0000-4000-8000-000000170000',
+        fdcId: 170000,
+        name: 'Onions, raw',
+        grams: 15,
+      },
+      {
+        foodId: '11000000-0000-4000-8000-000000172336',
+        fdcId: 172336,
+        name: 'Oil, canola',
+        grams: 4,
+        isOil: true,
+      },
     ],
     trust_level: 'recipe',
     needs_dietitian_review: true,
@@ -193,7 +254,7 @@ const replacements: DishTemplate[] = [
     ],
     assumed_oil_grams: 5,
     yield_factor: 0.9,
-    oil_food_id: 'usda-172336',
+    oil_food_id: '11000000-0000-4000-8000-000000172336',
     oil_name: 'Oil, canola',
     variantGroupKey: 'pumpkin_curry',
     aliases: [
@@ -208,9 +269,25 @@ const replacements: DishTemplate[] = [
     ],
     justification: 'Everyday Indian home-style spiced pumpkin sabzi.',
     ingredients: [
-      { foodId: 'usda-168449', fdcId: 168449, name: 'Pumpkin, cooked, boiled, drained, without salt', grams: 135 },
-      { foodId: 'usda-170000', fdcId: 170000, name: 'Onions, raw', grams: 25 },
-      { foodId: 'usda-172336', fdcId: 172336, name: 'Oil, canola', grams: 5, isOil: true },
+      {
+        foodId: '11000000-0000-4000-8000-000000168449',
+        fdcId: 168449,
+        name: 'Pumpkin, cooked, boiled, drained, without salt',
+        grams: 135,
+      },
+      {
+        foodId: '11000000-0000-4000-8000-000000170000',
+        fdcId: 170000,
+        name: 'Onions, raw',
+        grams: 25,
+      },
+      {
+        foodId: '11000000-0000-4000-8000-000000172336',
+        fdcId: 172336,
+        name: 'Oil, canola',
+        grams: 5,
+        isOil: true,
+      },
     ],
     trust_level: 'recipe',
     needs_dietitian_review: true,
@@ -219,7 +296,10 @@ const replacements: DishTemplate[] = [
 ];
 
 for (const rep of replacements) {
-  const norm = rep.name.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const norm = rep.name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
   if (!seenNames.has(norm)) {
     seenNames.add(norm);
     kept.push(rep);
@@ -243,4 +323,6 @@ const removedMd = [
 ];
 fs.writeFileSync(path.join(root, 'docs', 'REMOVED_DISHES.md'), removedMd.join('\n'), 'utf8');
 
-console.log(`Cleaned dishes: ${dishes.length} -> ${kept.length} (removed ${removed.length}, added ${replacements.length})`);
+console.log(
+  `Cleaned dishes: ${dishes.length} -> ${kept.length} (removed ${removed.length}, added ${replacements.length})`,
+);

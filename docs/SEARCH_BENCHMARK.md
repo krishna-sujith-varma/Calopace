@@ -6,13 +6,13 @@ Generated via `pnpm exec tsx scripts/import/run-search-benchmark.ts` against the
 
 | Metric | Measured Result | Target |
 |---|---|---|
-| **Indexed Catalog Items (Quality-Gated)** | 8767 | Zero quarantined items |
+| **Indexed Catalog Items (Quality-Gated)** | 8566 | Zero quarantined items |
 | **Queries Evaluated** | 200 | 200 (+ 20 user slots reserved) |
 | **Top-1 Hit Rate** | 196/200 (98%) | — |
 | **Top-3 Hit Rate** | **200/200 (100%)** | **>= 95.0%** |
 | **Dead Ends (0 results)** | **0** | **0** |
-| **First-Launch Index Load Time** | **5.29 ms** | `< 100 ms` |
-| **Query Latency P50 / P95 (Host Node)** | **2.18 ms / 3.79 ms** | `< 100 ms` |
+| **First-Launch Index Load Time** | **5.33 ms** | `< 100 ms` |
+| **Query Latency P50 / P95 (Host Node)** | **2.38 ms / 4.12 ms** | `< 100 ms` |
 | **Index Engine Active** | `prebuilt_prefix` | fts5 on mobile / prebuilt_prefix fallback |
 
 ## Accuracy Breakdown by Cuisine Group

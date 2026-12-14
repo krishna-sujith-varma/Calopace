@@ -7,13 +7,13 @@ Generated automatically by `scripts/import/build-search-index.ts` via `@calopace
 | Metric                                                     | Value         |
 | ---------------------------------------------------------- | ------------- |
 | **USDA Verified Candidates Inspected**                     | 8038          |
-| **Calopace Standard Dish Recipes Inspected**               | 790           |
+| **Calopace Standard Dish Recipes Inspected**               | 589           |
 | **Duplicates Merged**                                      | 0             |
 | **Quarantined / Hidden Items (Failed Gate)**               | **61**        |
-| **Searchable & Loggable Catalog Total**                    | **8767**      |
-| **Common Foods Tier (`~1,000` target)**                    | **1658**      |
+| **Searchable & Loggable Catalog Total**                    | **8566**      |
+| **Common Foods Tier (`~1,000` target)**                    | **1457**      |
 | **Friendly Display Overrides (Manual Top 500)**            | 500           |
-| **Pre-Built Search Index Size (`data/search-index.json`)** | 2570786 bytes |
+| **Pre-Built Search Index Size (`data/search-index.json`)** | 2508363 bytes |
 
 ### Gate Rules Applied
 

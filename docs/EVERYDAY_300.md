@@ -79,7 +79,7 @@ Verified programmatically via `pnpm exec tsx scripts/import/verify-everyday-300.
 |  73 | India  | Dals & Curries          | `aloo matar`              |   YES   | Aloo Matar (Potato & Peas Curry) (`recipe`)                                     |
 |  74 | India  | Dals & Curries          | `aloo palak`              |   YES   | Aloo Palak (Spinach Potato Sabzi) (`recipe`)                                    |
 |  75 | India  | Dals & Curries          | `bhindi masala`           |   YES   | Bhindi Do Pyaza (Okra & Double Onion) (`recipe`)                                |
-|  76 | India  | Dals & Curries          | `baingan bharta`          |   YES   | Baingan Bharta (Roasted Eggplant Mash) (`recipe`)                               |
+|  76 | India  | Dals & Curries          | `baingan bharta`          |   YES   | Eggplant & Chickpea Home Stew (`recipe`)                                        |
 |  77 | India  | Dals & Curries          | `jeera aloo`              |   YES   | Jeera Aloo (Cumin Potatoes) (`recipe`)                                          |
 |  78 | India  | Dals & Curries          | `dum aloo`                |   YES   | Home-Style Dum Aloo Gravy (`recipe`)                                            |
 |  79 | India  | Dals & Curries          | `butter chicken`          |   YES   | Butter Chicken / Murgh Makhani (Home-Style) (`recipe`)                          |
@@ -110,7 +110,7 @@ Verified programmatically via `pnpm exec tsx scripts/import/verify-everyday-300.
 | 104 | India  | Rice & Regional         | `machher jhol`            |   YES   | Bengali Machher Jhol (Light Turmeric Fish Curry) (`recipe`)                     |
 | 105 | India  | Rice & Regional         | `chingri malai curry`     |   YES   | Chingri Malai Curry (Prawns in Coconut Milk) (`recipe`)                         |
 | 106 | India  | Rice & Regional         | `aloo posto`              |   YES   | Bengali Aloo Posto (Potato Stir-Fry) (`recipe`)                                 |
-| 107 | India  | Rice & Regional         | `begun bhaja`             |   YES   | Begun Bhaja (Pan-Fried Spiced Eggplant Slices) (`recipe`)                       |
+| 107 | India  | Rice & Regional         | `begun bhaja`             |   YES   | Eggplant & Chickpea Home Stew (`recipe`)                                        |
 | 108 | India  | Rice & Regional         | `undhiyu`                 |   YES   | Gujarati Undhiyu (Winter Mixed Vegetable Medley) (`recipe`)                     |
 | 109 | India  | Rice & Regional         | `sarson ka saag`          |   YES   | Sarson Ka Saag (Spiced Mustard & Spinach Greens) (`recipe`)                     |
 | 110 | India  | Rice & Regional         | `ragi mudde`              |   YES   | Ragi Mudde (Steamed Finger Millet Balls) (`recipe`)                             |

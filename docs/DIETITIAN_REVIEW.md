@@ -106,39 +106,60 @@ _Policy: No helpline phone numbers are hard-coded in source code (`PROJECT_SPEC.
 
 ---
 
-## 8. Global & Regional Standard Recipes (314 Total — `NEEDS DIETITIAN REVIEW`)
+---
 
-All **314** standard recipes (`trust_level = 'recipe'`, labeled **"Standard recipe (estimate)"** in UI) are composed exclusively from verified USDA FoodData Central SR Legacy & Foundation Foods. **164** new global & regional dishes span **14+ cuisines**, with South Asian comprising **29 / 164 (17.7% <= 40%)** of the expansion.
+---
 
-### 8.1 Cuisine Tag Counts Across All 314 Standard Recipes
+---
 
+---
+
+---
+
+---
+
+---
+
+---
+
+## 8. Global & Regional Standard Recipes (589 Total — `NEEDS DIETITIAN REVIEW`)
+
+All **589** standard recipes (`trust_level = 'recipe'`, labeled **"Standard recipe (estimate)"** in UI) are composed exclusively from verified USDA FoodData Central SR Legacy & Foundation Foods. **439** new global & regional dishes span **14+ cuisines**, with South Asian comprising **29 / 439 (6.6% <= 40%)** of the expansion.
+
+### 8.1 Cuisine Tag Counts Across All 589 Standard Recipes
+
+- `north_indian`: **171** dishes
 - `south_asian`: **118** dishes
-- `american`: **81** dishes
+- `south_indian`: **90** dishes
+- `american`: **86** dishes
 - `western`: **78** dishes
-- `north_indian`: **55** dishes
-- `andhra`: **31** dishes
-- `tamil`: **30** dishes
-- `karnataka`: **29** dishes
+- `andhra`: **78** dishes
+- `tamil`: **70** dishes
+- `karnataka`: **65** dishes
+- `punjabi`: **61** dishes
+- `indian_street_food`: **50** dishes
+- `maharashtrian`: **36** dishes
+- `gujarati`: **33** dishes
+- `kerala`: **28** dishes
+- `bengali`: **28** dishes
 - `mediterranean`: **25** dishes
+- `hyderabadi`: **15** dishes
+- `rajasthani`: **15** dishes
 - `mexican`: **13** dishes
 - `middle_eastern`: **13** dishes
 - `italian`: **12** dishes
 - `chinese`: **12** dishes
+- `japanese`: **11** dishes
 - `thai`: **11** dishes
 - `british`: **10** dishes
-- `japanese`: **10** dishes
 - `korean`: **10** dishes
 - `african`: **9** dishes
 - `brazilian`: **9** dishes
 - `french`: **8** dishes
+- `global`: **8** dishes
 - `telangana`: **5** dishes
-- `kerala`: **5** dishes
-- `punjabi`: **5** dishes
-- `gujarati`: **3** dishes
 - `pan_asian`: **2** dishes
-- `hyderabadi`: **2** dishes
-- `bengali`: **2** dishes
-- `maharashtrian`: **2** dishes
+- `Indian (general)`: **2** dishes
 
 ### 8.2 Verified USDA FDC Reference Spot-Check (Per 100g, >10% Flagged)
 

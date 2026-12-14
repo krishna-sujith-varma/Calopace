@@ -22,7 +22,13 @@ interface DishTemplate {
   yield_factor?: number;
   assumed_oil_grams?: number;
   servings?: Array<{ name: string; grams: number }>;
-  ingredients: Array<{ foodId: string; fdcId: number; name: string; grams: number; isOil?: boolean }>;
+  ingredients: Array<{
+    foodId: string;
+    fdcId: number;
+    name: string;
+    grams: number;
+    isOil?: boolean;
+  }>;
 }
 
 const root = path.resolve(__dirname, '..', '..');
