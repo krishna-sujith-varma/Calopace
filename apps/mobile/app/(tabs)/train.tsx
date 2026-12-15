@@ -1220,7 +1220,7 @@ export default function TrainScreen() {
                 </Text>
                 {loggingMode === 'live' ? (
                   <View style={styles.timerBadgeRow}>
-                    <Clock color={colors.primary} size={14} />
+                    <Clock color={colors.primary} size={20} />
                     <Text
                       accessibilityLabel="Active workout elapsed timer"
                       style={[
@@ -1252,7 +1252,7 @@ export default function TrainScreen() {
                   },
                 ]}
               >
-                <Trash2 color={colors.error} size={16} />
+                <Trash2 color={colors.error} size={20} />
                 <Text style={[typography.labelMd, { color: colors.error, fontWeight: '700' }]}>
                   Discard
                 </Text>
@@ -1266,7 +1266,7 @@ export default function TrainScreen() {
                   { backgroundColor: colors.primary, borderRadius: radius.pill },
                 ]}
               >
-                <CheckCircle2 color={colors.onPrimary} size={16} />
+                <CheckCircle2 color={colors.onPrimary} size={20} />
                 <Text style={[typography.labelLg, { color: colors.onPrimary, fontWeight: '800' }]}>
                   Finish
                 </Text>
@@ -1278,7 +1278,7 @@ export default function TrainScreen() {
           {loggingMode === 'live' && activeRestTimer && restRemainingSec > 0 && (
             <GlassCard style={[styles.restBar, { borderColor: colors.primary }]}>
               <View style={styles.restBarLeft}>
-                <Timer color={colors.primary} size={18} />
+                <Timer color={colors.primary} size={20} />
                 <View>
                   <Text style={[typography.titleMd, styles.tabular, { color: colors.textPrimary }]}>
                     Rest {formatClockMmSs(restRemainingSec)}
@@ -1565,7 +1565,7 @@ export default function TrainScreen() {
                       { backgroundColor: colors.primary, borderRadius: radius.pill },
                     ]}
                   >
-                    <Play color={colors.onPrimary} size={16} />
+                    <Play color={colors.onPrimary} size={20} />
                     <Text
                       style={[typography.labelLg, { color: colors.onPrimary, fontWeight: '800' }]}
                     >
@@ -1587,7 +1587,7 @@ export default function TrainScreen() {
                         },
                       ]}
                     >
-                      <Copy color={colors.primary} size={14} />
+                      <Copy color={colors.primary} size={20} />
                       <Text
                         style={[typography.labelMd, { color: colors.primary, fontWeight: '700' }]}
                       >
@@ -1698,7 +1698,7 @@ export default function TrainScreen() {
           {routines.length > 0 && (
             <GlassCard style={styles.sectionCard}>
               <View style={styles.sectionTitleRow}>
-                <Bookmark color={colors.primary} size={16} />
+                <Bookmark color={colors.primary} size={20} />
                 <Text style={[typography.titleMd, { color: colors.textPrimary }]}>My Routines</Text>
               </View>
               {routines.map((routine) => (
@@ -1742,7 +1742,7 @@ export default function TrainScreen() {
           {/* Cardio Quick Log (Estimate-Only Burn, Never Added To Eating Budget) */}
           <GlassCard style={styles.sectionCard}>
             <View style={styles.sectionTitleRow}>
-              <Activity color={colors.primary} size={18} />
+              <Activity color={colors.primary} size={20} />
               <Text style={[typography.titleMd, { color: colors.textPrimary }]}>
                 Cardio & Activities
               </Text>
@@ -1874,7 +1874,7 @@ export default function TrainScreen() {
           {/* Workout History */}
           <GlassCard style={styles.sectionCard}>
             <View style={styles.sectionTitleRow}>
-              <History color={colors.primary} size={16} />
+              <History color={colors.primary} size={20} />
               <Text style={[typography.titleMd, { color: colors.textPrimary }]}>
                 Workout History
               </Text>
@@ -2671,14 +2671,14 @@ const styles = StyleSheet.create({
   stack: { gap: 12 },
   tabular: { fontVariant: ['tabular-nums'] },
   activeHeaderCard: { padding: 14 },
-  activeHeaderRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10 },
-  timerBadgeRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 },
+  activeHeaderRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12 },
+  timerBadgeRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 },
   finishBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 16,
     minHeight: 48,
-    gap: 6,
+    gap: 8,
   },
   restBar: {
     padding: 12,

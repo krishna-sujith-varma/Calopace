@@ -140,7 +140,7 @@ export const ActiveExerciseCard: React.FC<ActiveExerciseCardProps> = ({
                 { borderColor: colors.outlineVariant, borderRadius: radius.pill },
               ]}
             >
-              <FileText color={colors.outline} size={12} />
+              <FileText color={colors.outline} size={20} />
               <Text style={[typography.labelSm, { color: colors.outline }]}>Note</Text>
             </TouchableOpacity>
             <TouchableOpacity
@@ -570,7 +570,7 @@ export const ActiveExerciseCard: React.FC<ActiveExerciseCardProps> = ({
                       },
                     ]}
                   >
-                    <Check color={row.completed ? colors.textInverse : colors.outline} size={18} />
+                    <Check color={row.completed ? colors.textInverse : colors.outline} size={20} />
                   </TouchableOpacity>
 
                   <TouchableOpacity
@@ -579,7 +579,7 @@ export const ActiveExerciseCard: React.FC<ActiveExerciseCardProps> = ({
                     accessibilityLabel={`Delete set ${idx + 1} of ${card.exerciseName}`}
                     style={styles.delSetBtn}
                   >
-                    <Trash2 color={colors.outline} size={14} />
+                    <Trash2 color={colors.outline} size={20} />
                   </TouchableOpacity>
                 </View>
 
@@ -796,16 +796,16 @@ export const ActiveExerciseCard: React.FC<ActiveExerciseCardProps> = ({
 const styles = StyleSheet.create({
   cardContent: { padding: 14, gap: 10 },
   cardContentNarrow: { padding: 10, gap: 8 },
-  headerRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
+  headerRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12 },
   headerLeft: { flex: 1, minWidth: 160 },
-  headerMetaRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 6 },
+  headerMetaRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 6 },
   metaPill: {
     flexDirection: 'row',
     alignItems: 'center',
     borderWidth: 1,
     paddingHorizontal: 12,
-    minHeight: 42,
-    gap: 6,
+    minHeight: 48,
+    gap: 8,
   },
   iconBtn48: { minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
   tryChip: {
@@ -950,7 +950,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     minHeight: 48,
     paddingHorizontal: 12,
-    gap: 6,
+    gap: 8,
   },
   footerActionsRow: {
     flexDirection: 'row',
