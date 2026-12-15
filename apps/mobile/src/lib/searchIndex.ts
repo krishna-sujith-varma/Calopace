@@ -183,8 +183,8 @@ const BASE_QUERY_SYNONYMS: Record<string, string[]> = {
   dahi: ['curd', 'yogurt', 'dahi', 'perugu'],
   perugu: ['curd', 'yogurt', 'perugu'],
   thayir: ['curd', 'yogurt'],
-  yogurt: ['yogurt', 'curd', 'dahi'],
-  yoghurt: ['yogurt', 'curd', 'dahi'],
+  yogurt: ['yogurt', 'yoghurt', 'curd', 'dahi'],
+  yoghurt: ['yogurt', 'yoghurt', 'curd', 'dahi'],
   dal: ['dal', 'lentil', 'pigeon', 'pappu', 'tadka'],
   daal: ['dal', 'lentil', 'pigeon', 'pappu'],
   pappu: ['pappu', 'dal', 'lentil', 'toor'],
@@ -198,10 +198,24 @@ const BASE_QUERY_SYNONYMS: Record<string, string[]> = {
   pesalu: ['moong', 'mung'],
   urad: ['urad', 'mungo', 'idli', 'dosa'],
   chana: ['chana', 'chickpeas'],
+  chole: ['chole', 'choley', 'chana', 'chickpeas'],
+  choley: ['chole', 'choley', 'chana', 'chickpeas'],
   senagalu: ['chana', 'chickpeas'],
   rajma: ['rajma', 'kidney'],
   rice: ['rice', 'annam', 'chawal', 'biryani'],
-  chawal: ['rice', 'white rice'],
+  chawal: ['rice', 'white rice', 'chawal', 'chaawal'],
+  chaawal: ['rice', 'white rice', 'chawal', 'chaawal'],
+  sabzi: ['sabzi', 'sabji', 'bhaji', 'curry'],
+  sabji: ['sabzi', 'sabji', 'bhaji', 'curry'],
+  donut: ['donut', 'doughnut', 'doughnuts'],
+  doughnut: ['doughnut', 'donut', 'doughnuts'],
+  brinjal: ['eggplant', 'aubergine', 'baingan', 'brinjal'],
+  grilled: ['grilled', 'cooked', 'roasted', 'broiled', 'dry heat'],
+  roasted: ['roasted', 'cooked', 'baked', 'dry heat'],
+  baked: ['baked', 'cooked', 'roasted'],
+  broiled: ['broiled', 'cooked', 'grilled', 'dry heat'],
+  boiled: ['boiled', 'cooked', 'steamed'],
+  fried: ['fried', 'cooked', 'pan'],
   annam: ['rice', 'annam', 'curd rice'],
   bhat: ['rice', 'cooked rice'],
   chicken: ['chicken', 'murgh', 'kodi'],
@@ -283,7 +297,7 @@ const BASE_QUERY_SYNONYMS: Record<string, string[]> = {
   rocket: ['rocket', 'arugula'],
   arugula: ['arugula', 'rocket'],
   crisps: ['crisps', 'potato chips', 'chips'],
-  aubergine: ['aubergine', 'eggplant'],
+  aubergine: ['aubergine', 'eggplant', 'baingan', 'brinjal'],
   coriander: ['coriander', 'cilantro'],
   cilantro: ['cilantro', 'coriander'],
   beetroot: ['beetroot', 'beets'],
@@ -389,9 +403,26 @@ function isPlainIngredientQuery(trimmedLower: string, rawTokens: string[]): bool
 }
 const LEV_DP = new Int16Array(128);
 
+const COOKING_METHOD_TOKENS = new Set([
+  'grilled',
+  'roasted',
+  'baked',
+  'broiled',
+  'boiled',
+  'fried',
+  'steamed',
+  'pan',
+  'sauteed',
+  'poached',
+  'seared',
+]);
+
 export function normalizeQueryToken(token: string): string {
   const clean = token.toLowerCase().replace(/[^a-z0-9]/g, '');
   if (!clean) return '';
+  if (clean.length > 4 && clean.endsWith('ies') && !GLOBAL_QUERY_SYNONYMS[clean]) {
+    return `${clean.slice(0, -3)}y`;
+  }
   if (clean.length > 4 && clean.endsWith('es') && !GLOBAL_QUERY_SYNONYMS[clean]) {
     return clean.slice(0, -2);
   }
@@ -414,6 +445,17 @@ export function expandQueryTokenCandidates(rawTok: string): string[] {
   const stemmed = normalizeQueryToken(rawTok);
   const fromStem = GLOBAL_QUERY_SYNONYMS[stemmed];
   const set = new Set<string>([rawTok, stemmed, ...(direct ?? []), ...(fromStem ?? [])]);
+  // General Romanized Indian vowel / ending variants (e.g. chaawal -> chawal, choley -> chole)
+  const deDoubled = stemmed.replace(/aa/g, 'a').replace(/ee/g, 'i').replace(/oo/g, 'u');
+  if (deDoubled !== stemmed && deDoubled.length >= 2) {
+    set.add(deDoubled);
+    for (const syn of GLOBAL_QUERY_SYNONYMS[deDoubled] ?? []) set.add(syn);
+  }
+  if (stemmed.endsWith('ey') && stemmed.length > 3) {
+    const altE = `${stemmed.slice(0, -2)}e`;
+    set.add(altE);
+    for (const syn of GLOBAL_QUERY_SYNONYMS[altE] ?? []) set.add(syn);
+  }
   return Array.from(set).filter((t) => t.length >= 2);
 }
 
@@ -510,8 +552,11 @@ export function searchIndexedCatalog(
     .trim();
   const asksRaw = /\b(raw|uncooked|dry)\b/i.test(trimmedLower);
   const rawTokens = tokenizeNormalizedQuery(trimmedLower).filter((t) => !/^\d+$/.test(t));
-  const tokenGroups = rawTokens.map(expandQueryTokenCandidates);
-  const plainQuery = isPlainIngredientQuery(trimmedLower, rawTokens);
+  const asksCookedByMethod = !asksRaw && rawTokens.some((t) => COOKING_METHOD_TOKENS.has(t));
+  const coreTokens = rawTokens.filter((t) => !COOKING_METHOD_TOKENS.has(t));
+  const effectiveTokens = asksCookedByMethod && coreTokens.length > 0 ? coreTokens : rawTokens;
+  const tokenGroups = effectiveTokens.map(expandQueryTokenCandidates);
+  const plainQuery = isPlainIngredientQuery(trimmedLower, effectiveTokens);
 
   const userCuisineSet =
     options?.userCuisines && options.userCuisines.length > 0
@@ -669,11 +714,17 @@ export function searchIndexedCatalog(
       ? csCode === 'r'
         ? 140
         : 0
-      : csCode === 'c'
-        ? 140
-        : csCode === 'a'
-          ? 50
-          : -40;
+      : asksCookedByMethod
+        ? csCode === 'c'
+          ? 240
+          : csCode === 'a'
+            ? 50
+            : -80
+        : csCode === 'c'
+          ? 140
+          : csCode === 'a'
+            ? 50
+            : -40;
 
     let cuisineBoost = 0;
     if (userCuisineSet && meta?.cu) {
@@ -796,10 +847,22 @@ export function searchIndexedCatalog(
       matchScore = Math.max(matchScore, Math.round((matchedCount / tokenGroups.length) * 480));
     }
 
+    const exactDishBoost =
+      !plainQuery &&
+      allTokensMatched &&
+      food.source === 'dish_template' &&
+      (aliasExact ||
+        displayLower === trimmedLower ||
+        displayLower.startsWith(trimmedLower) ||
+        nameLower.startsWith(trimmedLower))
+        ? 400
+        : 0;
+
     const brevityBoost = Math.max(0, 60 - Math.min(60, (meta?.d ?? food.name).length));
     return (
       fullTokenTierBoost +
       plainFoodBoost +
+      exactDishBoost +
       matchScore +
       trustBoost +
       commonBoost +
