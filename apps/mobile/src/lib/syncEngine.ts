@@ -356,6 +356,12 @@ export async function loadAllUserActivityFromLocalDb(
 
   const loggedFoods = foodRows.map(mapLocalFoodToUiItem);
   const waterMl = waterRows.reduce((sum, w) => sum + Number(w.amount_ml), 0);
+  const loggedDateSet = new Set<string>();
+  for (const r of allFoodRows) loggedDateSet.add(r.day);
+  for (const s of sessionRows) {
+    if (s.completed_at) loggedDateSet.add(getLocalDayString(new Date(s.started_at)));
+  }
+  for (const c of cardioRows) loggedDateSet.add(c.day);
   useTodayStore.getState().setDailyLogsSnapshot({
     loggedFoods,
     waterMl,
@@ -365,6 +371,7 @@ export async function loadAllUserActivityFromLocalDb(
     customFoods,
     lastFoodPortions,
     yesterdayFoodCount,
+    loggedDateKeys: Array.from(loggedDateSet),
   });
 
   const weightEntries = weightRows.map((w) => ({
@@ -790,9 +797,13 @@ export async function logFoodOffline(input: LogFoodOfflineInput): Promise<LocalF
   return row;
 }
 
-export async function deleteFoodLogOffline(userId: string, foodLogId: string): Promise<boolean> {
+export async function deleteFoodLogOffline(
+  userId: string,
+  foodLogId: string,
+  activeDay: string = getLocalDayString(),
+): Promise<boolean> {
   const deleted = await softDeleteLocalRowAndEnqueue('food_logs', userId, foodLogId);
-  await loadAllUserActivityFromLocalDb(userId);
+  await loadAllUserActivityFromLocalDb(userId, activeDay);
   if (deleted) triggerBackgroundFlush(userId);
   return deleted;
 }

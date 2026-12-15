@@ -33,7 +33,10 @@ import {
 } from '@calopace/engine';
 import { GlassCard } from '@/components/glass';
 import { Screen } from '@/components/ui/Screen';
+import { DayHistoryStrip, formatFriendlyDayBanner } from '@/components/ui/DayHistoryStrip';
 import { SyncStatusPill } from '@/components/ui/SyncStatusPill';
+import { getLocalDayString } from '@/lib/syncTypes';
+import { useTodayStore } from '@/stores/todayStore';
 import { UndoToastBanner } from '@/components/ui/UndoToastBanner';
 import { ExercisePickerModal } from '@/components/workout/ExercisePickerModal';
 import {
@@ -1186,6 +1189,14 @@ export default function TrainScreen() {
     return `${days[d.getDay()]} ${d.getDate()} ${months[d.getMonth()]}`;
   };
 
+  const selectedDateKey = useTodayStore((s) => s.selectedDateKey);
+  const todayLocalKey = getLocalDayString();
+  const isViewingPastDay = selectedDateKey !== todayLocalKey;
+  const selectedDaySessions = recentSessions.filter(
+    (s) => Boolean(s.completedAt) && getLocalDayString(new Date(s.startedAt)) === selectedDateKey,
+  );
+  const selectedDayCardio = cardioLogs.filter((c) => c.day === selectedDateKey);
+
   return (
     <Screen>
       {/* Clean Header: Title + Sync Pill (settings live in Me only) */}
@@ -1200,6 +1211,27 @@ export default function TrainScreen() {
         </View>
         <SyncStatusPill compact />
       </View>
+
+      <DayHistoryStrip />
+
+      {isViewingPastDay && (
+        <GlassCard style={styles.sectionCard}>
+          <Text style={[typography.titleMd, { color: colors.textPrimary }]}>
+            Workouts on {formatFriendlyDayBanner(selectedDateKey)} ({selectedDaySessions.length})
+          </Text>
+          {selectedDaySessions.length === 0 && selectedDayCardio.length === 0 ? (
+            <Text style={[typography.bodySm, { color: colors.outline }]}>
+              No workouts logged on this date.
+            </Text>
+          ) : (
+            selectedDaySessions.map((sess) => (
+              <Text key={sess.id} style={[typography.bodySm, { color: colors.textPrimary }]}>
+                • {sess.name}
+              </Text>
+            ))
+          )}
+        </GlassCard>
+      )}
 
       {undoBanner && (
         <UndoToastBanner

@@ -211,6 +211,11 @@ export const ExercisePickerModal: React.FC<ExercisePickerModalProps> = ({
                   key={t.id}
                   onPress={() => {
                     setTab(t.id);
+                    if (t.id === 'for_workout') {
+                      setSelectedMuscles(getDefaultMusclesForWorkout(sessionName));
+                    } else {
+                      setSelectedMuscles([]);
+                    }
                     if (trimmed.length > 0) setQuery('');
                   }}
                   accessibilityRole="button"

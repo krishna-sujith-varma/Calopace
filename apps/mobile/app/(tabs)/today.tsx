@@ -30,6 +30,7 @@ import {
   QuickLogModal,
   SyncStatusPill,
 } from '../../src/components/ui';
+import { DayHistoryStrip } from '../../src/components/ui/DayHistoryStrip';
 import { useTodayStore } from '../../src/stores/todayStore';
 import { useAuthStore } from '../../src/stores/authStore';
 import { useWorkoutStore } from '../../src/stores/userActivityStores';
@@ -177,7 +178,8 @@ export default function TodayScreen() {
         </TouchableOpacity>
       </View>
 
-      {/* 7-Day Strip */}
+      {/* 7-Day Interactive History Strip */}
+      <DayHistoryStrip />
       <WeekAdherenceStrip />
 
       {/* Centered 270° Arc Gauge */}

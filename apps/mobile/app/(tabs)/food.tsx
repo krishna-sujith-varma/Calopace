@@ -39,6 +39,7 @@ import { GlassCard, GlassSurface } from '../../src/components/glass';
 import { Screen } from '../../src/components/ui/Screen';
 import { CircularAddButton } from '../../src/components/ui/CircularAddButton';
 import { DebouncedSearchInput } from '../../src/components/ui/DebouncedSearchInput';
+import { DayHistoryStrip } from '../../src/components/ui/DayHistoryStrip';
 import { SyncStatusPill } from '../../src/components/ui/SyncStatusPill';
 import { UndoToastBanner } from '../../src/components/ui/UndoToastBanner';
 import { SearchDebugTimingOverlay } from '../../src/components/ui/SearchDebugTimingOverlay';
@@ -163,6 +164,7 @@ export default function FoodScreen() {
   const { colors, radius, typography, reduceMotion } = useTheme();
   const routeParams = useLocalSearchParams<{ q?: string; action?: string }>();
   const searchInputRef = useRef<ComponentRef<typeof TextInput> | null>(null);
+  const selectedDateKey = useTodayStore((s) => s.selectedDateKey);
 
   const [selectedSlot, setSelectedSlot] = useState<UiMealSlot>(defaultMealSlotByClock);
   const [searchQuery, setSearchQuery] = useState(() =>
@@ -630,6 +632,7 @@ export default function FoodScreen() {
         servingGrams: Math.max(1, trayComputed.totalGrams),
         servingsLogged: 1,
         mealSlot: selectedSlot,
+        day: selectedDateKey,
         calories: trayComputed.total.calories,
         protein: trayComputed.total.protein,
         carbs: trayComputed.total.carbs,
@@ -1129,6 +1132,8 @@ export default function FoodScreen() {
         </View>
         <SyncStatusPill />
       </View>
+
+      <DayHistoryStrip />
 
       {/* Meal Slot Picker (auto-selected by clock, changeable) */}
       <View style={styles.slotRow}>

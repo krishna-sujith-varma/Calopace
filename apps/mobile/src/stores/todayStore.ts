@@ -1,16 +1,68 @@
 import { create } from 'zustand';
+import { sumNutrition } from '@calopace/engine';
+import type { FoodCatalogItem } from '../lib/catalog';
+import type { CustomMealIngredientSpec } from '../lib/syncTypes';
+import { getLocalDayString } from '../lib/syncTypes';
+
+export interface SavedMealSummary {
+  id: string;
+  name: string;
+  kind: 'meal' | 'recipe';
+  servings: number;
+  items: CustomMealIngredientSpec[];
+  perServing: {
+    calories: number;
+    protein: number;
+    carbs: number;
+    fat: number;
+    fiber: number;
+  };
+}
+
+export interface RecentFoodQuickItem {
+  foodId: string | null;
+  name: string;
+  servingUnit: string;
+  servingGrams: number;
+  calories: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+  fiber: number;
+  frequency: number;
+}
+
+export interface RememberedFoodPortion {
+  foodId: string;
+  quantity: number;
+  unit: string;
+  grams: number;
+  oilGrams?: number;
+  defaultGrams?: number;
+  history?: Array<{
+    quantity: number;
+    unit: string;
+    grams: number;
+    oilGrams?: number;
+  }>;
+  updatedAt: string;
+}
 
 export interface LoggedFoodItem {
   id: string;
+  foodId?: string | null;
   name: string;
   serving: string;
+  servingUnit?: string;
+  servingGrams?: number;
   mealSlot: 'Breakfast' | 'Lunch' | 'Dinner' | 'Snack';
   calories: number;
   protein: number;
   carbs: number;
   fat: number;
   fiber?: number;
-  method: 'Manual log' | 'Household measure' | 'Photo scan verified' | 'AI Coach swap';
+  source?: 'verified' | 'user' | 'estimate';
+  method: 'Manual log' | 'Household measure' | 'Photo scan verified' | 'AI Coach' | 'AI Coach swap';
   loggedAt: string;
 }
 
@@ -30,7 +82,15 @@ interface TodayDataFields {
   stepCount: number;
   stepTarget: number;
   loggedFoods: LoggedFoodItem[];
+  recentQuickFoods: RecentFoodQuickItem[];
+  favoriteFoodIds: string[];
+  savedMeals: SavedMealSummary[];
+  customFoods: FoodCatalogItem[];
+  lastFoodPortions: Record<string, RememberedFoodPortion>;
+  yesterdayFoodCount: number;
   quickLogOpen: boolean;
+  selectedDateKey: string;
+  loggedDateKeys: string[];
 }
 
 const INITIAL_TODAY_STATE: TodayDataFields = {
@@ -49,11 +109,20 @@ const INITIAL_TODAY_STATE: TodayDataFields = {
   stepCount: 0,
   stepTarget: 0,
   loggedFoods: [],
+  recentQuickFoods: [],
+  favoriteFoodIds: [],
+  savedMeals: [],
+  customFoods: [],
+  lastFoodPortions: {},
+  yesterdayFoodCount: 0,
   quickLogOpen: false,
+  selectedDateKey: getLocalDayString(),
+  loggedDateKeys: [],
 };
 
 interface TodayState extends TodayDataFields {
   setQuickLogOpen: (open: boolean) => void;
+  setSelectedDateKey: (dateKey: string) => void;
   logWater: (amountMl?: number) => void;
   addFoodLog: (item: Omit<LoggedFoodItem, 'id' | 'loggedAt'>) => void;
   setStepCount: (steps: number) => void;
@@ -65,6 +134,18 @@ interface TodayState extends TodayDataFields {
     water: number;
     steps: number;
   }) => void;
+  setLastFoodPortions: (portions: Record<string, RememberedFoodPortion>) => void;
+  setDailyLogsSnapshot: (snapshot: {
+    loggedFoods: LoggedFoodItem[];
+    waterMl: number;
+    recentQuickFoods?: RecentFoodQuickItem[];
+    favoriteFoodIds?: string[];
+    savedMeals?: SavedMealSummary[];
+    customFoods?: FoodCatalogItem[];
+    lastFoodPortions?: Record<string, RememberedFoodPortion>;
+    yesterdayFoodCount?: number;
+    loggedDateKeys?: string[];
+  }) => void;
   resetStore: () => void;
 }
 
@@ -72,6 +153,7 @@ export const useTodayStore = create<TodayState>((set) => ({
   ...INITIAL_TODAY_STATE,
 
   setQuickLogOpen: (open) => set({ quickLogOpen: open }),
+  setSelectedDateKey: (selectedDateKey) => set({ selectedDateKey }),
 
   logWater: (amountMl = 250) => set((state) => ({ waterMl: state.waterMl + amountMl })),
 
@@ -91,13 +173,23 @@ export const useTodayStore = create<TodayState>((set) => ({
         id,
         loggedAt: `${hh}:${mm}`,
       };
+      const nextFoods = [entry, ...state.loggedFoods];
+      const totals = sumNutrition(
+        nextFoods.map((entryItem) => ({
+          calories: entryItem.calories,
+          protein: entryItem.protein,
+          carbs: entryItem.carbs,
+          fat: entryItem.fat,
+          fiber: entryItem.fiber ?? 0,
+        })),
+      );
       return {
-        loggedFoods: [entry, ...state.loggedFoods],
-        caloriesLogged: state.caloriesLogged + Math.round(item.calories),
-        proteinLogged: Math.round((state.proteinLogged + item.protein) * 10) / 10,
-        carbsLogged: Math.round((state.carbsLogged + item.carbs) * 10) / 10,
-        fatLogged: Math.round((state.fatLogged + item.fat) * 10) / 10,
-        fiberLogged: Math.round((state.fiberLogged + (item.fiber ?? 2)) * 10) / 10,
+        loggedFoods: nextFoods,
+        caloriesLogged: totals.calories,
+        proteinLogged: totals.protein,
+        carbsLogged: totals.carbs,
+        fatLogged: totals.fat,
+        fiberLogged: totals.fiber,
       };
     }),
 
@@ -111,5 +203,45 @@ export const useTodayStore = create<TodayState>((set) => ({
       stepTarget: targets.steps,
     }),
 
-  resetStore: () => set({ ...INITIAL_TODAY_STATE }),
+  setLastFoodPortions: (lastFoodPortions) => set({ lastFoodPortions }),
+
+  setDailyLogsSnapshot: ({
+    loggedFoods,
+    waterMl,
+    recentQuickFoods,
+    favoriteFoodIds,
+    savedMeals,
+    customFoods,
+    lastFoodPortions,
+    yesterdayFoodCount,
+    loggedDateKeys,
+  }) => {
+    const totals = sumNutrition(
+      loggedFoods.map((entryItem) => ({
+        calories: entryItem.calories,
+        protein: entryItem.protein,
+        carbs: entryItem.carbs,
+        fat: entryItem.fat,
+        fiber: entryItem.fiber ?? 0,
+      })),
+    );
+    return set((state) => ({
+      loggedFoods,
+      waterMl: Math.max(0, Math.round(waterMl)),
+      caloriesLogged: totals.calories,
+      proteinLogged: totals.protein,
+      carbsLogged: totals.carbs,
+      fatLogged: totals.fat,
+      fiberLogged: totals.fiber,
+      recentQuickFoods: recentQuickFoods ?? state.recentQuickFoods,
+      favoriteFoodIds: favoriteFoodIds ?? state.favoriteFoodIds,
+      savedMeals: savedMeals ?? state.savedMeals,
+      customFoods: customFoods ?? state.customFoods,
+      lastFoodPortions: lastFoodPortions ?? state.lastFoodPortions,
+      yesterdayFoodCount: yesterdayFoodCount ?? state.yesterdayFoodCount,
+      loggedDateKeys: loggedDateKeys ?? state.loggedDateKeys,
+    }));
+  },
+
+  resetStore: () => set({ ...INITIAL_TODAY_STATE, selectedDateKey: getLocalDayString() }),
 }));
