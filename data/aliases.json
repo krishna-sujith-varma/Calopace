@@ -161,7 +161,7 @@
       "poriyal": ["poriyal", "stir fry"],
       "kuzhambu": ["kuzhambu", "curry"],
       "paniyaram": ["paniyaram", "idli"],
-      "appam": ["appam", "rice"],
+      "appam": ["appam", "palappam"],
       "idiyappam": ["idiyappam", "rice"],
       "puttu": ["puttu", "rice"],
       "payasam": ["payasam", "kheer"]
@@ -261,5 +261,7 @@
       "koshimbir": ["salad", "raita"],
       "modak": ["modak", "rice"]
     }
-  }
+  },
+  "donut": "Doughnuts, cake-type, plain (includes unsugared, old-fashioned)",
+  "doughnut": "Doughnuts, cake-type, plain (includes unsugared, old-fashioned)"
 }
