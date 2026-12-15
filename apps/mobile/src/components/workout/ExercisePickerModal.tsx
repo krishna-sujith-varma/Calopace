@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Modal,
   ScrollView,
@@ -16,6 +16,7 @@ import { useKeyboardHeight } from '../../lib/useKeyboardHeight';
 import { CircularAddButton } from '../ui/CircularAddButton';
 import { DebouncedSearchInput } from '../ui/DebouncedSearchInput';
 import {
+  getDefaultMusclesForWorkout,
   searchCuratedExercises,
   type CuratedExerciseItem,
   type ExerciseSearchOptions,
@@ -76,7 +77,16 @@ export const ExercisePickerModal: React.FC<ExercisePickerModalProps> = ({
   const keyboardHeight = useKeyboardHeight();
   const [query, setQuery] = useState('');
   const [tab, setTab] = useState<NonNullable<ExerciseSearchOptions['tab']>>('for_workout');
-  const [muscle, setMuscle] = useState('all');
+  const [selectedMuscles, setSelectedMuscles] = useState<string[]>(() =>
+    getDefaultMusclesForWorkout(sessionName),
+  );
+
+  useEffect(() => {
+    if (visible) {
+      setSelectedMuscles(getDefaultMusclesForWorkout(sessionName));
+      setTab('for_workout');
+    }
+  }, [visible, sessionName]);
   const [includeStretchAndCardio, setIncludeStretchAndCardio] = useState(false);
   const [expandedVariants, setExpandedVariants] = useState<Record<string, boolean>>({});
   const [showAllDb, setShowAllDb] = useState(false);
@@ -91,7 +101,7 @@ export const ExercisePickerModal: React.FC<ExercisePickerModalProps> = ({
   const searchRes = useMemo(
     () =>
       searchCuratedExercises(query, {
-        muscle,
+        muscles: selectedMuscles,
         includeStretchAndCardio,
         sessionType: sessionName,
         recentIds,
@@ -101,7 +111,7 @@ export const ExercisePickerModal: React.FC<ExercisePickerModalProps> = ({
       }),
     [
       query,
-      muscle,
+      selectedMuscles,
       includeStretchAndCardio,
       sessionName,
       recentIds,
@@ -259,12 +269,23 @@ export const ExercisePickerModal: React.FC<ExercisePickerModalProps> = ({
           {keyboardHeight === 0 && (
             <View style={styles.chipsRow}>
               {MUSCLE_CHIPS.map((m) => {
-                const active = muscle === m;
+                const active =
+                  m === 'all' ? selectedMuscles.length === 0 : selectedMuscles.includes(m);
+                const onToggleMuscle = () => {
+                  if (m === 'all') {
+                    setSelectedMuscles([]);
+                    return;
+                  }
+                  setSelectedMuscles((prev) =>
+                    prev.includes(m) ? prev.filter((x) => x !== m) : [...prev, m],
+                  );
+                };
                 return (
                   <TouchableOpacity
                     key={m}
-                    onPress={() => setMuscle(m)}
+                    onPress={onToggleMuscle}
                     accessibilityRole="button"
+                    accessibilityState={{ selected: active }}
                     accessibilityLabel={`Filter muscle ${m}`}
                     style={[
                       styles.chip,
