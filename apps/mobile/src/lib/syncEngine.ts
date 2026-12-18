@@ -82,7 +82,10 @@ import {
   useProgressStore,
   useWorkoutStore,
   type ActiveRestTimerState,
+  type BodyMeasurementEntry,
+  type PrivatePhotoEntry,
   type SavedWorkoutRoutine,
+  type StepLogEntry,
   type WorkoutDraftExerciseCard,
 } from '../stores/userActivityStores';
 
@@ -389,10 +392,27 @@ export async function loadAllUserActivityFromLocalDb(
     waistCm: w.waist_cm !== null ? Number(w.waist_cm) : null,
   }));
   const hasTodayAcceptedCheckin = checkinRows.some((c) => c.day === todayDay && c.accepted);
+  const [rawStepsJson, rawMeasJson, rawPhotosJson] = await Promise.all([
+    getSyncMeta(`steps_history_${userId}`),
+    getSyncMeta(`body_measurements_${userId}`),
+    getSyncMeta(`private_photos_${userId}`),
+  ]);
+  const stepEntries = safeParseJsonArray<StepLogEntry>(rawStepsJson);
+  const bodyMeasurements = safeParseJsonArray<BodyMeasurementEntry>(rawMeasJson);
+  const privatePhotos = safeParseJsonArray<PrivatePhotoEntry>(rawPhotosJson);
+
   useProgressStore.getState().setProgressSnapshot({
     weightEntries,
     checkIns: checkinRows,
     appliedCheckIn: hasTodayAcceptedCheckin,
+    allFoodLogs: allFoodRows.map((row) => ({
+      day: row.day,
+      calories: Number(row.calories) || 0,
+      protein: Number(row.protein_g) || 0,
+    })),
+    stepEntries,
+    bodyMeasurements,
+    privatePhotos,
   });
 
   const setSessionIds = new Set(setRows.map((s) => s.session_id));
@@ -1969,4 +1989,106 @@ export async function skipDailyCheckinOffline(
   await loadAllUserActivityFromLocalDb(userId, localDate);
   triggerBackgroundFlush(userId);
   return row;
+}
+
+function safeParseJsonArray<T>(raw: string | null): T[] {
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw) as T[];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function logStepsOffline(input: {
+  userId: string;
+  steps: number;
+  source: 'health_connect' | 'healthkit' | 'manual';
+  day?: string;
+}): Promise<StepLogEntry> {
+  const day = input.day ?? getLocalDayString();
+  const existing = safeParseJsonArray<StepLogEntry>(
+    await getSyncMeta(`steps_history_${input.userId}`),
+  );
+  const entry: StepLogEntry = {
+    day,
+    steps: Math.max(0, Math.round(input.steps)),
+    source: input.source,
+  };
+  const merged = [...existing.filter((e) => e.day !== day), entry].sort((a, b) =>
+    a.day.localeCompare(b.day),
+  );
+  await setSyncMeta(`steps_history_${input.userId}`, JSON.stringify(merged));
+  await loadAllUserActivityFromLocalDb(input.userId);
+  return entry;
+}
+
+export async function saveBodyMeasurementOffline(input: {
+  userId: string;
+  day?: string;
+  chestCm?: number | null;
+  armCm?: number | null;
+  thighCm?: number | null;
+  hipCm?: number | null;
+}): Promise<BodyMeasurementEntry> {
+  const day = input.day ?? getLocalDayString();
+  const existing = safeParseJsonArray<BodyMeasurementEntry>(
+    await getSyncMeta(`body_measurements_${input.userId}`),
+  );
+  const roundOpt = (v: number | null | undefined) =>
+    typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.round(v * 10) / 10 : null;
+  const entry: BodyMeasurementEntry = {
+    id: generateUuid(),
+    day,
+    chestCm: roundOpt(input.chestCm),
+    armCm: roundOpt(input.armCm),
+    thighCm: roundOpt(input.thighCm),
+    hipCm: roundOpt(input.hipCm),
+  };
+  const updated = [entry, ...existing].slice(0, 100);
+  await setSyncMeta(`body_measurements_${input.userId}`, JSON.stringify(updated));
+  await loadAllUserActivityFromLocalDb(input.userId);
+  return entry;
+}
+
+export async function deleteBodyMeasurementOffline(userId: string, id: string): Promise<void> {
+  const existing = safeParseJsonArray<BodyMeasurementEntry>(
+    await getSyncMeta(`body_measurements_${userId}`),
+  );
+  const next = existing.filter((m) => m.id !== id);
+  await setSyncMeta(`body_measurements_${userId}`, JSON.stringify(next));
+  await loadAllUserActivityFromLocalDb(userId);
+}
+
+/** Saves an on-device private progress photo reference (stored strictly locally, never uploaded to cloud). */
+export async function savePrivatePhotoOffline(input: {
+  userId: string;
+  angle: 'front' | 'side' | 'back';
+  uri: string;
+  day?: string;
+}): Promise<PrivatePhotoEntry> {
+  const existing = safeParseJsonArray<PrivatePhotoEntry>(
+    await getSyncMeta(`private_photos_${input.userId}`),
+  );
+  const entry: PrivatePhotoEntry = {
+    id: generateUuid(),
+    day: input.day ?? getLocalDayString(),
+    angle: input.angle,
+    uri: input.uri,
+    createdAt: getNextIsoTimestamp(),
+  };
+  const updated = [entry, ...existing].slice(0, 60);
+  await setSyncMeta(`private_photos_${input.userId}`, JSON.stringify(updated));
+  await loadAllUserActivityFromLocalDb(input.userId);
+  return entry;
+}
+
+export async function deletePrivatePhotoOffline(userId: string, id: string): Promise<void> {
+  const existing = safeParseJsonArray<PrivatePhotoEntry>(
+    await getSyncMeta(`private_photos_${userId}`),
+  );
+  const next = existing.filter((p) => p.id !== id);
+  await setSyncMeta(`private_photos_${userId}`, JSON.stringify(next));
+  await loadAllUserActivityFromLocalDb(userId);
 }

@@ -263,16 +263,53 @@ export interface WeightEntry {
   waistCm?: number | null;
 }
 
+export interface ProgressFoodSummaryDay {
+  day: string;
+  calories: number;
+  protein: number;
+}
+
+export interface StepLogEntry {
+  day: string;
+  steps: number;
+  source: 'health_connect' | 'healthkit' | 'manual';
+}
+
+export interface BodyMeasurementEntry {
+  id: string;
+  day: string;
+  chestCm: number | null;
+  armCm: number | null;
+  thighCm: number | null;
+  hipCm: number | null;
+}
+
+export interface PrivatePhotoEntry {
+  id: string;
+  day: string;
+  angle: 'front' | 'side' | 'back';
+  uri: string;
+  createdAt: string;
+}
+
 interface ProgressState {
   weightEntries: WeightEntry[];
   checkIns: LocalCheckinRow[];
   appliedCheckIn: boolean;
+  allFoodLogs: ProgressFoodSummaryDay[];
+  stepEntries: StepLogEntry[];
+  bodyMeasurements: BodyMeasurementEntry[];
+  privatePhotos: PrivatePhotoEntry[];
   addWeightEntry: (entry: WeightEntry) => void;
   setAppliedCheckIn: (applied: boolean) => void;
   setProgressSnapshot: (snapshot: {
     weightEntries: WeightEntry[];
     checkIns: LocalCheckinRow[];
     appliedCheckIn?: boolean;
+    allFoodLogs?: ProgressFoodSummaryDay[];
+    stepEntries?: StepLogEntry[];
+    bodyMeasurements?: BodyMeasurementEntry[];
+    privatePhotos?: PrivatePhotoEntry[];
   }) => void;
   resetStore: () => void;
 }
@@ -281,15 +318,40 @@ export const useProgressStore = create<ProgressState>((set) => ({
   weightEntries: [],
   checkIns: [],
   appliedCheckIn: false,
+  allFoodLogs: [],
+  stepEntries: [],
+  bodyMeasurements: [],
+  privatePhotos: [],
   addWeightEntry: (entry) => set((state) => ({ weightEntries: [...state.weightEntries, entry] })),
   setAppliedCheckIn: (applied) => set({ appliedCheckIn: applied }),
-  setProgressSnapshot: ({ weightEntries, checkIns, appliedCheckIn }) =>
+  setProgressSnapshot: ({
+    weightEntries,
+    checkIns,
+    appliedCheckIn,
+    allFoodLogs,
+    stepEntries,
+    bodyMeasurements,
+    privatePhotos,
+  }) =>
     set((state) => ({
       weightEntries,
       checkIns,
       appliedCheckIn: appliedCheckIn ?? state.appliedCheckIn,
+      allFoodLogs: allFoodLogs ?? state.allFoodLogs,
+      stepEntries: stepEntries ?? state.stepEntries,
+      bodyMeasurements: bodyMeasurements ?? state.bodyMeasurements,
+      privatePhotos: privatePhotos ?? state.privatePhotos,
     })),
-  resetStore: () => set({ weightEntries: [], checkIns: [], appliedCheckIn: false }),
+  resetStore: () =>
+    set({
+      weightEntries: [],
+      checkIns: [],
+      appliedCheckIn: false,
+      allFoodLogs: [],
+      stepEntries: [],
+      bodyMeasurements: [],
+      privatePhotos: [],
+    }),
 }));
 
 interface CoachState {
