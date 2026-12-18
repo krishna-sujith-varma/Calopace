@@ -96,13 +96,11 @@ export const DailyCheckinCard: React.FC<DailyCheckinCardProps> = ({
     return (
       <View style={styles.summaryStack}>
         {showCalorieBanner && checkin.adjusted_calories !== null && (
-          <GlassSurface
-            tier="translucent"
-            radius={radius.xl}
-            contentStyle={styles.bannerContent}
-            accessibilityLabel={`Today's target ${checkin.adjusted_calories.toLocaleString('en-US')} kcal (+${checkin.calorie_delta}, higher hunger)`}
-          >
-            <View style={styles.bannerRow}>
+          <GlassSurface tier="translucent" radius={radius.xl} contentStyle={styles.bannerContent}>
+            <View
+              style={styles.bannerRow}
+              accessibilityLabel={`Today's target ${checkin.adjusted_calories.toLocaleString('en-US')} kcal (+${checkin.calorie_delta}, higher hunger)`}
+            >
               <View style={styles.bannerTextCol}>
                 <Text
                   style={[
