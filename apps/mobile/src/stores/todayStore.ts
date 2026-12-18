@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { sumNutrition } from '@calopace/engine';
 import type { FoodCatalogItem } from '../lib/catalog';
-import type { CustomMealIngredientSpec } from '../lib/syncTypes';
+import type { CustomMealIngredientSpec, LocalDailyCheckinRow } from '../lib/syncTypes';
 import { getLocalDayString } from '../lib/syncTypes';
 
 export interface SavedMealSummary {
@@ -91,6 +91,7 @@ interface TodayDataFields {
   quickLogOpen: boolean;
   selectedDateKey: string;
   loggedDateKeys: string[];
+  dailyCheckins: LocalDailyCheckinRow[];
 }
 
 const INITIAL_TODAY_STATE: TodayDataFields = {
@@ -118,6 +119,7 @@ const INITIAL_TODAY_STATE: TodayDataFields = {
   quickLogOpen: false,
   selectedDateKey: getLocalDayString(),
   loggedDateKeys: [],
+  dailyCheckins: [],
 };
 
 interface TodayState extends TodayDataFields {
@@ -145,7 +147,9 @@ interface TodayState extends TodayDataFields {
     lastFoodPortions?: Record<string, RememberedFoodPortion>;
     yesterdayFoodCount?: number;
     loggedDateKeys?: string[];
+    dailyCheckins?: LocalDailyCheckinRow[];
   }) => void;
+  setDailyCheckins: (checkins: LocalDailyCheckinRow[]) => void;
   resetStore: () => void;
 }
 
@@ -215,6 +219,7 @@ export const useTodayStore = create<TodayState>((set) => ({
     lastFoodPortions,
     yesterdayFoodCount,
     loggedDateKeys,
+    dailyCheckins,
   }) => {
     const totals = sumNutrition(
       loggedFoods.map((entryItem) => ({
@@ -240,8 +245,11 @@ export const useTodayStore = create<TodayState>((set) => ({
       lastFoodPortions: lastFoodPortions ?? state.lastFoodPortions,
       yesterdayFoodCount: yesterdayFoodCount ?? state.yesterdayFoodCount,
       loggedDateKeys: loggedDateKeys ?? state.loggedDateKeys,
+      dailyCheckins: dailyCheckins ?? state.dailyCheckins,
     }));
   },
+
+  setDailyCheckins: (dailyCheckins) => set({ dailyCheckins }),
 
   resetStore: () => set({ ...INITIAL_TODAY_STATE, selectedDateKey: getLocalDayString() }),
 }));

@@ -11,9 +11,13 @@ import {
   allocateMacros,
   adaptWeekly,
   nextTarget,
+  evaluateDailyCheckin,
+  countRecentFlexDaysExcludingDate,
+  countPriorConsecutiveHighHungerDays,
   CALORIE_FLOORS,
   UserProfile,
   CheckInInput,
+  DailyCheckinHistoryEntry,
   WorkoutSet,
 } from '../engine';
 import { loadHelplineConfig } from '../helplines';
@@ -864,5 +868,293 @@ describe('Progressive Overload Target Generator (nextTarget)', () => {
     const target = nextTarget('bench_press', sets, { min: 8, max: 12 });
     expect(target.suggestedWeightKg).toBe(50);
     expect(target.suggestedReps).toBe(10);
+  });
+});
+
+describe('Daily Check-in Rules (evaluateDailyCheckin)', () => {
+  it('reduces training volume 25-30% and suggests lighter day or different muscles on high soreness', () => {
+    const highSoreness = evaluateDailyCheckin({
+      energy: 'ok',
+      hunger: 'normal',
+      soreness: 'high',
+      sleep: 'ok',
+      goal: 'fat_loss',
+      sex: 'male',
+      baselineCalories: 2200,
+      allowsCalorieTargets: true,
+      sensitiveMode: false,
+      eatingDisorderHistory: false,
+      flexDaysUsedInLast7Days: 0,
+      priorConsecutiveHighHungerDays: 0,
+    });
+    expect(highSoreness.training.shouldAdjust).toBe(true);
+    expect(highSoreness.training.suggestLighterOrDifferentMuscles).toBe(true);
+    expect(highSoreness.training.volumeReductionPercent).toBeGreaterThanOrEqual(20);
+    expect(highSoreness.training.volumeReductionPercent).toBeLessThanOrEqual(30);
+    expect(highSoreness.training.volumeMultiplier).toBeLessThan(1);
+    expect(highSoreness.training.reason).toMatch(/lighter day|different muscles/i);
+
+    const highSorenessLowEnergy = evaluateDailyCheckin({
+      energy: 'low',
+      hunger: 'normal',
+      soreness: 'high',
+      sleep: 'poor',
+      goal: 'muscle_gain',
+      sex: 'female',
+      baselineCalories: 2100,
+      allowsCalorieTargets: true,
+      sensitiveMode: false,
+      eatingDisorderHistory: false,
+      flexDaysUsedInLast7Days: 0,
+      priorConsecutiveHighHungerDays: 0,
+    });
+    expect(highSorenessLowEnergy.training.volumeReductionPercent).toBe(30);
+    expect(highSorenessLowEnergy.training.volumeMultiplier).toBe(0.7);
+  });
+
+  it('reduces volume ~20% on low energy or poor sleep and never forces volume increases on high energy/good sleep', () => {
+    const lowEnergy = evaluateDailyCheckin({
+      energy: 'low',
+      hunger: 'normal',
+      soreness: 'none',
+      sleep: 'ok',
+      goal: 'maintenance',
+      sex: 'male',
+      baselineCalories: 2400,
+      allowsCalorieTargets: true,
+      sensitiveMode: false,
+      eatingDisorderHistory: false,
+      flexDaysUsedInLast7Days: 0,
+      priorConsecutiveHighHungerDays: 0,
+    });
+    expect(lowEnergy.training.shouldAdjust).toBe(true);
+    expect(lowEnergy.training.suggestShortenSession).toBe(true);
+    expect(lowEnergy.training.volumeReductionPercent).toBe(20);
+    expect(lowEnergy.training.volumeMultiplier).toBe(0.8);
+
+    const poorSleep = evaluateDailyCheckin({
+      energy: 'ok',
+      hunger: 'normal',
+      soreness: 'some',
+      sleep: 'poor',
+      goal: 'maintenance',
+      sex: 'female',
+      baselineCalories: 1900,
+      allowsCalorieTargets: true,
+      sensitiveMode: false,
+      eatingDisorderHistory: false,
+      flexDaysUsedInLast7Days: 0,
+      priorConsecutiveHighHungerDays: 0,
+    });
+    expect(poorSleep.training.shouldAdjust).toBe(true);
+    expect(poorSleep.training.volumeReductionPercent).toBe(20);
+
+    const highAll = evaluateDailyCheckin({
+      energy: 'high',
+      hunger: 'low',
+      soreness: 'none',
+      sleep: 'good',
+      goal: 'muscle_gain',
+      sex: 'male',
+      baselineCalories: 2800,
+      allowsCalorieTargets: true,
+      sensitiveMode: false,
+      eatingDisorderHistory: false,
+      flexDaysUsedInLast7Days: 0,
+      priorConsecutiveHighHungerDays: 0,
+    });
+    expect(highAll.training.shouldAdjust).toBe(false);
+    expect(highAll.training.volumeReductionPercent).toBe(0);
+    expect(highAll.training.volumeMultiplier).toBe(1);
+  });
+
+  it('applies +5% hunger flex in deficit, caps at +10%, enforces calorie floors, and supports Undo without changing baseline', () => {
+    const res = evaluateDailyCheckin({
+      energy: 'ok',
+      hunger: 'high',
+      soreness: 'none',
+      goal: 'fat_loss',
+      sex: 'male',
+      baselineCalories: 2200,
+      allowsCalorieTargets: true,
+      sensitiveMode: false,
+      eatingDisorderHistory: false,
+      flexDaysUsedInLast7Days: 0,
+      priorConsecutiveHighHungerDays: 0,
+    });
+    expect(res.flexApplied).toBe(true);
+    expect(res.calorieDelta).toBe(110);
+    expect(res.adjustedCalories).toBe(2310);
+    expect(res.baselineCalories).toBe(2200);
+    expect(res.targetBannerText).toBe("Today's target 2,310 kcal (+110, higher hunger)");
+
+    // Requests above +10% are strictly capped at +10% of baseline
+    const capped = evaluateDailyCheckin({
+      energy: 'ok',
+      hunger: 'high',
+      soreness: 'none',
+      goal: 'fat_loss',
+      sex: 'male',
+      baselineCalories: 2200,
+      allowsCalorieTargets: true,
+      sensitiveMode: false,
+      eatingDisorderHistory: false,
+      flexDaysUsedInLast7Days: 1,
+      priorConsecutiveHighHungerDays: 0,
+      requestedFlexRatio: 0.25,
+    });
+    expect(capped.calorieDelta).toBe(220);
+    expect(capped.adjustedCalories).toBe(2420);
+
+    // Undo restores baseline without altering baseline target
+    const undone = evaluateDailyCheckin({
+      energy: 'ok',
+      hunger: 'high',
+      soreness: 'none',
+      goal: 'fat_loss',
+      sex: 'male',
+      baselineCalories: 2200,
+      allowsCalorieTargets: true,
+      sensitiveMode: false,
+      eatingDisorderHistory: false,
+      flexDaysUsedInLast7Days: 0,
+      priorConsecutiveHighHungerDays: 0,
+      calorieFlexUndone: true,
+    });
+    expect(undone.flexApplied).toBe(false);
+    expect(undone.calorieDelta).toBe(0);
+    expect(undone.adjustedCalories).toBe(2200);
+    expect(undone.targetBannerText).toBeNull();
+
+    // Never drops below clinical calorie floor
+    const floored = evaluateDailyCheckin({
+      energy: 'ok',
+      hunger: 'high',
+      soreness: 'none',
+      goal: 'fat_loss',
+      sex: 'female',
+      baselineCalories: 1050,
+      allowsCalorieTargets: true,
+      sensitiveMode: false,
+      eatingDisorderHistory: false,
+      flexDaysUsedInLast7Days: 0,
+      priorConsecutiveHighHungerDays: 0,
+    });
+    expect(floored.calorieFloorEnforced).toBe(true);
+    expect(floored.baselineCalories).toBe(1200);
+    expect(floored.adjustedCalories).toBeGreaterThanOrEqual(1200);
+
+    // Maintenance / muscle_gain does not grant deficit hunger flex
+    const nonDeficit = evaluateDailyCheckin({
+      energy: 'ok',
+      hunger: 'high',
+      soreness: 'none',
+      goal: 'maintenance',
+      sex: 'male',
+      baselineCalories: 2400,
+      allowsCalorieTargets: true,
+      sensitiveMode: false,
+      eatingDisorderHistory: false,
+      flexDaysUsedInLast7Days: 0,
+      priorConsecutiveHighHungerDays: 0,
+    });
+    expect(nonDeficit.flexApplied).toBe(false);
+    expect(nonDeficit.calorieDelta).toBe(0);
+  });
+
+  it('enforces at most 3 flex days in any 7 days and suggests +100..+150 kcal weekly check-in increase after 3 high-hunger days in a row', () => {
+    const history: DailyCheckinHistoryEntry[] = [
+      {
+        localDate: '2026-12-12',
+        energy: 'ok',
+        hunger: 'high',
+        soreness: 'none',
+        calorieDelta: 100,
+      },
+      {
+        localDate: '2026-12-14',
+        energy: 'ok',
+        hunger: 'high',
+        soreness: 'none',
+        calorieDelta: 100,
+      },
+      {
+        localDate: '2026-12-15',
+        energy: 'ok',
+        hunger: 'normal',
+        soreness: 'none',
+        calorieDelta: 100,
+        calorieFlexUndone: true,
+      },
+      { localDate: '2026-12-16', energy: 'ok', hunger: 'high', soreness: 'none', calorieDelta: 0 },
+      {
+        localDate: '2026-12-17',
+        energy: 'ok',
+        hunger: 'high',
+        soreness: 'none',
+        calorieDelta: 100,
+      },
+    ];
+    expect(countRecentFlexDaysExcludingDate(history, '2026-12-18')).toBe(3);
+    expect(countPriorConsecutiveHighHungerDays(history, '2026-12-18')).toBe(2);
+
+    const day4 = evaluateDailyCheckin({
+      energy: 'ok',
+      hunger: 'high',
+      soreness: 'none',
+      goal: 'fat_loss',
+      sex: 'male',
+      baselineCalories: 2200,
+      allowsCalorieTargets: true,
+      sensitiveMode: false,
+      eatingDisorderHistory: false,
+      flexDaysUsedInLast7Days: countRecentFlexDaysExcludingDate(history, '2026-12-18'),
+      priorConsecutiveHighHungerDays: countPriorConsecutiveHighHungerDays(history, '2026-12-18'),
+    });
+    expect(day4.flexBlockedByWeeklyLimit).toBe(true);
+    expect(day4.flexApplied).toBe(false);
+    expect(day4.calorieDelta).toBe(0);
+    expect(day4.consecutiveHighHungerDays).toBe(3);
+    expect(day4.suggestWeeklyTargetIncrease).toBe(true);
+    expect(day4.suggestedWeeklyIncreaseKcal).toBeGreaterThanOrEqual(100);
+    expect(day4.suggestedWeeklyIncreaseKcal).toBeLessThanOrEqual(150);
+  });
+
+  it('gives zero hunger calorie changes and zero calorie wording for blocked, ED-history, sensitive-mode, or null-target users', () => {
+    const cases: Array<Partial<Parameters<typeof evaluateDailyCheckin>[0]>> = [
+      { allowsCalorieTargets: false, baselineCalories: 2200 },
+      { sensitiveMode: true, baselineCalories: 2200 },
+      { eatingDisorderHistory: true, baselineCalories: 2200 },
+      { allowsCalorieTargets: true, baselineCalories: null },
+    ];
+    for (const override of cases) {
+      const out = evaluateDailyCheckin({
+        energy: 'low',
+        hunger: 'high',
+        soreness: 'high',
+        sleep: 'poor',
+        goal: 'fat_loss',
+        sex: 'female',
+        baselineCalories: 2200,
+        allowsCalorieTargets: true,
+        sensitiveMode: false,
+        eatingDisorderHistory: false,
+        flexDaysUsedInLast7Days: 0,
+        priorConsecutiveHighHungerDays: 4,
+        ...override,
+      });
+      expect(out.caloriesAllowed).toBe(false);
+      expect(out.adjustedCalories).toBeNull();
+      expect(out.calorieDelta).toBe(0);
+      expect(out.flexApplied).toBe(false);
+      expect(out.targetBannerText).toBeNull();
+      expect(out.calorieReason).toBeNull();
+      expect(out.suggestWeeklyTargetIncrease).toBe(false);
+      expect(out.suggestedWeeklyIncreaseKcal).toBeNull();
+      expect(out.weeklyIncreaseSuggestionText).toBeNull();
+      // Training safety suggestion stays active with zero calorie wording
+      expect(out.training.shouldAdjust).toBe(true);
+      expect(out.training.reason).not.toMatch(/kcal|calor|weight/i);
+    }
   });
 });

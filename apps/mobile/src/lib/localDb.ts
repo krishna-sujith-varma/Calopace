@@ -4,6 +4,7 @@ import {
   getNextIsoTimestamp,
   type LocalCardioLogRow,
   type LocalCheckinRow,
+  type LocalDailyCheckinRow,
   type LocalCustomMealRow,
   type LocalFavoriteRow,
   type LocalFoodLogRow,
@@ -24,6 +25,7 @@ export interface TableRowMap {
   water_logs: LocalWaterLogRow;
   weight_logs: LocalWeightLogRow;
   checkins: LocalCheckinRow;
+  daily_checkins: LocalDailyCheckinRow;
   workout_sessions: LocalWorkoutSessionRow;
   set_logs: LocalSetLogRow;
   custom_meals: LocalCustomMealRow;
@@ -103,6 +105,31 @@ CREATE TABLE IF NOT EXISTS checkins (
 );
 CREATE INDEX IF NOT EXISTS idx_local_checkins_user_day
   ON checkins (user_id, day, deleted_at);
+
+CREATE TABLE IF NOT EXISTS daily_checkins (
+  id TEXT PRIMARY KEY NOT NULL,
+  user_id TEXT NOT NULL,
+  local_date TEXT NOT NULL,
+  energy_level TEXT NOT NULL,
+  hunger_level TEXT NOT NULL,
+  soreness_level TEXT NOT NULL,
+  sleep_quality TEXT,
+  skipped INTEGER NOT NULL DEFAULT 0,
+  training_volume_reduction_percent INTEGER NOT NULL DEFAULT 0,
+  training_adjustment_reason TEXT,
+  baseline_calories INTEGER,
+  adjusted_calories INTEGER,
+  calorie_delta INTEGER NOT NULL DEFAULT 0,
+  calorie_flex_undone INTEGER NOT NULL DEFAULT 0,
+  calorie_adjustment_reason TEXT,
+  suggest_weekly_increase INTEGER NOT NULL DEFAULT 0,
+  suggested_weekly_increase_kcal INTEGER,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  deleted_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_local_daily_checkins_user_date
+  ON daily_checkins (user_id, local_date, deleted_at);
 
 CREATE TABLE IF NOT EXISTS workout_sessions (
   id TEXT PRIMARY KEY NOT NULL,
@@ -270,6 +297,28 @@ const TABLE_COLUMNS: Record<SyncTableName, readonly string[]> = {
     'updated_at',
     'deleted_at',
   ],
+  daily_checkins: [
+    'id',
+    'user_id',
+    'local_date',
+    'energy_level',
+    'hunger_level',
+    'soreness_level',
+    'sleep_quality',
+    'skipped',
+    'training_volume_reduction_percent',
+    'training_adjustment_reason',
+    'baseline_calories',
+    'adjusted_calories',
+    'calorie_delta',
+    'calorie_flex_undone',
+    'calorie_adjustment_reason',
+    'suggest_weekly_increase',
+    'suggested_weekly_increase_kcal',
+    'created_at',
+    'updated_at',
+    'deleted_at',
+  ],
   workout_sessions: [
     'id',
     'user_id',
@@ -432,6 +481,55 @@ function normalizeCheckinRow(raw: Record<string, unknown>): LocalCheckinRow {
   };
 }
 
+function normalizeDailyCheckinRow(raw: Record<string, unknown>): LocalDailyCheckinRow {
+  return {
+    id: String(raw.id),
+    user_id: String(raw.user_id),
+    local_date: String(raw.local_date),
+    energy_level: String(raw.energy_level) as LocalDailyCheckinRow['energy_level'],
+    hunger_level: String(raw.hunger_level) as LocalDailyCheckinRow['hunger_level'],
+    soreness_level: String(raw.soreness_level) as LocalDailyCheckinRow['soreness_level'],
+    sleep_quality:
+      raw.sleep_quality !== null && raw.sleep_quality !== undefined
+        ? (String(raw.sleep_quality) as NonNullable<LocalDailyCheckinRow['sleep_quality']>)
+        : null,
+    skipped: Boolean(Number(raw.skipped ?? 0) || raw.skipped === true),
+    training_volume_reduction_percent: Number(raw.training_volume_reduction_percent ?? 0),
+    training_adjustment_reason:
+      raw.training_adjustment_reason !== null && raw.training_adjustment_reason !== undefined
+        ? String(raw.training_adjustment_reason)
+        : null,
+    baseline_calories:
+      raw.baseline_calories !== null && raw.baseline_calories !== undefined
+        ? Number(raw.baseline_calories)
+        : null,
+    adjusted_calories:
+      raw.adjusted_calories !== null && raw.adjusted_calories !== undefined
+        ? Number(raw.adjusted_calories)
+        : null,
+    calorie_delta: Number(raw.calorie_delta ?? 0),
+    calorie_flex_undone: Boolean(
+      Number(raw.calorie_flex_undone ?? 0) || raw.calorie_flex_undone === true,
+    ),
+    calorie_adjustment_reason:
+      raw.calorie_adjustment_reason !== null && raw.calorie_adjustment_reason !== undefined
+        ? String(raw.calorie_adjustment_reason)
+        : null,
+    suggest_weekly_increase: Boolean(
+      Number(raw.suggest_weekly_increase ?? 0) || raw.suggest_weekly_increase === true,
+    ),
+    suggested_weekly_increase_kcal:
+      raw.suggested_weekly_increase_kcal !== null &&
+      raw.suggested_weekly_increase_kcal !== undefined
+        ? Number(raw.suggested_weekly_increase_kcal)
+        : null,
+    created_at: String(raw.created_at),
+    updated_at: String(raw.updated_at),
+    deleted_at:
+      raw.deleted_at !== null && raw.deleted_at !== undefined ? String(raw.deleted_at) : null,
+  };
+}
+
 function toSqliteBindValues<T extends SyncTableName>(
   table: T,
   row: TableRowMap[T],
@@ -483,6 +581,15 @@ export function buildSupabasePayload<T extends SyncTableName>(
     return {
       ...c,
       accepted: Boolean(c.accepted),
+    };
+  }
+  if (table === 'daily_checkins') {
+    const dc = row as LocalDailyCheckinRow;
+    return {
+      ...dc,
+      skipped: Boolean(dc.skipped),
+      calorie_flex_undone: Boolean(dc.calorie_flex_undone),
+      suggest_weekly_increase: Boolean(dc.suggest_weekly_increase),
     };
   }
   if (table === 'custom_meals') {
@@ -613,7 +720,9 @@ async function updateDeletedAtAndEnqueue<T extends SyncTableName>(
   const parsed =
     table === 'checkins'
       ? (normalizeCheckinRow(existing) as unknown as TableRowMap[T])
-      : (existing as unknown as TableRowMap[T]);
+      : table === 'daily_checkins'
+        ? (normalizeDailyCheckinRow(existing) as unknown as TableRowMap[T])
+        : (existing as unknown as TableRowMap[T]);
   const updated: TableRowMap[T] = {
     ...parsed,
     updated_at: ts,
@@ -685,6 +794,11 @@ export async function mergeRemoteRowLww<T extends SyncTableName>(
   if (table === 'checkins') {
     normalized.accepted = Boolean(normalized.accepted);
   }
+  if (table === 'daily_checkins') {
+    normalized.skipped = Boolean(normalized.skipped);
+    normalized.calorie_flex_undone = Boolean(normalized.calorie_flex_undone);
+    normalized.suggest_weekly_increase = Boolean(normalized.suggest_weekly_increase);
+  }
   if (table === 'custom_meals' && normalized.ingredients_json === undefined) {
     normalized.ingredients_json = JSON.stringify(rawRemote.ingredients ?? {});
   }
@@ -719,7 +833,7 @@ export async function queryActiveUserRows<T extends SyncTableName>(
   const conditions = ['user_id = ?', 'deleted_at IS NULL'];
   const params: Array<string | number> = [userId];
   if (options?.day) {
-    conditions.push('day = ?');
+    conditions.push(table === 'daily_checkins' ? 'local_date = ?' : 'day = ?');
     params.push(options.day);
   }
   const orderClause = options?.orderBy ? ` ORDER BY ${options.orderBy}` : '';
@@ -731,6 +845,9 @@ export async function queryActiveUserRows<T extends SyncTableName>(
   );
   if (table === 'checkins') {
     return rows.map((r) => normalizeCheckinRow(r)) as Array<TableRowMap[T]>;
+  }
+  if (table === 'daily_checkins') {
+    return rows.map((r) => normalizeDailyCheckinRow(r)) as Array<TableRowMap[T]>;
   }
   return rows as unknown as Array<TableRowMap[T]>;
 }
@@ -746,7 +863,95 @@ export async function queryAllUserRows<T extends SyncTableName>(
   if (table === 'checkins') {
     return rows.map((r) => normalizeCheckinRow(r)) as Array<TableRowMap[T]>;
   }
+  if (table === 'daily_checkins') {
+    return rows.map((r) => normalizeDailyCheckinRow(r)) as Array<TableRowMap[T]>;
+  }
   return rows as unknown as Array<TableRowMap[T]>;
+}
+
+/** Batch-reads active rows across all synced tables in ONE lock acquisition for fast hydration. */
+export async function queryActiveActivitySnapshotBatch(
+  userId: string,
+  todayDay: string,
+): Promise<{
+  allFoodRows: TableRowMap['food_logs'][];
+  waterRows: TableRowMap['water_logs'][];
+  weightRows: TableRowMap['weight_logs'][];
+  checkinRows: TableRowMap['checkins'][];
+  dailyCheckinRows: TableRowMap['daily_checkins'][];
+  sessionRows: TableRowMap['workout_sessions'][];
+  setRows: TableRowMap['set_logs'][];
+  customMealRows: TableRowMap['custom_meals'][];
+  favoriteRows: TableRowMap['favorites'][];
+  cardioRows: TableRowMap['cardio_logs'][];
+}> {
+  return withDbLock(async (db) => {
+    const [
+      allFoodRows,
+      waterRows,
+      weightRows,
+      rawCheckins,
+      rawDailyCheckins,
+      sessionRows,
+      setRows,
+      customMealRows,
+      favoriteRows,
+      cardioRows,
+    ] = await Promise.all([
+      db.getAllAsync<TableRowMap['food_logs']>(
+        `SELECT * FROM food_logs WHERE user_id = ? AND deleted_at IS NULL ORDER BY created_at DESC`,
+        [userId],
+      ),
+      db.getAllAsync<TableRowMap['water_logs']>(
+        `SELECT * FROM water_logs WHERE user_id = ? AND deleted_at IS NULL AND day = ? ORDER BY created_at DESC`,
+        [userId, todayDay],
+      ),
+      db.getAllAsync<TableRowMap['weight_logs']>(
+        `SELECT * FROM weight_logs WHERE user_id = ? AND deleted_at IS NULL ORDER BY day ASC, created_at ASC`,
+        [userId],
+      ),
+      db.getAllAsync<Record<string, unknown>>(
+        `SELECT * FROM checkins WHERE user_id = ? AND deleted_at IS NULL ORDER BY day DESC, created_at DESC`,
+        [userId],
+      ),
+      db.getAllAsync<Record<string, unknown>>(
+        `SELECT * FROM daily_checkins WHERE user_id = ? AND deleted_at IS NULL ORDER BY local_date DESC, created_at DESC`,
+        [userId],
+      ),
+      db.getAllAsync<TableRowMap['workout_sessions']>(
+        `SELECT * FROM workout_sessions WHERE user_id = ? AND deleted_at IS NULL ORDER BY started_at DESC`,
+        [userId],
+      ),
+      db.getAllAsync<TableRowMap['set_logs']>(
+        `SELECT * FROM set_logs WHERE user_id = ? AND deleted_at IS NULL ORDER BY set_number ASC, created_at ASC`,
+        [userId],
+      ),
+      db.getAllAsync<TableRowMap['custom_meals']>(
+        `SELECT * FROM custom_meals WHERE user_id = ? AND deleted_at IS NULL ORDER BY updated_at DESC`,
+        [userId],
+      ),
+      db.getAllAsync<TableRowMap['favorites']>(
+        `SELECT * FROM favorites WHERE user_id = ? AND deleted_at IS NULL ORDER BY updated_at DESC`,
+        [userId],
+      ),
+      db.getAllAsync<TableRowMap['cardio_logs']>(
+        `SELECT * FROM cardio_logs WHERE user_id = ? AND deleted_at IS NULL ORDER BY day DESC, created_at DESC`,
+        [userId],
+      ),
+    ]);
+    return {
+      allFoodRows,
+      waterRows,
+      weightRows,
+      checkinRows: rawCheckins.map(normalizeCheckinRow),
+      dailyCheckinRows: rawDailyCheckins.map(normalizeDailyCheckinRow),
+      sessionRows,
+      setRows,
+      customMealRows,
+      favoriteRows,
+      cardioRows,
+    };
+  });
 }
 
 export async function getTotalPendingQueueCount(userId: string): Promise<number> {
@@ -919,9 +1124,7 @@ export async function upsertPackagedFoodCache(
   );
 }
 
-export async function getCachedPackagedFood(
-  barcode: string,
-): Promise<PackagedFoodCacheRow | null> {
+export async function getCachedPackagedFood(barcode: string): Promise<PackagedFoodCacheRow | null> {
   return withDbLock(async (db) => {
     const row = await db.getFirstAsync<PackagedFoodCacheRow>(
       'SELECT * FROM packaged_foods_cache WHERE barcode = ?',

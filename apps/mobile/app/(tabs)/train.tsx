@@ -1190,7 +1190,9 @@ export default function TrainScreen() {
   };
 
   const selectedDateKey = useTodayStore((s) => s.selectedDateKey);
+  const dailyCheckins = useTodayStore((s) => s.dailyCheckins);
   const todayLocalKey = getLocalDayString();
+  const todayDailyCheckin = dailyCheckins.find((c) => c.local_date === todayLocalKey) ?? null;
   const isViewingPastDay = selectedDateKey !== todayLocalKey;
   const selectedDaySessions = recentSessions.filter(
     (s) => Boolean(s.completedAt) && getLocalDayString(new Date(s.startedAt)) === selectedDateKey,
@@ -1213,6 +1215,20 @@ export default function TrainScreen() {
       </View>
 
       <DayHistoryStrip />
+
+      {todayDailyCheckin &&
+        !todayDailyCheckin.skipped &&
+        todayDailyCheckin.training_volume_reduction_percent > 0 &&
+        todayDailyCheckin.training_adjustment_reason && (
+          <GlassCard style={styles.sectionCard}>
+            <Text style={[typography.labelMd, { color: colors.primary, fontWeight: '700' }]}>
+              Today&apos;s check-in ({todayDailyCheckin.training_volume_reduction_percent}% lighter)
+            </Text>
+            <Text style={[typography.bodySm, { color: colors.textPrimary }]}>
+              {todayDailyCheckin.training_adjustment_reason}
+            </Text>
+          </GlassCard>
+        )}
 
       {isViewingPastDay && (
         <GlassCard style={styles.sectionCard}>

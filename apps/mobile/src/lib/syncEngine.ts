@@ -1,11 +1,21 @@
 import {
   computeRecipePerServing,
   computeRememberedFoodPortion,
+  countPriorConsecutiveHighHungerDays,
+  countRecentFlexDaysExcludingDate,
   estimateCardioCaloriesBurned,
+  evaluateDailyCheckin,
   formatFoodTrustLabel,
   roundCalories,
   roundMacro,
   type CardioActivityType,
+  type DailyCheckinHistoryEntry,
+  type DailyEnergyLevel,
+  type DailyHungerLevel,
+  type DailySleepQuality,
+  type DailySorenessLevel,
+  type Goal,
+  type Sex,
   type WeightUnit,
   type WorkoutSetType,
 } from '@calopace/engine';
@@ -20,6 +30,7 @@ import {
   markQueueItemFailedWithBackoff,
   markQueueItemSyncedIfUnchanged,
   mergeRemoteRowLww,
+  queryActiveActivitySnapshotBatch,
   queryActiveUserRows,
   queryAllUserRows,
   restoreSoftDeletedRowAndEnqueue,
@@ -42,6 +53,7 @@ import {
   type CustomMealPayload,
   type LocalCardioLogRow,
   type LocalCheckinRow,
+  type LocalDailyCheckinRow,
   type LocalCustomMealRow,
   type LocalFavoriteRow,
   type LocalFoodLogRow,
@@ -270,27 +282,18 @@ export async function loadAllUserActivityFromLocalDb(
   userId: string,
   todayDay: string = getLocalDayString(),
 ): Promise<void> {
-  const [
+  const {
     allFoodRows,
     waterRows,
     weightRows,
     checkinRows,
+    dailyCheckinRows,
     sessionRows,
     setRows,
     customMealRows,
     favoriteRows,
     cardioRows,
-  ] = await Promise.all([
-    queryActiveUserRows('food_logs', userId, { orderBy: 'created_at DESC' }),
-    queryActiveUserRows('water_logs', userId, { day: todayDay, orderBy: 'created_at DESC' }),
-    queryActiveUserRows('weight_logs', userId, { orderBy: 'day ASC, created_at ASC' }),
-    queryActiveUserRows('checkins', userId, { orderBy: 'day DESC, created_at DESC' }),
-    queryActiveUserRows('workout_sessions', userId, { orderBy: 'started_at DESC' }),
-    queryActiveUserRows('set_logs', userId, { orderBy: 'set_number ASC, created_at ASC' }),
-    queryActiveUserRows('custom_meals', userId, { orderBy: 'updated_at DESC' }),
-    queryActiveUserRows('favorites', userId, { orderBy: 'updated_at DESC' }),
-    queryActiveUserRows('cardio_logs', userId, { orderBy: 'day DESC, created_at DESC' }),
-  ]);
+  } = await queryActiveActivitySnapshotBatch(userId, todayDay);
 
   const yesterdayDay = getPreviousDayString(todayDay);
   const foodRows = allFoodRows.filter((row) => row.day === todayDay);
@@ -372,6 +375,7 @@ export async function loadAllUserActivityFromLocalDb(
     lastFoodPortions,
     yesterdayFoodCount,
     loggedDateKeys: Array.from(loggedDateSet),
+    dailyCheckins: dailyCheckinRows,
   });
 
   const weightEntries = weightRows.map((w) => ({
@@ -746,6 +750,10 @@ export async function syncUserActivity(
 }
 
 function triggerBackgroundFlush(userId: string): void {
+  const url = process.env.EXPO_PUBLIC_SUPABASE_URL ?? '';
+  if (process.env.JEST_WORKER_ID && (!url || url.includes('test.supabase.invalid'))) {
+    return;
+  }
   void flushSyncQueue(userId).catch(() => {
     // Backoff state is recorded inside flushSyncQueue
   });
@@ -1675,4 +1683,171 @@ export async function deleteCardioLogOffline(userId: string, cardioId: string): 
   await loadAllUserActivityFromLocalDb(userId);
   if (deleted) triggerBackgroundFlush(userId);
   return deleted;
+}
+
+function mapDailyCheckinsToEngineHistory(
+  rows: readonly LocalDailyCheckinRow[],
+): DailyCheckinHistoryEntry[] {
+  return rows.map((row) => ({
+    localDate: row.local_date,
+    energy: row.energy_level,
+    hunger: row.hunger_level,
+    soreness: row.soreness_level,
+    sleep: row.sleep_quality,
+    skipped: row.skipped,
+    calorieDelta: row.calorie_delta,
+    calorieFlexUndone: row.calorie_flex_undone,
+  }));
+}
+
+export interface SubmitDailyCheckinInput {
+  userId: string;
+  localDate?: string;
+  energy: DailyEnergyLevel;
+  hunger: DailyHungerLevel;
+  soreness: DailySorenessLevel;
+  sleep?: DailySleepQuality | null;
+  goal?: Goal;
+  sex?: Sex;
+  baselineCalories?: number | null;
+  allowsCalorieTargets?: boolean;
+  sensitiveMode?: boolean;
+  eatingDisorderHistory?: boolean;
+}
+
+export async function submitDailyCheckinOffline(
+  input: SubmitDailyCheckinInput,
+): Promise<LocalDailyCheckinRow> {
+  const authState = useAuthStore.getState();
+  const todayState = useTodayStore.getState();
+  const localDate = input.localDate ?? todayState.selectedDateKey ?? getLocalDayString();
+  const profile = authState.profile;
+  const allowsCalorieTargets =
+    input.allowsCalorieTargets ??
+    (authState.allowsCalorieTargets && authState.safetyStatus !== 'blocked');
+  const sensitiveMode = input.sensitiveMode ?? authState.sensitiveMode;
+  const eatingDisorderHistory =
+    input.eatingDisorderHistory ?? Boolean(profile?.eating_disorder_history);
+  const baselineCalories = input.baselineCalories ?? todayState.calorieTarget;
+  const goal: Goal = input.goal ?? profile?.goal ?? 'maintenance';
+  const sex: Sex = input.sex ?? profile?.sex ?? 'other';
+
+  const existingRows = await queryActiveUserRows('daily_checkins', input.userId);
+  const existing = existingRows.find((r) => r.local_date === localDate);
+  const history = mapDailyCheckinsToEngineHistory(existingRows);
+
+  const evaluation = evaluateDailyCheckin({
+    energy: input.energy,
+    hunger: input.hunger,
+    soreness: input.soreness,
+    sleep: input.sleep ?? null,
+    goal,
+    sex,
+    baselineCalories:
+      allowsCalorieTargets && !sensitiveMode && !eatingDisorderHistory ? baselineCalories : null,
+    allowsCalorieTargets,
+    sensitiveMode,
+    eatingDisorderHistory,
+    flexDaysUsedInLast7Days: countRecentFlexDaysExcludingDate(history, localDate),
+    priorConsecutiveHighHungerDays: countPriorConsecutiveHighHungerDays(history, localDate),
+  });
+
+  const ts = getNextIsoTimestamp();
+  const row: LocalDailyCheckinRow = {
+    id: existing?.id ?? generateUuid(),
+    user_id: input.userId,
+    local_date: localDate,
+    energy_level: input.energy,
+    hunger_level: input.hunger,
+    soreness_level: input.soreness,
+    sleep_quality: input.sleep ?? null,
+    skipped: false,
+    training_volume_reduction_percent: evaluation.training.volumeReductionPercent,
+    training_adjustment_reason: evaluation.training.reason,
+    baseline_calories: evaluation.caloriesAllowed ? evaluation.baselineCalories : null,
+    adjusted_calories: evaluation.caloriesAllowed ? evaluation.adjustedCalories : null,
+    calorie_delta: evaluation.caloriesAllowed ? evaluation.calorieDelta : 0,
+    calorie_flex_undone: false,
+    calorie_adjustment_reason: evaluation.caloriesAllowed ? evaluation.calorieReason : null,
+    suggest_weekly_increase: evaluation.caloriesAllowed && evaluation.suggestWeeklyTargetIncrease,
+    suggested_weekly_increase_kcal: evaluation.caloriesAllowed
+      ? evaluation.suggestedWeeklyIncreaseKcal
+      : null,
+    created_at: existing?.created_at ?? ts,
+    updated_at: ts,
+    deleted_at: null,
+  };
+
+  await writeLocalRowAndEnqueue('daily_checkins', row, 'upsert');
+  await loadAllUserActivityFromLocalDb(input.userId, localDate);
+  triggerBackgroundFlush(input.userId);
+  return row;
+}
+
+export async function undoDailyCheckinCalorieFlexOffline(
+  userId: string,
+  localDate: string = getLocalDayString(),
+): Promise<LocalDailyCheckinRow | null> {
+  const existingRows = await queryActiveUserRows('daily_checkins', userId);
+  const existing = existingRows.find((r) => r.local_date === localDate);
+  if (!existing) return null;
+
+  const authState = useAuthStore.getState();
+  const safeBaseline =
+    authState.allowsCalorieTargets &&
+    !authState.sensitiveMode &&
+    !authState.profile?.eating_disorder_history
+      ? existing.baseline_calories
+      : null;
+
+  const ts = getNextIsoTimestamp();
+  const updated: LocalDailyCheckinRow = {
+    ...existing,
+    adjusted_calories: safeBaseline,
+    calorie_delta: 0,
+    calorie_flex_undone: true,
+    calorie_adjustment_reason: null,
+    updated_at: ts,
+  };
+
+  await writeLocalRowAndEnqueue('daily_checkins', updated, 'upsert');
+  await loadAllUserActivityFromLocalDb(userId, localDate);
+  triggerBackgroundFlush(userId);
+  return updated;
+}
+
+export async function skipDailyCheckinOffline(
+  userId: string,
+  localDate: string = getLocalDayString(),
+): Promise<LocalDailyCheckinRow> {
+  const existingRows = await queryActiveUserRows('daily_checkins', userId);
+  const existing = existingRows.find((r) => r.local_date === localDate);
+  const ts = getNextIsoTimestamp();
+  const row: LocalDailyCheckinRow = {
+    id: existing?.id ?? generateUuid(),
+    user_id: userId,
+    local_date: localDate,
+    energy_level: existing?.energy_level ?? 'ok',
+    hunger_level: existing?.hunger_level ?? 'normal',
+    soreness_level: existing?.soreness_level ?? 'none',
+    sleep_quality: existing?.sleep_quality ?? null,
+    skipped: true,
+    training_volume_reduction_percent: 0,
+    training_adjustment_reason: null,
+    baseline_calories: null,
+    adjusted_calories: null,
+    calorie_delta: 0,
+    calorie_flex_undone: false,
+    calorie_adjustment_reason: null,
+    suggest_weekly_increase: false,
+    suggested_weekly_increase_kcal: null,
+    created_at: existing?.created_at ?? ts,
+    updated_at: ts,
+    deleted_at: null,
+  };
+
+  await writeLocalRowAndEnqueue('daily_checkins', row, 'upsert');
+  await loadAllUserActivityFromLocalDb(userId, localDate);
+  triggerBackgroundFlush(userId);
+  return row;
 }

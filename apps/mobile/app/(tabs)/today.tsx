@@ -31,10 +31,17 @@ import {
   SyncStatusPill,
 } from '../../src/components/ui';
 import { DayHistoryStrip } from '../../src/components/ui/DayHistoryStrip';
+import { DailyCheckinCard } from '../../src/components/ui/DailyCheckinCard';
 import { useTodayStore } from '../../src/stores/todayStore';
 import { useAuthStore } from '../../src/stores/authStore';
 import { useWorkoutStore } from '../../src/stores/userActivityStores';
-import { loadAllUserActivityFromLocalDb, logWaterOffline } from '../../src/lib/syncEngine';
+import {
+  loadAllUserActivityFromLocalDb,
+  logWaterOffline,
+  skipDailyCheckinOffline,
+  submitDailyCheckinOffline,
+  undoDailyCheckinCalorieFlexOffline,
+} from '../../src/lib/syncEngine';
 
 export default function TodayScreen() {
   const router = useRouter();
@@ -59,12 +66,25 @@ export default function TodayScreen() {
     quickLogOpen,
     setQuickLogOpen,
     logWater,
+    selectedDateKey,
+    dailyCheckins,
   } = useTodayStore();
 
   const { user, consents, sensitiveMode, allowsCalorieTargets, allowsWeightTargets, streakDays } =
     useAuthStore();
   const { completedSets } = useWorkoutStore();
   const hideCalorieMetrics = sensitiveMode || !allowsCalorieTargets || calorieTarget === null;
+  const selectedDayCheckin =
+    dailyCheckins.find((entry) => entry.local_date === selectedDateKey) ?? null;
+  const effectiveCalorieTarget =
+    !hideCalorieMetrics && calorieTarget !== null
+      ? selectedDayCheckin &&
+        !selectedDayCheckin.skipped &&
+        !selectedDayCheckin.calorie_flex_undone &&
+        selectedDayCheckin.adjusted_calories !== null
+        ? selectedDayCheckin.adjusted_calories
+        : calorieTarget
+      : null;
 
   React.useEffect(() => {
     if (user?.id) {
@@ -182,10 +202,33 @@ export default function TodayScreen() {
       <DayHistoryStrip />
       <WeekAdherenceStrip />
 
+      {/* Daily Check-in Card / Target & Training Guidance */}
+      <DailyCheckinCard
+        checkin={selectedDayCheckin}
+        hideCalorieMetrics={hideCalorieMetrics}
+        onSubmit={async (values) => {
+          if (!user?.id) return;
+          await submitDailyCheckinOffline({
+            userId: user.id,
+            localDate: selectedDateKey,
+            ...values,
+          });
+        }}
+        onSkip={async () => {
+          if (!user?.id) return;
+          await skipDailyCheckinOffline(user.id, selectedDateKey);
+        }}
+        onUndoCalorieFlex={async () => {
+          if (!user?.id) return;
+          await undoDailyCheckinCalorieFlexOffline(user.id, selectedDateKey);
+        }}
+        onReviewWeeklyCheckin={() => router.push('/(tabs)/progress')}
+      />
+
       {/* Centered 270° Arc Gauge */}
       <CalorieArcGauge
         eaten={caloriesLogged}
-        planned={calorieTarget}
+        planned={effectiveCalorieTarget}
         sensitiveMode={sensitiveMode}
         allowsCalorieTargets={allowsCalorieTargets}
       />
