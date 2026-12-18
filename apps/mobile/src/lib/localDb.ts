@@ -1,4 +1,5 @@
 import * as SQLite from 'expo-sqlite';
+import { dbCategoryForCardioActivity, type CardioActivityType } from '@calopace/engine';
 import {
   SYNC_TABLE_FLUSH_ORDER,
   getNextIsoTimestamp,
@@ -631,6 +632,13 @@ export function buildSupabasePayload<T extends SyncTableName>(
       created_at: fav.created_at,
       updated_at: fav.updated_at,
       deleted_at: fav.deleted_at,
+    };
+  }
+  if (table === 'cardio_logs') {
+    const cardio = row as LocalCardioLogRow;
+    return {
+      ...(cardio as unknown as Record<string, unknown>),
+      activity_type: dbCategoryForCardioActivity(cardio.activity_type as CardioActivityType),
     };
   }
   return { ...(row as unknown as Record<string, unknown>) };

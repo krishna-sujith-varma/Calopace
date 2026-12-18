@@ -900,53 +900,498 @@ export function buildPlan(
   };
 }
 
-export type CardioActivityType =
-  'walking' | 'running' | 'cycling' | 'swimming' | 'yoga' | 'sports' | 'other';
+export type ActivityIntensity = 'easy' | 'moderate' | 'vigorous';
 
-export const CARDIO_ACTIVITY_METS: Record<CardioActivityType, number> = {
-  walking: 3.8,
-  running: 8.3,
-  cycling: 6.8,
-  swimming: 7.0,
-  yoga: 2.8,
-  sports: 6.5,
-  other: 4.5,
-};
+export type CardioActivityType =
+  | 'walking'
+  | 'running'
+  | 'treadmill'
+  | 'cycling'
+  | 'swimming'
+  | 'rowing'
+  | 'elliptical'
+  | 'stair_climber'
+  | 'jump_rope'
+  | 'hiking'
+  | 'hiit'
+  | 'yoga'
+  | 'pilates'
+  | 'dance'
+  | 'zumba'
+  | 'martial_arts'
+  | 'football'
+  | 'cricket'
+  | 'badminton'
+  | 'basketball'
+  | 'tennis'
+  | 'sports'
+  | 'strength'
+  | 'other';
+
+export type CalorieMethodSource =
+  | 'measured'
+  | 'acsm_walking'
+  | 'acsm_running'
+  | 'cycling_speed_band'
+  | 'compendium_met'
+  | 'strength_working_time';
+
+export interface ActivityCompendiumEntry {
+  id: CardioActivityType;
+  label: string;
+  hasDistance: boolean;
+  showInCardioPicker: boolean;
+  mets: Record<ActivityIntensity, number>;
+  codes: Record<ActivityIntensity, string>;
+}
 
 /**
- * Estimates energy expenditure for cardio & recreational activities via Compendium METs.
- * Returned as an informational estimate only — NEVER added to the daily food calorie budget.
- * [NEEDS TRAINER REVIEW] [NEEDS DIETITIAN REVIEW]
+ * Compendium of Physical Activities (2011 / 2024 Adult Compendium) METs and 5-digit codes.
+ * All METs represent GROSS expenditure; engine calculations subtract 1.0 MET resting baseline
+ * so Calopace reports active calories burned ABOVE resting. [NEEDS DIETITIAN REVIEW] [NEEDS TRAINER REVIEW]
  */
-export function estimateCardioCaloriesBurned(input: {
+export const ACTIVITY_COMPENDIUM_TABLE: Record<CardioActivityType, ActivityCompendiumEntry> = {
+  walking: {
+    id: 'walking',
+    label: 'Walking',
+    hasDistance: true,
+    showInCardioPicker: true,
+    mets: { easy: 3.0, moderate: 3.8, vigorous: 4.8 },
+    codes: { easy: '17170', moderate: '17190', vigorous: '17200' },
+  },
+  running: {
+    id: 'running',
+    label: 'Running',
+    hasDistance: true,
+    showInCardioPicker: true,
+    mets: { easy: 6.0, moderate: 9.3, vigorous: 11.5 },
+    codes: { easy: '12030', moderate: '12050', vigorous: '12110' },
+  },
+  treadmill: {
+    id: 'treadmill',
+    label: 'Treadmill',
+    hasDistance: true,
+    showInCardioPicker: true,
+    mets: { easy: 3.8, moderate: 6.0, vigorous: 9.3 },
+    codes: { easy: '17190', moderate: '12030', vigorous: '12050' },
+  },
+  cycling: {
+    id: 'cycling',
+    label: 'Cycling',
+    hasDistance: true,
+    showInCardioPicker: true,
+    mets: { easy: 4.3, moderate: 6.8, vigorous: 8.0 },
+    codes: { easy: '01015', moderate: '01020', vigorous: '01030' },
+  },
+  swimming: {
+    id: 'swimming',
+    label: 'Swimming',
+    hasDistance: true,
+    showInCardioPicker: true,
+    mets: { easy: 5.8, moderate: 6.0, vigorous: 9.8 },
+    codes: { easy: '18240', moderate: '18310', vigorous: '18230' },
+  },
+  rowing: {
+    id: 'rowing',
+    label: 'Rowing',
+    hasDistance: true,
+    showInCardioPicker: true,
+    mets: { easy: 5.0, moderate: 7.3, vigorous: 11.0 },
+    codes: { easy: '02071', moderate: '02070', vigorous: '02073' },
+  },
+  elliptical: {
+    id: 'elliptical',
+    label: 'Elliptical',
+    hasDistance: true,
+    showInCardioPicker: true,
+    mets: { easy: 4.2, moderate: 5.0, vigorous: 6.5 },
+    codes: { easy: '02048', moderate: '02048', vigorous: '02048' },
+  },
+  stair_climber: {
+    id: 'stair_climber',
+    label: 'Stair Climber',
+    hasDistance: false,
+    showInCardioPicker: true,
+    mets: { easy: 4.5, moderate: 6.8, vigorous: 9.3 },
+    codes: { easy: '17133', moderate: '17131', vigorous: '17134' },
+  },
+  jump_rope: {
+    id: 'jump_rope',
+    label: 'Jump Rope',
+    hasDistance: false,
+    showInCardioPicker: true,
+    mets: { easy: 8.8, moderate: 10.0, vigorous: 11.8 },
+    codes: { easy: '15552', moderate: '15551', vigorous: '15550' },
+  },
+  hiking: {
+    id: 'hiking',
+    label: 'Hiking',
+    hasDistance: true,
+    showInCardioPicker: true,
+    mets: { easy: 3.8, moderate: 5.3, vigorous: 7.0 },
+    codes: { easy: '17081', moderate: '17082', vigorous: '17010' },
+  },
+  hiit: {
+    id: 'hiit',
+    label: 'HIIT',
+    hasDistance: false,
+    showInCardioPicker: true,
+    mets: { easy: 7.0, moderate: 8.5, vigorous: 11.0 },
+    codes: { easy: '02210', moderate: '02210', vigorous: '02214' },
+  },
+  yoga: {
+    id: 'yoga',
+    label: 'Yoga',
+    hasDistance: false,
+    showInCardioPicker: true,
+    mets: { easy: 2.0, moderate: 2.3, vigorous: 4.0 },
+    codes: { easy: '02170', moderate: '02022', vigorous: '02160' },
+  },
+  pilates: {
+    id: 'pilates',
+    label: 'Pilates',
+    hasDistance: false,
+    showInCardioPicker: true,
+    mets: { easy: 1.8, moderate: 2.8, vigorous: 3.8 },
+    codes: { easy: '02103', moderate: '02105', vigorous: '02022' },
+  },
+  dance: {
+    id: 'dance',
+    label: 'Dance',
+    hasDistance: false,
+    showInCardioPicker: true,
+    mets: { easy: 3.0, moderate: 5.5, vigorous: 7.8 },
+    codes: { easy: '03030', moderate: '03010', vigorous: '03015' },
+  },
+  zumba: {
+    id: 'zumba',
+    label: 'Zumba',
+    hasDistance: false,
+    showInCardioPicker: true,
+    mets: { easy: 5.5, moderate: 6.5, vigorous: 7.8 },
+    codes: { easy: '02315', moderate: '02310', vigorous: '03015' },
+  },
+  martial_arts: {
+    id: 'martial_arts',
+    label: 'Martial Arts',
+    hasDistance: false,
+    showInCardioPicker: true,
+    mets: { easy: 5.5, moderate: 10.3, vigorous: 11.3 },
+    codes: { easy: '15430', moderate: '15430', vigorous: '15433' },
+  },
+  football: {
+    id: 'football',
+    label: 'Football / Soccer',
+    hasDistance: true,
+    showInCardioPicker: true,
+    mets: { easy: 3.5, moderate: 7.0, vigorous: 9.5 },
+    codes: { easy: '15615', moderate: '15610', vigorous: '15605' },
+  },
+  cricket: {
+    id: 'cricket',
+    label: 'Cricket',
+    hasDistance: false,
+    showInCardioPicker: true,
+    mets: { easy: 3.8, moderate: 4.8, vigorous: 6.0 },
+    codes: { easy: '15150', moderate: '15150', vigorous: '15150' },
+  },
+  badminton: {
+    id: 'badminton',
+    label: 'Badminton',
+    hasDistance: false,
+    showInCardioPicker: true,
+    mets: { easy: 5.5, moderate: 7.0, vigorous: 9.0 },
+    codes: { easy: '15030', moderate: '15020', vigorous: '15025' },
+  },
+  basketball: {
+    id: 'basketball',
+    label: 'Basketball',
+    hasDistance: false,
+    showInCardioPicker: true,
+    mets: { easy: 5.0, moderate: 7.5, vigorous: 8.0 },
+    codes: { easy: '15070', moderate: '15055', vigorous: '15040' },
+  },
+  tennis: {
+    id: 'tennis',
+    label: 'Tennis',
+    hasDistance: false,
+    showInCardioPicker: true,
+    mets: { easy: 4.5, moderate: 5.0, vigorous: 8.0 },
+    codes: { easy: '15685', moderate: '15675', vigorous: '15690' },
+  },
+  sports: {
+    id: 'sports',
+    label: 'General Sports',
+    hasDistance: false,
+    showInCardioPicker: false,
+    mets: { easy: 5.0, moderate: 7.0, vigorous: 9.0 },
+    codes: { easy: '15675', moderate: '15610', vigorous: '15025' },
+  },
+  strength: {
+    id: 'strength',
+    label: 'Strength Training',
+    hasDistance: false,
+    showInCardioPicker: false,
+    mets: { easy: 3.5, moderate: 5.0, vigorous: 6.0 },
+    codes: { easy: '02054', moderate: '02052', vigorous: '02050' },
+  },
+  other: {
+    id: 'other',
+    label: 'Other Activity',
+    hasDistance: false,
+    showInCardioPicker: true,
+    mets: { easy: 3.0, moderate: 4.5, vigorous: 6.5 },
+    codes: { easy: '02022', moderate: '02030', vigorous: '02057' },
+  },
+};
+
+export const CARDIO_PICKER_ACTIVITIES: ReadonlyArray<ActivityCompendiumEntry> = Object.values(
+  ACTIVITY_COMPENDIUM_TABLE,
+).filter((item) => item.showInCardioPicker);
+
+export const CARDIO_ACTIVITY_METS: Record<CardioActivityType, number> = Object.fromEntries(
+  Object.values(ACTIVITY_COMPENDIUM_TABLE).map((item) => [item.id, item.mets.moderate]),
+) as Record<CardioActivityType, number>;
+
+/** Maps any granular activity into the Postgres cardio_logs CHECK-allowed coarse category. */
+export function dbCategoryForCardioActivity(
+  activityType: CardioActivityType,
+): 'walking' | 'running' | 'cycling' | 'swimming' | 'yoga' | 'sports' | 'other' {
+  switch (activityType) {
+    case 'walking':
+    case 'hiking':
+      return 'walking';
+    case 'running':
+    case 'treadmill':
+      return 'running';
+    case 'cycling':
+      return 'cycling';
+    case 'swimming':
+      return 'swimming';
+    case 'yoga':
+    case 'pilates':
+      return 'yoga';
+    case 'football':
+    case 'cricket':
+    case 'badminton':
+    case 'basketball':
+    case 'tennis':
+    case 'martial_arts':
+    case 'sports':
+      return 'sports';
+    default:
+      return 'other';
+  }
+}
+
+function cyclingBandFromSpeedKmH(speedKmH: number): { met: number; code: string } {
+  if (speedKmH < 16.0) return { met: 4.3, code: '01015' };
+  if (speedKmH < 19.3) return { met: 6.8, code: '01020' };
+  if (speedKmH < 22.5) return { met: 8.0, code: '01030' };
+  if (speedKmH < 25.7) return { met: 10.0, code: '01040' };
+  return { met: 12.0, code: '01050' };
+}
+
+export interface ActivityCalorieEstimateInput {
   activityType: CardioActivityType;
   durationMinutes: number;
   weightKg: number;
   distanceKm?: number | null;
-}): {
-  estimatedCalories: number;
-  isEstimate: true;
-  addToFoodBudget: false;
-} {
-  const duration = Number.isFinite(input.durationMinutes) ? Math.max(1, input.durationMinutes) : 1;
-  const weight = Number.isFinite(input.weightKg) ? clamp(input.weightKg, 30, 250) : 70;
-  const met = CARDIO_ACTIVITY_METS[input.activityType] ?? CARDIO_ACTIVITY_METS.other;
+  intensity?: ActivityIntensity;
+  gradePercent?: number;
+  measuredActiveCalories?: number | null;
+  workingSetsCount?: number;
+  explicitWorkingMinutes?: number;
+}
 
-  let kcal = (met * 3.5 * weight * duration) / 200;
+export interface ActivityCalorieEstimateResult {
+  estimatedCalories: number;
+  minCalories: number;
+  maxCalories: number;
+  rangeLabel: string;
+  method: CalorieMethodSource;
+  sourceLabel: string;
+  compendiumCode: string | null;
+  effectiveMet: number;
+  workingMinutesUsed: number;
+  explanation: string;
+  isEstimate: boolean;
+  addToFoodBudget: false;
+}
+
+/**
+ * Estimates ACTIVE energy expenditure (above resting 1.0 MET) using the 4-tier section 3.4 hierarchy:
+ * 1. Measured active calories from Health Connect / HealthKit ("from your phone or watch")
+ * 2. Distance & speed equations (ACSM walking/running or Compendium cycling speed bands)
+ * 3. Compendium of Physical Activities MET by activity & intensity
+ * 4. Strength MET applied to working time (never wall-clock session length)
+ * Always returned as a range and NEVER added to the daily eating budget.
+ * [NEEDS DIETITIAN REVIEW] [NEEDS TRAINER REVIEW]
+ */
+export function estimateActivityCaloriesBurned(
+  input: ActivityCalorieEstimateInput,
+): ActivityCalorieEstimateResult {
+  const safeDuration =
+    typeof input.durationMinutes === 'number' && Number.isFinite(input.durationMinutes)
+      ? Math.max(0, Math.min(1440, input.durationMinutes))
+      : 0;
+  const safeWeight =
+    typeof input.weightKg === 'number' && Number.isFinite(input.weightKg)
+      ? clamp(input.weightKg, 25, 300)
+      : 70;
+  const intensity: ActivityIntensity = input.intensity ?? 'moderate';
+  const entry = ACTIVITY_COMPENDIUM_TABLE[input.activityType] ?? ACTIVITY_COMPENDIUM_TABLE.other;
+
+  // Hierarchy 1: Sensor-measured active calories from Health Connect / HealthKit
   if (
-    input.activityType === 'running' &&
+    typeof input.measuredActiveCalories === 'number' &&
+    Number.isFinite(input.measuredActiveCalories) &&
+    input.measuredActiveCalories > 0
+  ) {
+    const measured = Math.round(clamp(input.measuredActiveCalories, 0, 10000));
+    const minCalories = Math.max(0, Math.round(measured * 0.9));
+    const maxCalories = Math.max(minCalories, Math.round(measured * 1.1));
+    return {
+      estimatedCalories: measured,
+      minCalories,
+      maxCalories,
+      rangeLabel: `about ${minCalories.toLocaleString()}–${maxCalories.toLocaleString()} kcal`,
+      method: 'measured',
+      sourceLabel: 'from your phone or watch',
+      compendiumCode: null,
+      effectiveMet:
+        safeDuration > 0
+          ? Math.round((1 + (measured * 200) / (3.5 * safeWeight * safeDuration)) * 10) / 10
+          : 1,
+      workingMinutesUsed: Math.round(safeDuration * 10) / 10,
+      explanation: `Measured directly from your connected phone or watch (${measured} kcal active energy above resting). Displayed as an approximate range because wearable sensors still vary slightly.`,
+      isEstimate: false,
+      addToFoodBudget: false,
+    };
+  }
+
+  if (safeDuration <= 0) {
+    return {
+      estimatedCalories: 0,
+      minCalories: 0,
+      maxCalories: 0,
+      rangeLabel: 'about 0–0 kcal',
+      method: 'compendium_met',
+      sourceLabel: `Compendium of Physical Activities (code ${entry.codes[intensity]}, above resting)`,
+      compendiumCode: entry.codes[intensity],
+      effectiveMet: entry.mets[intensity],
+      workingMinutesUsed: 0,
+      explanation:
+        'Log at least 1 minute of activity to estimate active energy burned above resting.',
+      isEstimate: true,
+      addToFoodBudget: false,
+    };
+  }
+
+  const distanceKm =
     typeof input.distanceKm === 'number' &&
     Number.isFinite(input.distanceKm) &&
     input.distanceKm > 0
+      ? Math.min(500, input.distanceKm)
+      : null;
+  const gradeFraction =
+    typeof input.gradePercent === 'number' && Number.isFinite(input.gradePercent)
+      ? clamp(input.gradePercent, 0, 30) / 100
+      : 0;
+
+  let netKcal = 0;
+  let method: CalorieMethodSource = 'compendium_met';
+  let sourceLabel = `Compendium of Physical Activities (code ${entry.codes[intensity]}, above resting)`;
+  let compendiumCode: string | null = entry.codes[intensity];
+  let effectiveMet = entry.mets[intensity];
+  let workingMinutesUsed = safeDuration;
+  let explanation = '';
+
+  // Hierarchy 2: Distance & speed equations (ACSM Walking / Running, Cycling speed band)
+  if (
+    distanceKm !== null &&
+    (input.activityType === 'walking' ||
+      input.activityType === 'hiking' ||
+      input.activityType === 'running' ||
+      input.activityType === 'treadmill')
   ) {
-    kcal = Math.max(kcal, input.distanceKm * weight * 0.95);
+    const speedKmH = (distanceKm / safeDuration) * 60;
+    const speedMPerMin = (distanceKm * 1000) / safeDuration;
+    const useRunningEq =
+      (input.activityType === 'running' || input.activityType === 'treadmill') && speedKmH >= 6.4;
+
+    const netVo2 = useRunningEq
+      ? 0.2 * speedMPerMin + 0.9 * speedMPerMin * gradeFraction
+      : 0.1 * speedMPerMin + 1.8 * speedMPerMin * gradeFraction;
+    netKcal = ((netVo2 * safeWeight) / 1000) * 5 * safeDuration;
+    effectiveMet = Math.round((1 + netVo2 / 3.5) * 10) / 10;
+    compendiumCode = null;
+    method = useRunningEq ? 'acsm_running' : 'acsm_walking';
+    sourceLabel = useRunningEq
+      ? 'ACSM running equation (above resting)'
+      : 'ACSM walking equation (above resting)';
+    explanation = `Calculated from ${distanceKm.toFixed(1)} km in ${Math.round(safeDuration)} min (${speedKmH.toFixed(1)} km/h) at ${Math.round(safeWeight * 10) / 10} kg using the ${useRunningEq ? 'ACSM Running' : 'ACSM Walking'} equation with resting metabolism (1.0 MET) subtracted.`;
+  } else if (distanceKm !== null && input.activityType === 'cycling') {
+    const speedKmH = (distanceKm / safeDuration) * 60;
+    const band = cyclingBandFromSpeedKmH(speedKmH);
+    effectiveMet = band.met;
+    compendiumCode = band.code;
+    netKcal = ((effectiveMet - 1) * 3.5 * safeWeight * safeDuration) / 200;
+    method = 'cycling_speed_band';
+    sourceLabel = `Compendium cycling speed band (${band.code}, above resting)`;
+    explanation = `Estimated from ${speedKmH.toFixed(1)} km/h average cycling speed using Compendium code ${band.code} (${band.met} METs) above resting at ${Math.round(safeWeight * 10) / 10} kg.`;
+  } else if (input.activityType === 'strength') {
+    // Hierarchy 4: Strength MET applied ONLY to active working time (sets + short recovery), never wall-clock stay
+    const rawWorkingMin =
+      typeof input.explicitWorkingMinutes === 'number' &&
+      Number.isFinite(input.explicitWorkingMinutes) &&
+      input.explicitWorkingMinutes > 0
+        ? clamp(input.explicitWorkingMinutes, 1, safeDuration)
+        : typeof input.workingSetsCount === 'number' &&
+            Number.isFinite(input.workingSetsCount) &&
+            input.workingSetsCount > 0
+          ? clamp(input.workingSetsCount * 2.2, 1, safeDuration * 0.75)
+          : clamp(safeDuration * 0.45, 1, safeDuration);
+    workingMinutesUsed = Math.round(rawWorkingMin * 10) / 10;
+    netKcal = ((effectiveMet - 1) * 3.5 * safeWeight * workingMinutesUsed) / 200;
+    method = 'strength_working_time';
+    sourceLabel = `Compendium resistance MET (${compendiumCode}, working time only)`;
+    explanation = `Applied Compendium code ${compendiumCode} (${effectiveMet} METs) above resting to ~${workingMinutesUsed} active working minutes (not full ${Math.round(safeDuration)} min wall-clock gym time) at ${Math.round(safeWeight * 10) / 10} kg.`;
+  } else {
+    // Hierarchy 3: Compendium of Physical Activities MET by activity & intensity
+    netKcal = ((effectiveMet - 1) * 3.5 * safeWeight * safeDuration) / 200;
+    explanation = `Estimated from ${entry.label} (${intensity} effort, Compendium code ${compendiumCode}, ${effectiveMet} METs) above resting 1.0 MET over ${Math.round(safeDuration)} min at ${Math.round(safeWeight * 10) / 10} kg.`;
   }
 
+  const estimatedCalories = Math.max(0, Math.round(netKcal));
+  const minCalories = Math.max(0, Math.round(netKcal * 0.85));
+  const maxCalories = Math.max(minCalories, Math.round(netKcal * 1.15));
+
   return {
-    estimatedCalories: Math.max(1, Math.round(kcal)),
+    estimatedCalories,
+    minCalories,
+    maxCalories,
+    rangeLabel: `about ${minCalories.toLocaleString()}–${maxCalories.toLocaleString()} kcal`,
+    method,
+    sourceLabel,
+    compendiumCode,
+    effectiveMet,
+    workingMinutesUsed: Math.round(workingMinutesUsed * 10) / 10,
+    explanation,
     isEstimate: true,
     addToFoodBudget: false,
   };
+}
+
+/**
+ * Estimates active energy expenditure above resting for cardio & recreational activities.
+ * Delegates to estimateActivityCaloriesBurned. NEVER added to eating budget.
+ * [NEEDS TRAINER REVIEW] [NEEDS DIETITIAN REVIEW]
+ */
+export function estimateCardioCaloriesBurned(
+  input: ActivityCalorieEstimateInput,
+): ActivityCalorieEstimateResult {
+  return estimateActivityCaloriesBurned(input);
 }
 
 export type WeightUnit = 'kg' | 'lb';

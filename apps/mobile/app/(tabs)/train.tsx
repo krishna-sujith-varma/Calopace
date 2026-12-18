@@ -16,8 +16,9 @@ import {
 } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
 import {
+  ACTIVITY_COMPENDIUM_TABLE,
   computeRestTimerRemainingSec,
-  estimateCardioCaloriesBurned,
+  estimateActivityCaloriesBurned,
   kgToDisplayWeight,
   nextTarget,
   recommendSplit,
@@ -25,6 +26,8 @@ import {
   stepWeightKg,
   suggestNextWorkoutType,
   summarizeWorkoutSessionAndPrs,
+  type ActivityCalorieEstimateResult,
+  type ActivityIntensity,
   type CardioActivityType,
   type ExerciseMechanic,
   type SessionSummaryAndPrResult,
@@ -45,6 +48,9 @@ import {
 } from '@/components/workout/ActiveExerciseCard';
 import { WorkoutSummaryModal } from '@/components/workout/WorkoutSummaryModal';
 import { PastSessionModal } from '@/components/workout/PastSessionModal';
+import { CardioActivityPickerModal } from '@/components/workout/CardioActivityPickerModal';
+import { CalorieMethodModal } from '@/components/workout/CalorieMethodModal';
+import { getHealthStepStatus } from '@/lib/health';
 import { useTheme } from '@/theme';
 import { inferExerciseMechanic } from '@/lib/catalog';
 import { getCuratedExerciseById, type CuratedExerciseItem } from '@/lib/exerciseSearch';
@@ -80,6 +86,7 @@ import {
 } from '@/lib/syncEngine';
 import { useAuthStore } from '@/stores/authStore';
 import {
+  useProgressStore,
   useWorkoutStore,
   type PersistedSessionSummary,
   type PersistedWorkoutSet,
@@ -109,13 +116,18 @@ const MORE_WORKOUT_TYPES = [
 ] as const;
 const STALE_WORKOUT_IDLE_MS = 6 * 60 * 60 * 1000;
 
-const CARDIO_ACTIVITIES: Array<{ id: CardioActivityType; label: string; hasDistance: boolean }> = [
-  { id: 'walking', label: 'Walking', hasDistance: true },
-  { id: 'running', label: 'Running', hasDistance: true },
-  { id: 'cycling', label: 'Cycling', hasDistance: true },
-  { id: 'swimming', label: 'Swimming', hasDistance: true },
-  { id: 'yoga', label: 'Yoga', hasDistance: false },
-  { id: 'sports', label: 'Sports', hasDistance: false },
+const QUICK_CARDIO_CHIPS: CardioActivityType[] = [
+  'walking',
+  'running',
+  'cycling',
+  'cricket',
+  'badminton',
+  'football',
+];
+const INTENSITY_OPTIONS: Array<{ id: ActivityIntensity; label: string }> = [
+  { id: 'easy', label: 'Easy' },
+  { id: 'moderate', label: 'Moderate' },
+  { id: 'vigorous', label: 'Vigorous' },
 ];
 
 function makeLocalId(prefix: string): string {
@@ -193,8 +205,19 @@ export default function TrainScreen() {
   const [quickPerSetKg, setQuickPerSetKg] = useState<number[]>([40, 40, 40]);
 
   const [cardioType, setCardioType] = useState<CardioActivityType>('running');
+  const [cardioIntensity, setCardioIntensity] = useState<ActivityIntensity>('moderate');
   const [cardioDuration, setCardioDuration] = useState('30');
   const [cardioDistance, setCardioDistance] = useState('5');
+  const [cardioPickerOpen, setCardioPickerOpen] = useState(false);
+  const [measuredActiveKcal, setMeasuredActiveKcal] = useState<number | null>(null);
+  const [methodModalEstimate, setMethodModalEstimate] = useState<{
+    estimate: ActivityCalorieEstimateResult;
+    label: string;
+  } | null>(null);
+
+  const weightEntries = useProgressStore((s) => s.weightEntries);
+  const currentUserWeightKg =
+    weightEntries[weightEntries.length - 1]?.weightKg ?? profile?.weight_kg ?? 70;
 
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [restAlertOptInVisible, setRestAlertOptInVisible] = useState(false);
@@ -219,6 +242,20 @@ export default function TrainScreen() {
       void loadAllUserActivityFromLocalDb(user.id);
     }
   }, [user?.id]);
+
+  useEffect(() => {
+    let active = true;
+    void getHealthStepStatus()
+      .then((res) => {
+        if (active && res.measuredActiveCaloriesToday && res.measuredActiveCaloriesToday > 0) {
+          setMeasuredActiveKcal(res.measuredActiveCaloriesToday);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Rehydrate draft cards when resuming an active incomplete session
   useEffect(() => {
@@ -1794,137 +1831,235 @@ export default function TrainScreen() {
             </GlassCard>
           )}
 
-          {/* Cardio Quick Log (Estimate-Only Burn, Never Added To Eating Budget) */}
-          <GlassCard style={styles.sectionCard}>
-            <View style={styles.sectionTitleRow}>
-              <Activity color={colors.primary} size={20} />
-              <Text style={[typography.titleMd, { color: colors.textPrimary }]}>
-                Cardio & Activities
-              </Text>
-            </View>
-            <View style={styles.presetsRow}>
-              {CARDIO_ACTIVITIES.map((act) => {
-                const active = cardioType === act.id;
-                return (
+          {/* Cardio & Activities (4-Tier Burn Hierarchy, Never Added To Eating Budget) */}
+          {(() => {
+            const activeMeta =
+              ACTIVITY_COMPENDIUM_TABLE[cardioType] ?? ACTIVITY_COMPENDIUM_TABLE.other;
+            const liveCardioEstimate = estimateActivityCaloriesBurned({
+              activityType: cardioType,
+              durationMinutes: Math.max(1, Number.parseInt(cardioDuration, 10) || 20),
+              weightKg: currentUserWeightKg,
+              distanceKm: activeMeta.hasDistance ? Number.parseFloat(cardioDistance) || null : null,
+              intensity: cardioIntensity,
+              measuredActiveCalories: measuredActiveKcal,
+            });
+            return (
+              <GlassCard style={styles.sectionCard}>
+                <View style={styles.sectionTitleRow}>
+                  <Activity color={colors.primary} size={20} />
+                  <Text style={[typography.titleMd, { color: colors.textPrimary, flex: 1 }]}>
+                    Cardio & Activities
+                  </Text>
                   <TouchableOpacity
-                    key={act.id}
-                    onPress={() => setCardioType(act.id)}
+                    onPress={() => setCardioPickerOpen(true)}
+                    accessibilityRole="button"
+                    accessibilityLabel="Browse all cardio activities"
                     style={[
-                      styles.presetChip,
+                      styles.changeSplitBtn,
                       {
+                        borderColor: colors.outlineVariant,
                         borderRadius: radius.pill,
-                        borderColor: active ? colors.primary : colors.outlineVariant,
-                        backgroundColor: active ? colors.primary : colors.surfaceContainer,
                       },
                     ]}
                   >
                     <Text
-                      style={[
-                        typography.labelSm,
-                        { color: active ? colors.onPrimary : colors.textPrimary },
-                      ]}
+                      style={[typography.labelSm, { color: colors.primary, fontWeight: '700' }]}
                     >
-                      {act.label}
+                      All activities
                     </Text>
                   </TouchableOpacity>
-                );
-              })}
-            </View>
-
-            <View style={styles.cardioInputs}>
-              <View style={styles.cardioFieldWrap}>
-                <Text style={[typography.labelSm, { color: colors.textSecondary }]}>
-                  Duration (min)
-                </Text>
-                <TextInput
-                  value={cardioDuration}
-                  onChangeText={setCardioDuration}
-                  keyboardType="number-pad"
-                  placeholder="30"
-                  placeholderTextColor={colors.outline}
-                  accessibilityLabel="Cardio duration minutes"
-                  style={[
-                    styles.cardioInput,
-                    { color: colors.textPrimary, borderColor: colors.outlineVariant },
-                  ]}
-                />
-              </View>
-              {CARDIO_ACTIVITIES.find((a) => a.id === cardioType)?.hasDistance && (
-                <View style={styles.cardioFieldWrap}>
-                  <Text style={[typography.labelSm, { color: colors.textSecondary }]}>
-                    Distance (km)
-                  </Text>
-                  <TextInput
-                    value={cardioDistance}
-                    onChangeText={setCardioDistance}
-                    keyboardType="decimal-pad"
-                    placeholder="5"
-                    placeholderTextColor={colors.outline}
-                    accessibilityLabel="Cardio distance km"
-                    style={[
-                      styles.cardioInput,
-                      { color: colors.textPrimary, borderColor: colors.outlineVariant },
-                    ]}
-                  />
                 </View>
-              )}
-              <TouchableOpacity
-                onPress={() => {
-                  if (!user?.id) return;
-                  void logCardioOffline({
-                    userId: user.id,
-                    activityType: cardioType,
-                    durationMinutes: Math.max(1, Number.parseInt(cardioDuration, 10) || 20),
-                    distanceKm: Number.parseFloat(cardioDistance) || null,
-                    weightKg: profile?.weight_kg ?? 70,
-                  });
-                }}
-                accessibilityRole="button"
-                accessibilityLabel="Log cardio activity"
-                style={[
-                  styles.logCardioBtn,
-                  { backgroundColor: colors.primary, borderRadius: radius.pill },
-                ]}
-              >
-                <Text style={[typography.labelLg, { color: colors.onPrimary, fontWeight: '800' }]}>
-                  Log activity
-                </Text>
-              </TouchableOpacity>
-            </View>
 
-            {!hideCalorieMetrics && (
-              <Text style={[typography.labelSm, { color: colors.outline }]}>
-                Estimated burn:{' '}
-                {
-                  estimateCardioCaloriesBurned({
-                    activityType: cardioType,
-                    durationMinutes: Math.max(1, Number.parseInt(cardioDuration, 10) || 20),
-                    weightKg: profile?.weight_kg ?? 70,
-                    distanceKm: Number.parseFloat(cardioDistance) || null,
-                  }).estimatedCalories
-                }{' '}
-                kcal est. (informational only — not added to food budget)
-              </Text>
-            )}
+                <View style={styles.presetsRow}>
+                  {(QUICK_CARDIO_CHIPS.includes(cardioType)
+                    ? QUICK_CARDIO_CHIPS
+                    : [cardioType, ...QUICK_CARDIO_CHIPS.slice(0, 5)]
+                  ).map((id) => {
+                    const entry = ACTIVITY_COMPENDIUM_TABLE[id] ?? ACTIVITY_COMPENDIUM_TABLE.other;
+                    const active = cardioType === id;
+                    return (
+                      <TouchableOpacity
+                        key={id}
+                        onPress={() => setCardioType(id)}
+                        style={[
+                          styles.presetChip,
+                          {
+                            borderRadius: radius.pill,
+                            borderColor: active ? colors.primary : colors.outlineVariant,
+                            backgroundColor: active ? colors.primary : colors.surfaceContainer,
+                          },
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            typography.labelSm,
+                            { color: active ? colors.onPrimary : colors.textPrimary },
+                          ]}
+                        >
+                          {entry.label}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
 
-            {cardioLogs.slice(0, 3).map((c) => (
-              <View key={c.id} style={styles.cardioLogItem}>
-                <Text style={[typography.bodySm, { color: colors.textPrimary, flex: 1 }]}>
-                  {c.activityType} • {c.durationMinutes} min
-                  {c.distanceKm ? ` • ${c.distanceKm} km` : ''}
-                  {!hideCalorieMetrics ? ` • ${c.estimatedCalories} kcal est.` : ''}
-                </Text>
-                <TouchableOpacity
-                  onPress={() => user?.id && void deleteCardioLogOffline(user.id, c.id)}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Delete cardio ${c.activityType}`}
-                  style={styles.iconBtn48}
-                >
-                  <Trash2 color={colors.outline} size={15} />
-                </TouchableOpacity>
-              </View>
-            ))}
-          </GlassCard>
+                <View style={styles.presetsRow}>
+                  {INTENSITY_OPTIONS.map((opt) => {
+                    const active = cardioIntensity === opt.id;
+                    return (
+                      <TouchableOpacity
+                        key={opt.id}
+                        onPress={() => setCardioIntensity(opt.id)}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Intensity ${opt.label}`}
+                        style={[
+                          styles.presetChip,
+                          {
+                            borderRadius: radius.pill,
+                            borderColor: active ? colors.primary : colors.outlineVariant,
+                            backgroundColor: active
+                              ? colors.primaryContainer
+                              : colors.surfaceContainer,
+                          },
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            typography.labelSm,
+                            {
+                              color: active ? colors.onPrimaryContainer : colors.textSecondary,
+                              fontWeight: active ? '700' : '500',
+                            },
+                          ]}
+                        >
+                          {opt.label}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+
+                <View style={styles.cardioInputs}>
+                  <View style={styles.cardioFieldWrap}>
+                    <Text style={[typography.labelSm, { color: colors.textSecondary }]}>
+                      Duration (min)
+                    </Text>
+                    <TextInput
+                      value={cardioDuration}
+                      onChangeText={setCardioDuration}
+                      keyboardType="number-pad"
+                      placeholder="30"
+                      placeholderTextColor={colors.outline}
+                      accessibilityLabel="Cardio duration minutes"
+                      style={[
+                        styles.cardioInput,
+                        { color: colors.textPrimary, borderColor: colors.outlineVariant },
+                      ]}
+                    />
+                  </View>
+                  {activeMeta.hasDistance && (
+                    <View style={styles.cardioFieldWrap}>
+                      <Text style={[typography.labelSm, { color: colors.textSecondary }]}>
+                        Distance (km)
+                      </Text>
+                      <TextInput
+                        value={cardioDistance}
+                        onChangeText={setCardioDistance}
+                        keyboardType="decimal-pad"
+                        placeholder="5"
+                        placeholderTextColor={colors.outline}
+                        accessibilityLabel="Cardio distance km"
+                        style={[
+                          styles.cardioInput,
+                          { color: colors.textPrimary, borderColor: colors.outlineVariant },
+                        ]}
+                      />
+                    </View>
+                  )}
+                  <TouchableOpacity
+                    onPress={() => {
+                      if (!user?.id) return;
+                      void logCardioOffline({
+                        userId: user.id,
+                        activityType: cardioType,
+                        durationMinutes: Math.max(1, Number.parseInt(cardioDuration, 10) || 20),
+                        distanceKm: activeMeta.hasDistance
+                          ? Number.parseFloat(cardioDistance) || null
+                          : null,
+                        weightKg: currentUserWeightKg,
+                        intensity: cardioIntensity,
+                        measuredActiveCalories: measuredActiveKcal,
+                      });
+                    }}
+                    accessibilityRole="button"
+                    accessibilityLabel="Log cardio activity"
+                    style={[
+                      styles.logCardioBtn,
+                      { backgroundColor: colors.primary, borderRadius: radius.pill },
+                    ]}
+                  >
+                    <Text
+                      style={[typography.labelLg, { color: colors.onPrimary, fontWeight: '800' }]}
+                    >
+                      Log activity
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+
+                {!hideCalorieMetrics && (
+                  <View style={{ gap: 6 }}>
+                    <Text
+                      style={[typography.labelMd, { color: colors.textPrimary, fontWeight: '700' }]}
+                    >
+                      Active burn: {liveCardioEstimate.rangeLabel} (above resting)
+                    </Text>
+                    <Text style={[typography.labelSm, { color: colors.outline }]}>
+                      Source: {liveCardioEstimate.sourceLabel} · not added to food budget
+                    </Text>
+                    <TouchableOpacity
+                      onPress={() =>
+                        setMethodModalEstimate({
+                          estimate: liveCardioEstimate,
+                          label: activeMeta.label,
+                        })
+                      }
+                      accessibilityRole="button"
+                      accessibilityLabel="How is this calculated?"
+                      style={{ minHeight: 48, justifyContent: 'center', alignSelf: 'flex-start' }}
+                    >
+                      <Text
+                        style={[typography.labelSm, { color: colors.primary, fontWeight: '700' }]}
+                      >
+                        How is this calculated?
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
+                )}
+
+                {cardioLogs.slice(0, 3).map((c) => {
+                  const entryLabel =
+                    ACTIVITY_COMPENDIUM_TABLE[c.activityType]?.label ?? c.activityType;
+                  return (
+                    <View key={c.id} style={styles.cardioLogItem}>
+                      <Text style={[typography.bodySm, { color: colors.textPrimary, flex: 1 }]}>
+                        {entryLabel} · {c.durationMinutes} min
+                        {c.distanceKm ? ` · ${c.distanceKm} km` : ''}
+                        {!hideCalorieMetrics ? ` · ${c.rangeLabel}` : ''}
+                      </Text>
+                      <TouchableOpacity
+                        onPress={() => user?.id && void deleteCardioLogOffline(user.id, c.id)}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Delete cardio ${c.activityType}`}
+                        style={styles.iconBtn48}
+                      >
+                        <Trash2 color={colors.outline} size={15} />
+                      </TouchableOpacity>
+                    </View>
+                  );
+                })}
+              </GlassCard>
+            );
+          })()}
 
           {/* Workout History */}
           <GlassCard style={styles.sectionCard}>
@@ -2033,6 +2168,11 @@ export default function TrainScreen() {
         sessionName={finishedSessionName}
         weightUnit={weightUnit}
         summary={finishedSummary}
+        userWeightKg={currentUserWeightKg}
+        hideCalorieMetrics={hideCalorieMetrics}
+        onExplainCalories={(est) =>
+          setMethodModalEstimate({ estimate: est, label: finishedSessionName })
+        }
         onSaveRoutine={async (rName) => {
           if (!user?.id) return;
           await saveWorkoutRoutineOffline(user.id, {
@@ -2052,6 +2192,20 @@ export default function TrainScreen() {
           setSummaryModalOpen(false);
           setFinishedSummary(null);
         }}
+      />
+
+      <CardioActivityPickerModal
+        visible={cardioPickerOpen}
+        selectedActivity={cardioType}
+        onSelect={(act) => setCardioType(act)}
+        onClose={() => setCardioPickerOpen(false)}
+      />
+
+      <CalorieMethodModal
+        visible={Boolean(methodModalEstimate)}
+        estimate={methodModalEstimate?.estimate}
+        activityLabel={methodModalEstimate?.label}
+        onClose={() => setMethodModalEstimate(null)}
       />
 
       {/* Past Session Editor + Copy + Delete + Undo */}

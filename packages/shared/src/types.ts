@@ -17,8 +17,32 @@ export type AllergenType =
   'peanuts' | 'tree_nuts' | 'dairy' | 'eggs' | 'gluten' | 'soy' | 'fish' | 'shellfish' | 'sesame';
 export type WeightUnit = 'kg' | 'lb';
 export type WeighInFrequency = 'daily' | 'weekly' | 'monthly' | 'when_remember';
+export type ActivityIntensity = 'easy' | 'moderate' | 'vigorous';
 export type CardioActivityType =
-  'walking' | 'running' | 'cycling' | 'swimming' | 'yoga' | 'sports' | 'other';
+  | 'walking'
+  | 'running'
+  | 'treadmill'
+  | 'cycling'
+  | 'swimming'
+  | 'rowing'
+  | 'elliptical'
+  | 'stair_climber'
+  | 'jump_rope'
+  | 'hiking'
+  | 'hiit'
+  | 'yoga'
+  | 'pilates'
+  | 'dance'
+  | 'zumba'
+  | 'martial_arts'
+  | 'football'
+  | 'cricket'
+  | 'badminton'
+  | 'basketball'
+  | 'tennis'
+  | 'sports'
+  | 'strength'
+  | 'other';
 export type StepSource = 'health_connect' | 'healthkit' | 'manual';
 export type ConsentType = 'health_data' | 'ai_processing' | 'analytics';
 

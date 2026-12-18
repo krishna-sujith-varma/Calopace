@@ -1,5 +1,12 @@
 import { create } from 'zustand';
-import type { CardioActivityType, WeightUnit, WorkoutSet, WorkoutSetType } from '@calopace/engine';
+import type {
+  ActivityIntensity,
+  CalorieMethodSource,
+  CardioActivityType,
+  WeightUnit,
+  WorkoutSet,
+  WorkoutSetType,
+} from '@calopace/engine';
 import type { CuratedExerciseItem } from '../lib/exerciseSearch';
 import type { PendingProposalCard } from '../lib/easyLog';
 import type { LocalCheckinRow } from '../lib/syncTypes';
@@ -87,9 +94,18 @@ export interface PersistedCardioLog {
   id: string;
   day: string;
   activityType: CardioActivityType;
+  intensity: ActivityIntensity;
   durationMinutes: number;
   distanceKm: number | null;
   estimatedCalories: number;
+  minCalories: number;
+  maxCalories: number;
+  rangeLabel: string;
+  sourceLabel: string;
+  method: CalorieMethodSource;
+  explanation: string;
+  compendiumCode: string | null;
+  measuredActiveCalories: number | null;
   notes: string | null;
   createdAt: string;
 }

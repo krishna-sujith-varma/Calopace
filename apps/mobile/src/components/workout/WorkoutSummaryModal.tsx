@@ -10,7 +10,9 @@ import {
 } from 'react-native';
 import { Award, BookmarkPlus } from 'lucide-react-native';
 import {
+  estimateActivityCaloriesBurned,
   kgToDisplayWeight,
+  type ActivityCalorieEstimateResult,
   type SessionSummaryAndPrResult,
   type WeightUnit,
 } from '@calopace/engine';
@@ -21,6 +23,9 @@ interface WorkoutSummaryModalProps {
   sessionName: string;
   weightUnit: WeightUnit;
   summary: SessionSummaryAndPrResult | null;
+  userWeightKg?: number;
+  hideCalorieMetrics?: boolean;
+  onExplainCalories?: (estimate: ActivityCalorieEstimateResult) => void;
   onSaveRoutine: (routineName: string) => Promise<void>;
   onDone: () => void;
 }
@@ -35,6 +40,9 @@ export const WorkoutSummaryModal: React.FC<WorkoutSummaryModalProps> = ({
   sessionName,
   weightUnit,
   summary,
+  userWeightKg = 70,
+  hideCalorieMetrics = false,
+  onExplainCalories,
   onSaveRoutine,
   onDone,
 }) => {
@@ -45,6 +53,16 @@ export const WorkoutSummaryModal: React.FC<WorkoutSummaryModalProps> = ({
   if (!summary || summary.workingSetsCount <= 0) return null;
 
   const volumeDisplay = Math.round(kgToDisplayWeight(summary.totalVolumeKg, weightUnit));
+  const durationMinutes = Math.max(1, Math.round(summary.durationSec / 60));
+  const strengthBurn = !hideCalorieMetrics
+    ? estimateActivityCaloriesBurned({
+        activityType: 'strength',
+        durationMinutes,
+        weightKg: userWeightKg,
+        workingSetsCount: summary.workingSetsCount,
+        intensity: 'moderate',
+      })
+    : null;
 
   return (
     <Modal visible={visible} animationType="fade" transparent onRequestClose={onDone}>
@@ -107,6 +125,37 @@ export const WorkoutSummaryModal: React.FC<WorkoutSummaryModalProps> = ({
               </Text>
             </View>
           </View>
+
+          {strengthBurn && (
+            <View
+              style={{
+                backgroundColor: colors.surfaceContainer,
+                borderRadius: radius.md,
+                padding: 12,
+                gap: 4,
+              }}
+            >
+              <Text style={[typography.labelMd, { color: colors.textPrimary, fontWeight: '700' }]}>
+                Active burn estimate: {strengthBurn.rangeLabel} (above resting)
+              </Text>
+              <Text style={[typography.labelSm, { color: colors.outline }]}>
+                {strengthBurn.sourceLabel} · {strengthBurn.workingMinutesUsed} working min · not
+                added to food budget
+              </Text>
+              {onExplainCalories && (
+                <TouchableOpacity
+                  onPress={() => onExplainCalories(strengthBurn)}
+                  accessibilityRole="button"
+                  accessibilityLabel="How strength burn is calculated"
+                  style={{ minHeight: 48, justifyContent: 'center', alignSelf: 'flex-start' }}
+                >
+                  <Text style={[typography.labelSm, { color: colors.primary, fontWeight: '700' }]}>
+                    How is this calculated?
+                  </Text>
+                </TouchableOpacity>
+              )}
+            </View>
+          )}
 
           <ScrollView style={{ maxHeight: 190 }}>
             {summary.prs.length > 0 ? (

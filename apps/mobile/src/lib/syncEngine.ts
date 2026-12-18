@@ -3,11 +3,14 @@ import {
   computeRememberedFoodPortion,
   countPriorConsecutiveHighHungerDays,
   countRecentFlexDaysExcludingDate,
+  estimateActivityCaloriesBurned,
   estimateCardioCaloriesBurned,
   evaluateDailyCheckin,
   formatFoodTrustLabel,
   roundCalories,
   roundMacro,
+  type ActivityIntensity,
+  type CalorieMethodSource,
   type CardioActivityType,
   type DailyCheckinHistoryEntry,
   type DailyEnergyLevel,
@@ -539,16 +542,38 @@ export async function loadAllUserActivityFromLocalDb(
     activeDraftExercises,
     activeDraftUpdatedAtMs,
     activeRestTimer,
-    cardioLogs: cardioRows.map((c) => ({
-      id: c.id,
-      day: c.day,
-      activityType: c.activity_type,
-      durationMinutes: Number(c.duration_minutes),
-      distanceKm: c.distance_km !== null ? Number(c.distance_km) : null,
-      estimatedCalories: Number(c.estimated_calories),
-      notes: c.notes,
-      createdAt: c.created_at,
-    })),
+    cardioLogs: cardioRows.map((c) => {
+      const meta = parseCardioNotesMeta(c.notes);
+      const activityType = meta?.specificActivity ?? (c.activity_type as CardioActivityType);
+      const intensity: ActivityIntensity = meta?.intensity ?? 'moderate';
+      const fallbackEst = estimateActivityCaloriesBurned({
+        activityType,
+        durationMinutes: Number(c.duration_minutes),
+        weightKg: currentWeightKgForEst(),
+        distanceKm: c.distance_km !== null ? Number(c.distance_km) : null,
+        intensity,
+        measuredActiveCalories: meta?.measuredActiveCalories ?? null,
+      });
+      return {
+        id: c.id,
+        day: c.day,
+        activityType,
+        intensity,
+        durationMinutes: Number(c.duration_minutes),
+        distanceKm: c.distance_km !== null ? Number(c.distance_km) : null,
+        estimatedCalories: Number(c.estimated_calories),
+        minCalories: meta?.minCalories ?? fallbackEst.minCalories,
+        maxCalories: meta?.maxCalories ?? fallbackEst.maxCalories,
+        rangeLabel: meta?.rangeLabel ?? fallbackEst.rangeLabel,
+        sourceLabel: meta?.sourceLabel ?? fallbackEst.sourceLabel,
+        method: meta?.method ?? fallbackEst.method,
+        explanation: meta?.explanation ?? fallbackEst.explanation,
+        compendiumCode: meta?.compendiumCode ?? fallbackEst.compendiumCode,
+        measuredActiveCalories: meta?.measuredActiveCalories ?? null,
+        notes: meta?.userNote ?? c.notes,
+        createdAt: c.created_at,
+      };
+    }),
   });
 
   await refreshSyncPendingCount(userId);
@@ -1671,23 +1696,83 @@ export async function deleteWorkoutSessionOffline(
   return deleted;
 }
 
-/** Logs cardio / recreational activity offline with engine MET calorie estimate (never added to eating budget). */
+export interface CardioNotesMetaV1 {
+  v: 1;
+  specificActivity: CardioActivityType;
+  intensity: ActivityIntensity;
+  minCalories: number;
+  maxCalories: number;
+  rangeLabel: string;
+  sourceLabel: string;
+  method: CalorieMethodSource;
+  explanation: string;
+  compendiumCode: string | null;
+  measuredActiveCalories: number | null;
+  userNote?: string | null;
+}
+
+export function parseCardioNotesMeta(notes: string | null | undefined): CardioNotesMetaV1 | null {
+  if (!notes || !notes.startsWith('{')) return null;
+  try {
+    const parsed = JSON.parse(notes) as CardioNotesMetaV1;
+    if (parsed && parsed.v === 1 && parsed.specificActivity) {
+      return parsed;
+    }
+  } catch {
+    // Plain-text note fallback
+  }
+  return null;
+}
+
+function currentWeightKgForEst(): number {
+  const pWeight = useAuthStore.getState().profile?.weight_kg;
+  if (typeof pWeight === 'number' && Number.isFinite(pWeight) && pWeight > 0) return pWeight;
+  const entries = useProgressStore.getState().weightEntries;
+  const latest = entries[entries.length - 1]?.weightKg;
+  return typeof latest === 'number' && Number.isFinite(latest) && latest > 0 ? latest : 70;
+}
+
+/** Logs cardio / recreational activity offline with 4-tier active burn estimate (never added to eating budget). */
 export async function logCardioOffline(input: {
   userId: string;
   activityType: CardioActivityType;
   durationMinutes: number;
   distanceKm?: number | null;
   weightKg?: number;
+  intensity?: ActivityIntensity;
+  measuredActiveCalories?: number | null;
   notes?: string | null;
   day?: string;
 }): Promise<LocalCardioLogRow> {
   const ts = getNextIsoTimestamp();
-  const est = estimateCardioCaloriesBurned({
+  const est = estimateActivityCaloriesBurned({
     activityType: input.activityType,
     durationMinutes: input.durationMinutes,
-    weightKg: input.weightKg ?? 70,
+    weightKg: input.weightKg ?? currentWeightKgForEst(),
     distanceKm: input.distanceKm ?? null,
+    intensity: input.intensity ?? 'moderate',
+    measuredActiveCalories: input.measuredActiveCalories ?? null,
   });
+
+  const meta: CardioNotesMetaV1 = {
+    v: 1,
+    specificActivity: input.activityType,
+    intensity: input.intensity ?? 'moderate',
+    minCalories: est.minCalories,
+    maxCalories: est.maxCalories,
+    rangeLabel: est.rangeLabel,
+    sourceLabel: est.sourceLabel,
+    method: est.method,
+    explanation: est.explanation,
+    compendiumCode: est.compendiumCode,
+    measuredActiveCalories:
+      typeof input.measuredActiveCalories === 'number' &&
+      Number.isFinite(input.measuredActiveCalories) &&
+      input.measuredActiveCalories > 0
+        ? Math.round(input.measuredActiveCalories)
+        : null,
+    userNote: input.notes?.trim() || null,
+  };
 
   const row: LocalCardioLogRow = {
     id: generateUuid(),
@@ -1700,7 +1785,7 @@ export async function logCardioOffline(input: {
         ? Math.round(input.distanceKm * 100) / 100
         : null,
     estimated_calories: est.estimatedCalories,
-    notes: input.notes?.trim() || null,
+    notes: JSON.stringify(meta),
     created_at: ts,
     updated_at: ts,
     deleted_at: null,
