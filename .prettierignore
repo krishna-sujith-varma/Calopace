@@ -6,3 +6,5 @@ backups/
 seed/original/
 supabase/.temp/
 apps/mobile/expo-env.d.ts
+docs/SEARCH_BENCHMARK.md
+docs/EXERCISE_BENCHMARK.md

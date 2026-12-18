@@ -37,6 +37,7 @@ import {
   setSyncMeta,
   softDeleteLocalRowAndEnqueue,
   writeLocalRowAndEnqueue,
+  writeLocalRowsAndEnqueue,
   type TableRowMap,
 } from './localDb';
 import {
@@ -931,15 +932,19 @@ export async function logWeeklyCheckInOffline(input: {
   return row;
 }
 
-export async function logWorkoutSetOffline(input: {
-  userId: string;
+export interface BatchWorkoutSetInput {
   exerciseId: string;
   weightKg: number;
   reps: number;
   rpe?: number | null;
+}
+
+export async function logWorkoutSetsBatchOffline(input: {
+  userId: string;
+  sets: ReadonlyArray<BatchWorkoutSetInput>;
   sessionId?: string;
   sessionName?: string;
-}): Promise<{ session: LocalWorkoutSessionRow; setLog: LocalSetLogRow }> {
+}): Promise<{ session: LocalWorkoutSessionRow; setLogs: LocalSetLogRow[] }> {
   const todayDay = getLocalDayString();
   const sessions = await queryActiveUserRows('workout_sessions', input.userId, {
     orderBy: 'started_at DESC',
@@ -967,31 +972,64 @@ export async function logWorkoutSetOffline(input: {
     useWorkoutStore.getState().setActiveSessionId(session.id);
   }
 
+  if (input.sets.length === 0) {
+    return { session, setLogs: [] };
+  }
+
   const existingSets = (
     await queryActiveUserRows('set_logs', input.userId, { orderBy: 'set_number ASC' })
   ).filter((s) => s.session_id === session.id);
-  const nextSetNumber =
+  let nextSetNumber =
     existingSets.length > 0 ? Math.max(...existingSets.map((s) => s.set_number)) + 1 : 1;
 
-  const setTs = getNextIsoTimestamp();
-  const setLog: LocalSetLogRow = {
-    id: generateUuid(),
-    session_id: session.id,
-    user_id: input.userId,
-    exercise_id: input.exerciseId,
-    set_number: nextSetNumber,
-    weight_kg: Math.max(-300, Math.min(1000, Math.round(input.weightKg * 100) / 100)),
-    reps: Math.max(0, Math.round(input.reps)),
-    rpe: input.rpe !== undefined && input.rpe !== null ? Math.round(input.rpe * 10) / 10 : null,
-    created_at: setTs,
-    updated_at: setTs,
-    deleted_at: null,
-  };
+  const setLogs: LocalSetLogRow[] = input.sets.map((s) => {
+    const setTs = getNextIsoTimestamp();
+    const row: LocalSetLogRow = {
+      id: generateUuid(),
+      session_id: session.id,
+      user_id: input.userId,
+      exercise_id: s.exerciseId,
+      set_number: nextSetNumber,
+      weight_kg: Math.max(-300, Math.min(1000, Math.round(s.weightKg * 100) / 100)),
+      reps: Math.max(0, Math.round(s.reps)),
+      rpe: s.rpe !== undefined && s.rpe !== null ? Math.round(s.rpe * 10) / 10 : null,
+      created_at: setTs,
+      updated_at: setTs,
+      deleted_at: null,
+    };
+    nextSetNumber += 1;
+    return row;
+  });
 
-  await writeLocalRowAndEnqueue('set_logs', setLog, 'upsert');
+  await writeLocalRowsAndEnqueue('set_logs', setLogs, 'upsert');
   await loadAllUserActivityFromLocalDb(input.userId, todayDay);
   triggerBackgroundFlush(input.userId);
-  return { session, setLog };
+  return { session, setLogs };
+}
+
+export async function logWorkoutSetOffline(input: {
+  userId: string;
+  exerciseId: string;
+  weightKg: number;
+  reps: number;
+  rpe?: number | null;
+  sessionId?: string;
+  sessionName?: string;
+}): Promise<{ session: LocalWorkoutSessionRow; setLog: LocalSetLogRow }> {
+  const { session, setLogs } = await logWorkoutSetsBatchOffline({
+    userId: input.userId,
+    sessionId: input.sessionId,
+    sessionName: input.sessionName,
+    sets: [
+      {
+        exerciseId: input.exerciseId,
+        weightKg: input.weightKg,
+        reps: input.reps,
+        rpe: input.rpe,
+      },
+    ],
+  });
+  return { session, setLog: setLogs[0]! };
 }
 
 export async function deleteWorkoutSetOffline(userId: string, setId: string): Promise<boolean> {

@@ -65,6 +65,7 @@ import {
   loadAllUserActivityFromLocalDb,
   logCardioOffline,
   logWorkoutSetOffline,
+  logWorkoutSetsBatchOffline,
   parseSessionNotesMeta,
   renameWorkoutSessionOffline,
   restoreDeletedRecordOffline,
@@ -673,37 +674,34 @@ export default function TrainScreen() {
     if (!card || prev.length === 0) return;
 
     const nowMsVal = Date.now();
-    const filledSets: WorkoutDraftSetRow[] = [];
-    for (const p of prev) {
-      let persistedSetId: string | undefined;
-      if (user?.id) {
-        const repsToStore =
-          card.setType === 'timed' || card.setType === 'distance_duration'
-            ? (p.durationSec ?? p.reps)
-            : p.reps;
-        const { setLog } = await logWorkoutSetOffline({
-          userId: user.id,
-          sessionId: activeSessionId,
-          sessionName: activeSessionName ?? 'Workout',
+    const isTimedType = card.setType === 'timed' || card.setType === 'distance_duration';
+    const persistedIds: string[] = [];
+    if (user?.id) {
+      const { setLogs } = await logWorkoutSetsBatchOffline({
+        userId: user.id,
+        sessionId: activeSessionId,
+        sessionName: activeSessionName ?? 'Workout',
+        sets: prev.map((p) => ({
           exerciseId: card.exerciseId,
           weightKg: p.weightKg,
-          reps: repsToStore,
-        });
-        persistedSetId = setLog.id;
-      }
-      filledSets.push({
-        localId: makeLocalId('set'),
-        weightKg: p.weightKg,
-        reps: p.reps,
-        durationSec: p.durationSec ?? 45,
-        distanceKm: p.distanceKm ?? 1,
-        rpe: null,
-        isWarmup: false,
-        completed: true,
-        completedAtMs: nowMsVal,
-        persistedSetId,
+          reps: isTimedType ? (p.durationSec ?? p.reps) : p.reps,
+        })),
       });
+      persistedIds.push(...setLogs.map((row) => row.id));
     }
+
+    const filledSets: WorkoutDraftSetRow[] = prev.map((p, idx) => ({
+      localId: makeLocalId('set'),
+      weightKg: p.weightKg,
+      reps: p.reps,
+      durationSec: p.durationSec ?? 45,
+      distanceKm: p.distanceKm ?? 1,
+      rpe: null,
+      isWarmup: false,
+      completed: true,
+      completedAtMs: nowMsVal,
+      persistedSetId: persistedIds[idx],
+    }));
 
     if (!reduceMotion) void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     if (loggingMode === 'live') {
@@ -720,29 +718,36 @@ export default function TrainScreen() {
     const card = draftCards.find((c) => c.exerciseId === exId);
     if (!card) return;
     const nowMsVal = Date.now();
-    const updatedSets: WorkoutDraftSetRow[] = [];
-    for (const s of card.sets) {
-      if (s.completed) {
-        updatedSets.push(s);
-        continue;
-      }
-      let persistedSetId = s.persistedSetId;
-      if (user?.id && !persistedSetId) {
-        const repsToStore =
-          card.setType === 'timed' || card.setType === 'distance_duration' ? s.durationSec : s.reps;
-        const { setLog } = await logWorkoutSetOffline({
-          userId: user.id,
-          sessionId: activeSessionId,
-          sessionName: activeSessionName ?? 'Workout',
+    const isTimedType = card.setType === 'timed' || card.setType === 'distance_duration';
+    const toPersist = card.sets.filter((s) => !s.completed && !s.persistedSetId);
+    const persistedIdByLocalId = new Map<string, string>();
+    if (user?.id && toPersist.length > 0) {
+      const { setLogs } = await logWorkoutSetsBatchOffline({
+        userId: user.id,
+        sessionId: activeSessionId,
+        sessionName: activeSessionName ?? 'Workout',
+        sets: toPersist.map((s) => ({
           exerciseId: card.exerciseId,
           weightKg: s.weightKg,
-          reps: repsToStore,
+          reps: isTimedType ? s.durationSec : s.reps,
           rpe: s.rpe,
-        });
-        persistedSetId = setLog.id;
-      }
-      updatedSets.push({ ...s, completed: true, completedAtMs: nowMsVal, persistedSetId });
+        })),
+      });
+      toPersist.forEach((s, idx) => {
+        const saved = setLogs[idx];
+        if (saved) persistedIdByLocalId.set(s.localId, saved.id);
+      });
     }
+    const updatedSets: WorkoutDraftSetRow[] = card.sets.map((s) =>
+      s.completed
+        ? s
+        : {
+            ...s,
+            completed: true,
+            completedAtMs: nowMsVal,
+            persistedSetId: s.persistedSetId ?? persistedIdByLocalId.get(s.localId),
+          },
+    );
     if (!reduceMotion) void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     const nextCards = draftCards.map((c) =>
       c.exerciseId === exId ? { ...c, sets: updatedSets } : c,
@@ -769,35 +774,37 @@ export default function TrainScreen() {
     const card = draftCards.find((c) => c.exerciseId === quickLogExerciseId);
     if (!card) return;
     const nowMsVal = Date.now();
-    const newSets: WorkoutDraftSetRow[] = [];
-    for (let i = 0; i < quickSetsCount; i += 1) {
+    const isTimedType = card.setType === 'timed' || card.setType === 'distance_duration';
+    const plannedWeights = Array.from({ length: quickSetsCount }, (_, i) => {
       const wKg = quickDiffWeights ? (quickPerSetKg[i] ?? quickWeightKg) : quickWeightKg;
-      const isTimedType = card.setType === 'timed' || card.setType === 'distance_duration';
-      let persistedSetId: string | undefined;
-      if (user?.id) {
-        const { setLog } = await logWorkoutSetOffline({
-          userId: user.id,
-          sessionId: activeSessionId,
-          sessionName: activeSessionName ?? 'Workout',
+      return card.setType === 'bodyweight' || isTimedType ? 0 : wKg;
+    });
+    const persistedIds: string[] = [];
+    if (user?.id && plannedWeights.length > 0) {
+      const { setLogs } = await logWorkoutSetsBatchOffline({
+        userId: user.id,
+        sessionId: activeSessionId,
+        sessionName: activeSessionName ?? 'Workout',
+        sets: plannedWeights.map((w) => ({
           exerciseId: card.exerciseId,
-          weightKg: card.setType === 'bodyweight' || isTimedType ? 0 : wKg,
+          weightKg: w,
           reps: quickReps,
-        });
-        persistedSetId = setLog.id;
-      }
-      newSets.push({
-        localId: makeLocalId('set'),
-        weightKg: card.setType === 'bodyweight' || isTimedType ? 0 : wKg,
-        reps: isTimedType ? 1 : quickReps,
-        durationSec: isTimedType ? quickReps : 45,
-        distanceKm: 1,
-        rpe: null,
-        isWarmup: false,
-        completed: true,
-        completedAtMs: nowMsVal,
-        persistedSetId,
+        })),
       });
+      persistedIds.push(...setLogs.map((row) => row.id));
     }
+    const newSets: WorkoutDraftSetRow[] = plannedWeights.map((w, idx) => ({
+      localId: makeLocalId('set'),
+      weightKg: w,
+      reps: isTimedType ? 1 : quickReps,
+      durationSec: isTimedType ? quickReps : 45,
+      distanceKm: 1,
+      rpe: null,
+      isWarmup: false,
+      completed: true,
+      completedAtMs: nowMsVal,
+      persistedSetId: persistedIds[idx],
+    }));
     if (!reduceMotion) void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     if (loggingMode === 'live') {
       startRestTimerForExercise(card.exerciseId, card.exerciseName);

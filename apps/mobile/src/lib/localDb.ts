@@ -659,21 +659,14 @@ export function compareIsoTimestamps(a: string, b: string): number {
  * Persists a local mutation and enqueues it in sync_queue inside a single SQLite transaction.
  * Deduplicates rapid offline updates to the same (user_id, table_name, record_id).
  */
-export async function writeLocalRowAndEnqueue<T extends SyncTableName>(
+export async function writeLocalRowsAndEnqueue<T extends SyncTableName>(
   table: T,
-  row: TableRowMap[T],
-  operation: SyncOperation = row.deleted_at ? 'delete' : 'upsert',
+  rows: ReadonlyArray<TableRowMap[T]>,
+  operation?: SyncOperation,
 ): Promise<void> {
+  if (rows.length === 0) return;
   const sql = buildUpsertSql(table);
-  const values = toSqliteBindValues(table, row);
-  const remotePayload = buildSupabasePayload(table, row);
-  const queueId = `${table}:${row.id}`;
-  const nowIso = row.updated_at;
-
-  await runExclusiveDbTransaction(async (txn) => {
-    await txn.runAsync(sql, values);
-    await txn.runAsync(
-      `INSERT INTO sync_queue (
+  const queueSql = `INSERT INTO sync_queue (
          id, user_id, table_name, record_id, operation, payload_json,
          client_updated_at, status, attempts, next_retry_at, last_error, created_at, updated_at
        ) VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', 0, ?, NULL, ?, ?)
@@ -684,21 +677,38 @@ export async function writeLocalRowAndEnqueue<T extends SyncTableName>(
          status = 'pending',
          next_retry_at = excluded.next_retry_at,
          last_error = NULL,
-         updated_at = excluded.updated_at`,
-      [
+         updated_at = excluded.updated_at`;
+
+  await runExclusiveDbTransaction(async (txn) => {
+    for (const row of rows) {
+      const op: SyncOperation = operation ?? (row.deleted_at ? 'delete' : 'upsert');
+      const values = toSqliteBindValues(table, row);
+      const remotePayload = buildSupabasePayload(table, row);
+      const queueId = `${table}:${row.id}`;
+      const nowIso = row.updated_at;
+      await txn.runAsync(sql, values);
+      await txn.runAsync(queueSql, [
         queueId,
         row.user_id,
         table,
         row.id,
-        operation,
+        op,
         JSON.stringify(remotePayload),
         row.updated_at,
         nowIso,
         nowIso,
         nowIso,
-      ],
-    );
+      ]);
+    }
   });
+}
+
+export async function writeLocalRowAndEnqueue<T extends SyncTableName>(
+  table: T,
+  row: TableRowMap[T],
+  operation: SyncOperation = row.deleted_at ? 'delete' : 'upsert',
+): Promise<void> {
+  await writeLocalRowsAndEnqueue(table, [row], operation);
 }
 
 async function updateDeletedAtAndEnqueue<T extends SyncTableName>(

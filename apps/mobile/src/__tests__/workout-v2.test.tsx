@@ -17,6 +17,7 @@ import {
   completeWorkoutSessionOffline,
   loadAllUserActivityFromLocalDb,
   logWorkoutSetOffline,
+  logWorkoutSetsBatchOffline,
   saveActiveWorkoutDraftOffline,
   startWorkoutSessionOffline,
 } from '../lib/syncEngine';
@@ -504,19 +505,19 @@ describe('Workout v2 Redesign Tests (PART 2 Scenarios a-g + Exercise Search Cura
     );
     expect(pullExercises.every(Boolean)).toBe(true);
 
-    // Pre-seed a 5x3 Pull Day so "Same as last time" has history
+    // Pre-seed a 5x3 Pull Day in a single write-ahead batch so "Same as last time" has history
     const prior = await startWorkoutSessionOffline('user-workout-a', 'Pull Day');
-    for (const ex of pullExercises) {
-      for (let s = 0; s < 3; s += 1) {
-        await logWorkoutSetOffline({
-          userId: 'user-workout-a',
-          sessionId: prior.id,
+    await logWorkoutSetsBatchOffline({
+      userId: 'user-workout-a',
+      sessionId: prior.id,
+      sets: pullExercises.flatMap((ex) =>
+        Array.from({ length: 3 }, () => ({
           exerciseId: ex.id,
           weightKg: 45,
           reps: 8,
-        });
-      }
-    }
+        })),
+      ),
+    });
     await completeWorkoutSessionOffline('user-workout-a', prior.id);
 
     await render(
