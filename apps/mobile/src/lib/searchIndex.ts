@@ -553,6 +553,9 @@ export function searchIndexedCatalog(
   const asksRaw = /\b(raw|uncooked|dry)\b/i.test(trimmedLower);
   const rawTokens = tokenizeNormalizedQuery(trimmedLower).filter((t) => !/^\d+$/.test(t));
   const asksCookedByMethod = !asksRaw && rawTokens.some((t) => COOKING_METHOD_TOKENS.has(t));
+  const methodTokens = asksCookedByMethod
+    ? rawTokens.filter((t) => COOKING_METHOD_TOKENS.has(t))
+    : [];
   const coreTokens = rawTokens.filter((t) => !COOKING_METHOD_TOKENS.has(t));
   const effectiveTokens = asksCookedByMethod && coreTokens.length > 0 ? coreTokens : rawTokens;
   const tokenGroups = effectiveTokens.map(expandQueryTokenCandidates);
@@ -808,6 +811,16 @@ export function searchIndexedCatalog(
 
     const fullTokenTierBoost = allTokensMatched ? 3000 : 0;
 
+    // Reward candidates that literally match the user's explicit cooking method token (e.g. "boiled" -> "hard-boiled")
+    let methodMatchBoost = 0;
+    if (methodTokens.length > 0) {
+      for (const mt of methodTokens) {
+        if (blob.includes(mt)) {
+          methodMatchBoost += 400;
+        }
+      }
+    }
+
     // Rule (b): For plain-food queries, single-ingredient verified foods outrank multi-ingredient recipes
     const isCompositeRecipe =
       food.source === 'dish_template' && (food.dishTemplate?.ingredients?.length ?? 2) > 1;
@@ -868,6 +881,7 @@ export function searchIndexedCatalog(
     const brevityBoost = Math.max(0, 60 - Math.min(60, (meta?.d ?? food.name).length));
     return (
       fullTokenTierBoost +
+      methodMatchBoost +
       plainFoodBoost +
       exactDishBoost +
       matchScore +

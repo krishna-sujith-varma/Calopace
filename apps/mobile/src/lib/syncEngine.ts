@@ -750,10 +750,6 @@ export async function syncUserActivity(
 }
 
 function triggerBackgroundFlush(userId: string): void {
-  const url = process.env.EXPO_PUBLIC_SUPABASE_URL ?? '';
-  if (process.env.JEST_WORKER_ID && (!url || url.includes('test.supabase.invalid'))) {
-    return;
-  }
   void flushSyncQueue(userId).catch(() => {
     // Backoff state is recorded inside flushSyncQueue
   });
