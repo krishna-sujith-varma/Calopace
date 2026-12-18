@@ -215,7 +215,7 @@ const BASE_QUERY_SYNONYMS: Record<string, string[]> = {
   baked: ['baked', 'cooked', 'roasted'],
   broiled: ['broiled', 'cooked', 'grilled', 'dry heat'],
   boiled: ['boiled', 'cooked', 'steamed'],
-  fried: ['fried', 'cooked', 'pan'],
+  fried: ['fried', 'cooked'],
   annam: ['rice', 'annam', 'curd rice'],
   bhat: ['rice', 'cooked rice'],
   chicken: ['chicken', 'murgh', 'kodi'],
@@ -411,7 +411,6 @@ const COOKING_METHOD_TOKENS = new Set([
   'boiled',
   'fried',
   'steamed',
-  'pan',
   'sauteed',
   'poached',
   'seared',
@@ -548,6 +547,7 @@ export function searchIndexedCatalog(
     .trim()
     .toLowerCase()
     .replace(/-/g, ' ')
+    .replace(/\bpan\s+(fried|seared|roasted|grilled)\b/g, '$1')
     .replace(/^(small|medium|large|regular)\s+/i, '')
     .trim();
   const asksRaw = /\b(raw|uncooked|dry)\b/i.test(trimmedLower);
@@ -749,6 +749,13 @@ export function searchIndexedCatalog(
     const blob = food._searchBlob ?? `${displayLower} ${nameLower} ${aliasBlob}`;
     const stemmedQuery = normalizeQueryToken(trimmedLower);
     const synonymRoot = GLOBAL_QUERY_SYNONYMS[trimmedLower]?.[0];
+
+    // Prevent lone "pan" from matching hidden raw USDA cooking suffixes (e.g. "pan-fried" liver/sausage)
+    if (!asksCookedByMethod && rawTokens.length === 1 && rawTokens[0] === 'pan') {
+      if (!/\bpan\b/.test(displayLower) && !/\bpan\b/.test(aliasBlob)) {
+        return -1;
+      }
+    }
 
     // Rule (a): Compute token coverage FIRST so full all-token matches ALWAYS outrank partial hits
     const words = food._words ?? blob.split(/[^a-z0-9]+/).filter((w) => w.length >= 2);

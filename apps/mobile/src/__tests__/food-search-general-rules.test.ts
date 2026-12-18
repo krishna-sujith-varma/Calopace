@@ -21,6 +21,27 @@ describe('Food search general cooking-method & spelling/plural rules', () => {
     }
   });
 
+  it('never lets cooking words override fried rice / steamed rice and keeps lone "pan" clean', () => {
+    const friedRice = searchFoodsStructured('fried rice');
+    expect(
+      friedRice.items.slice(0, 3).some((it) => /fried rice/i.test(it.displayName ?? it.name)),
+    ).toBe(true);
+
+    const steamedRice = searchFoodsStructured('steamed rice');
+    expect(
+      steamedRice.items
+        .slice(0, 3)
+        .some((it) => /steamed.*rice|rice.*steamed/i.test(it.displayName ?? it.name)),
+    ).toBe(true);
+
+    const lonePan = searchFoodsStructured('pan');
+    expect(
+      lonePan.items
+        .slice(0, 5)
+        .some((it) => /chicken \(liver|sausage|turkey \(ground/i.test(it.displayName ?? it.name)),
+    ).toBe(false);
+  });
+
   it('handles spelling and plural variants cleanly without dead ends', () => {
     const pairs: Array<[string, RegExp]> = [
       ['donut', /donut|doughnut/i],

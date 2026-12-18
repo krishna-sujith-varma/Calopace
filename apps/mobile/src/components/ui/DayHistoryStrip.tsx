@@ -34,7 +34,7 @@ export function formatFriendlyDayBanner(ymd: string): string {
   return `${SHORT_WEEKDAYS[dt.getDay()]} ${dt.getDate()} ${SHORT_MONTHS[dt.getMonth()]}`;
 }
 
-export const DayHistoryStrip: React.FC = () => {
+export const DayHistoryStrip: React.FC = React.memo(function DayHistoryStrip() {
   const { colors, radius, typography } = useTheme();
   const user = useAuthStore((s) => s.user);
   const selectedDateKey = useTodayStore((s) => s.selectedDateKey);
@@ -169,131 +169,133 @@ export const DayHistoryStrip: React.FC = () => {
         </TouchableOpacity>
       )}
 
-      <Modal
-        visible={calendarOpen}
-        animationType="slide"
-        transparent
-        onRequestClose={() => setCalendarOpen(false)}
-      >
-        <SafeAreaView style={[styles.modalBackdrop, { backgroundColor: colors.modalBackdrop }]}>
-          <View
-            style={[
-              styles.modalCard,
-              {
-                backgroundColor: colors.surface,
-                borderColor: colors.glassBorderHighlight,
-                borderRadius: radius.xl,
-              },
-            ]}
-          >
-            <View style={styles.modalHeader}>
-              <Text style={[typography.titleLg, { color: colors.textPrimary, flex: 1 }]}>
-                {SHORT_MONTHS[monthCursor.getMonth()]} {monthCursor.getFullYear()}
-              </Text>
-              <TouchableOpacity
-                onPress={() =>
-                  setMonthCursor(
-                    (prev) => new Date(prev.getFullYear(), prev.getMonth() - 1, 1, 12, 0, 0),
-                  )
-                }
-                accessibilityRole="button"
-                accessibilityLabel="Previous month"
-                style={styles.iconBtn48}
-              >
-                <ChevronLeft color={colors.textPrimary} size={20} />
-              </TouchableOpacity>
-              <TouchableOpacity
-                onPress={() =>
-                  setMonthCursor(
-                    (prev) => new Date(prev.getFullYear(), prev.getMonth() + 1, 1, 12, 0, 0),
-                  )
-                }
-                accessibilityRole="button"
-                accessibilityLabel="Next month"
-                style={styles.iconBtn48}
-              >
-                <ChevronRight color={colors.textPrimary} size={20} />
-              </TouchableOpacity>
-              <TouchableOpacity
-                onPress={() => setCalendarOpen(false)}
-                accessibilityRole="button"
-                accessibilityLabel="Close calendar"
-                style={styles.iconBtn48}
-              >
-                <X color={colors.textPrimary} size={20} />
-              </TouchableOpacity>
-            </View>
-
-            <View style={styles.grid}>
-              {monthGrid.map((ymd, idx) => {
-                if (!ymd) return <View key={`pad-${idx}`} style={styles.gridCell} />;
-                const dayNum = Number.parseInt(ymd.slice(-2), 10);
-                const active = ymd === selectedDateKey;
-                const hasLog = loggedSet.has(ymd);
-                return (
-                  <TouchableOpacity
-                    key={ymd}
-                    onPress={() => {
-                      selectDate(ymd);
-                      setCalendarOpen(false);
-                    }}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Jump to ${formatFriendlyDayBanner(ymd)}`}
-                    style={[
-                      styles.gridCell,
-                      {
-                        borderRadius: radius.md,
-                        backgroundColor: active ? colors.primary : colors.surfaceContainer,
-                      },
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        typography.labelMd,
-                        { color: active ? colors.onPrimary : colors.textPrimary },
-                      ]}
-                    >
-                      {dayNum}
-                    </Text>
-                    <View
-                      style={[
-                        styles.dot,
-                        {
-                          backgroundColor: hasLog
-                            ? active
-                              ? colors.onPrimary
-                              : colors.primary
-                            : 'transparent',
-                        },
-                      ]}
-                    />
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-
-            <TouchableOpacity
-              onPress={() => {
-                selectDate(todayKey);
-                setCalendarOpen(false);
-              }}
-              accessibilityRole="button"
-              accessibilityLabel="Jump to today"
+      {calendarOpen && (
+        <Modal
+          visible
+          animationType="slide"
+          transparent
+          onRequestClose={() => setCalendarOpen(false)}
+        >
+          <SafeAreaView style={[styles.modalBackdrop, { backgroundColor: colors.modalBackdrop }]}>
+            <View
               style={[
-                styles.todayBtn,
-                { backgroundColor: colors.primary, borderRadius: radius.pill },
+                styles.modalCard,
+                {
+                  backgroundColor: colors.surface,
+                  borderColor: colors.glassBorderHighlight,
+                  borderRadius: radius.xl,
+                },
               ]}
             >
-              <Text style={[typography.labelLg, { color: colors.onPrimary, fontWeight: '800' }]}>
-                Back to Today
-              </Text>
-            </TouchableOpacity>
-          </View>
-        </SafeAreaView>
-      </Modal>
+              <View style={styles.modalHeader}>
+                <Text style={[typography.titleLg, { color: colors.textPrimary, flex: 1 }]}>
+                  {SHORT_MONTHS[monthCursor.getMonth()]} {monthCursor.getFullYear()}
+                </Text>
+                <TouchableOpacity
+                  onPress={() =>
+                    setMonthCursor(
+                      (prev) => new Date(prev.getFullYear(), prev.getMonth() - 1, 1, 12, 0, 0),
+                    )
+                  }
+                  accessibilityRole="button"
+                  accessibilityLabel="Previous month"
+                  style={styles.iconBtn48}
+                >
+                  <ChevronLeft color={colors.textPrimary} size={20} />
+                </TouchableOpacity>
+                <TouchableOpacity
+                  onPress={() =>
+                    setMonthCursor(
+                      (prev) => new Date(prev.getFullYear(), prev.getMonth() + 1, 1, 12, 0, 0),
+                    )
+                  }
+                  accessibilityRole="button"
+                  accessibilityLabel="Next month"
+                  style={styles.iconBtn48}
+                >
+                  <ChevronRight color={colors.textPrimary} size={20} />
+                </TouchableOpacity>
+                <TouchableOpacity
+                  onPress={() => setCalendarOpen(false)}
+                  accessibilityRole="button"
+                  accessibilityLabel="Close calendar"
+                  style={styles.iconBtn48}
+                >
+                  <X color={colors.textPrimary} size={20} />
+                </TouchableOpacity>
+              </View>
+
+              <View style={styles.grid}>
+                {monthGrid.map((ymd, idx) => {
+                  if (!ymd) return <View key={`pad-${idx}`} style={styles.gridCell} />;
+                  const dayNum = Number.parseInt(ymd.slice(-2), 10);
+                  const active = ymd === selectedDateKey;
+                  const hasLog = loggedSet.has(ymd);
+                  return (
+                    <TouchableOpacity
+                      key={ymd}
+                      onPress={() => {
+                        selectDate(ymd);
+                        setCalendarOpen(false);
+                      }}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Jump to ${formatFriendlyDayBanner(ymd)}`}
+                      style={[
+                        styles.gridCell,
+                        {
+                          borderRadius: radius.md,
+                          backgroundColor: active ? colors.primary : colors.surfaceContainer,
+                        },
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          typography.labelMd,
+                          { color: active ? colors.onPrimary : colors.textPrimary },
+                        ]}
+                      >
+                        {dayNum}
+                      </Text>
+                      <View
+                        style={[
+                          styles.dot,
+                          {
+                            backgroundColor: hasLog
+                              ? active
+                                ? colors.onPrimary
+                                : colors.primary
+                              : 'transparent',
+                          },
+                        ]}
+                      />
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+
+              <TouchableOpacity
+                onPress={() => {
+                  selectDate(todayKey);
+                  setCalendarOpen(false);
+                }}
+                accessibilityRole="button"
+                accessibilityLabel="Jump to today"
+                style={[
+                  styles.todayBtn,
+                  { backgroundColor: colors.primary, borderRadius: radius.pill },
+                ]}
+              >
+                <Text style={[typography.labelLg, { color: colors.onPrimary, fontWeight: '800' }]}>
+                  Back to Today
+                </Text>
+              </TouchableOpacity>
+            </View>
+          </SafeAreaView>
+        </Modal>
+      )}
     </View>
   );
-};
+});
 
 const styles = StyleSheet.create({
   wrap: { gap: 8 },

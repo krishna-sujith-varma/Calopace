@@ -165,7 +165,7 @@ describe('Workout v2 Redesign Tests (PART 2 Scenarios a-g + Exercise Search Cura
     taps += 1;
 
     await waitFor(() => expect(screen.getByText('Pull Day Complete')).toBeTruthy());
-    expect(screen.getAllByText('15').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByTestId('summary-working-sets-value').props.children).toBe(15);
 
     // Tap 18: Done
     await fireEvent.press(screen.getByLabelText('Done workout summary'));
@@ -543,7 +543,7 @@ describe('Workout v2 Redesign Tests (PART 2 Scenarios a-g + Exercise Search Cura
     repeatTaps += 1;
     expect(repeatTaps).toBe(7);
     await waitFor(() => expect(screen.getByText('Pull Day Complete')).toBeTruthy());
-    expect(screen.getAllByText('15').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByTestId('summary-working-sets-value').props.children).toBe(15);
     await fireEvent.press(screen.getByLabelText('Done workout summary'));
 
     // 2. Log a finished workout (NO timer, NO rest timer) + Quick log 5 exercises in <= 20 taps

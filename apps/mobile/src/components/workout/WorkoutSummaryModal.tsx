@@ -83,7 +83,10 @@ export const WorkoutSummaryModal: React.FC<WorkoutSummaryModalProps> = ({
               ]}
             >
               <Text style={[typography.labelSm, { color: colors.outline }]}>Working Sets</Text>
-              <Text style={[typography.titleMd, { color: colors.textPrimary }]}>
+              <Text
+                testID="summary-working-sets-value"
+                style={[typography.titleMd, { color: colors.textPrimary }]}
+              >
                 {summary.workingSetsCount}
               </Text>
               {summary.warmupSetsCount > 0 && (
