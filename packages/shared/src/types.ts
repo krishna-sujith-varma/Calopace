@@ -16,6 +16,7 @@ export type DietType =
 export type AllergenType =
   'peanuts' | 'tree_nuts' | 'dairy' | 'eggs' | 'gluten' | 'soy' | 'fish' | 'shellfish' | 'sesame';
 export type WeightUnit = 'kg' | 'lb';
+export type WeighInFrequency = 'daily' | 'weekly' | 'monthly' | 'when_remember';
 export type CardioActivityType =
   'walking' | 'running' | 'cycling' | 'swimming' | 'yoga' | 'sports' | 'other';
 export type StepSource = 'health_connect' | 'healthkit' | 'manual';
@@ -47,6 +48,10 @@ export interface UserProfileEntity {
   cuisines?: string[];
   allergens?: AllergenType[];
   weight_unit?: WeightUnit;
+  weigh_in_frequency?: WeighInFrequency;
+  weigh_in_day?: number;
+  weigh_in_time?: string;
+  reminder_enabled?: boolean;
   sensitive_mode: boolean;
   eating_disorder_history: boolean;
   pregnancy_or_nursing: boolean;

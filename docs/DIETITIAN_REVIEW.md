@@ -210,3 +210,9 @@ All **609** standard recipes (`trust_level = 'recipe'`, labeled **"Standard reci
   - **Floors & weekly cap:** Adjusted daily calories never fall below clinical sex floors (`CALORIE_FLOORS`: `1500` male / `1200` female / `1350` other). At most **3 flex days in any 7-day window** are permitted, and daily flex never modifies the baseline plan target.
   - **Sustained hunger escalation:** Three consecutive high-hunger check-in days suggest a **+100 to +150 kcal** lasting adjustment routed through weekly check-in confirmation (requires explicit user acceptance).
   - **Blocked & sensitive-mode safeguard:** Blocked users, eating-disorder-history users, sensitive-mode users, and users without active calorie targets receive zero hunger-based calorie changes and zero calorie wording.
+
+- **Weigh-in Cadence Adaptation (`adaptByWeighInCadence`) — `NEEDS DIETITIAN REVIEW`:**
+  - **Daily weighers:** Evaluate weekly (`>= 7` days) using 7-day rolling averages (`adaptWeekly`), respecting `CALORIE_FLOORS`.
+  - **Weekly weighers:** Evaluate every 14 days once at least **3 weigh-ins over 14 days** are recorded; wait quietly until sufficient data exists.
+  - **Monthly weighers:** **Suggestion only** (`isSuggestionOnly: true`, never auto-applied); requires at least **2 weigh-ins spaced 28+ days apart**, with any suggested change capped at **±3%** of current calories and bounded by `CALORIE_FLOORS`.
+  - **Blocked & eating-disorder safeguard:** Blocked users, sensitive-mode users, and anyone reporting eating-disorder history are never asked for weight, receive zero weight reminders, and receive no weight-driven calorie adaptations.

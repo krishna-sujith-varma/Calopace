@@ -49,6 +49,18 @@ describe('Onboarding Safety Paths (Under-18, Blocked, Caution)', () => {
     jest.restoreAllMocks();
   });
 
+  async function advanceTryFlowToAccountStep() {
+    await fireEvent.press(screen.getByText('TRY IT NOW'));
+    await fireEvent.press(screen.getByText('CONTINUE')); // dob -> goal
+    await fireEvent.press(screen.getByText('CONTINUE')); // goal -> weighin
+    await fireEvent.press(screen.getByText('CONTINUE')); // weighin -> experience
+    await fireEvent.press(screen.getByText('CONTINUE')); // experience -> days
+    await fireEvent.press(screen.getByText('CONTINUE')); // days -> session
+    await fireEvent.press(screen.getByText('CONTINUE')); // session -> equipment
+    await fireEvent.press(screen.getByText('PREVIEW SUGGESTED PLAN')); // equipment -> split
+    await fireEvent.press(screen.getByText('CREATE ACCOUNT TO SAVE IT')); // split -> account
+  }
+
   it('blocks under-18 users and disables progression', async () => {
     await render(
       <ThemeProvider>
@@ -56,6 +68,7 @@ describe('Onboarding Safety Paths (Under-18, Blocked, Caution)', () => {
       </ThemeProvider>,
     );
 
+    await fireEvent.press(screen.getByText('TRY IT NOW'));
     const yearInput = screen.getByDisplayValue('1997');
     await fireEvent.changeText(yearInput, '2012');
 
@@ -78,11 +91,11 @@ describe('Onboarding Safety Paths (Under-18, Blocked, Caution)', () => {
       </ThemeProvider>,
     );
 
+    await advanceTryFlowToAccountStep();
     await fireEvent.press(screen.getByText('SIGN IN & CONTINUE'));
     await waitFor(() => expect(screen.getByText('History of Eating Disorder')).toBeTruthy());
 
-    const switches = screen.getAllByRole('switch');
-    await fireEvent(switches[0]!, 'valueChange', true);
+    await fireEvent(screen.getByLabelText('History of Eating Disorder'), 'valueChange', true);
 
     expect(screen.getByText('Supportive Guidance')).toBeTruthy();
     expect(screen.queryByText(/14416|0808\s*801/i)).toBeNull();
@@ -122,6 +135,7 @@ describe('Onboarding Safety Paths (Under-18, Blocked, Caution)', () => {
       </ThemeProvider>,
     );
 
+    await advanceTryFlowToAccountStep();
     await fireEvent.press(screen.getByText('SIGN IN & CONTINUE'));
     await waitFor(() => expect(screen.getByDisplayValue('82')).toBeTruthy());
     const weightInput = screen.getByDisplayValue('82');

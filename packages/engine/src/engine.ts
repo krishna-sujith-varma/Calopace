@@ -874,3 +874,450 @@ export function evaluateDailyCheckin(input: DailyCheckinEvaluationInput): DailyC
     weeklyIncreaseSuggestionText,
   };
 }
+
+// ---------------------------------------------------------------------------
+// Weigh-in Cadence & Reminder Rules (NEEDS DIETITIAN REVIEW)
+// ---------------------------------------------------------------------------
+
+export type WeighInFrequency = 'daily' | 'weekly' | 'monthly' | 'when_remember';
+
+export interface WeighInCadenceAdaptationInput {
+  frequency: WeighInFrequency;
+  entries: ReadonlyArray<{ day: string; weightKg: number }>;
+  referenceDay: string;
+  previousCalories: number | null;
+  goal: Goal;
+  sex: Sex;
+  energyRating: 1 | 2 | 3 | 4 | 5;
+  hungerRating: 1 | 2 | 3 | 4 | 5;
+  sorenessRating: 1 | 2 | 3 | 4 | 5;
+  adherencePercent: number;
+  allowsCalorieTargets: boolean;
+  allowsWeightTargets: boolean;
+  sensitiveMode: boolean;
+  eatingDisorderHistory: boolean;
+  daysSinceLastAdaptation?: number;
+}
+
+export interface WeighInCadenceAdaptationResult {
+  mode: 'blocked' | 'waiting_for_data' | 'auto_eligible' | 'suggestion_only';
+  eligibleForAdjustment: boolean;
+  isSuggestionOnly: boolean;
+  newCalories: number | null;
+  calorieChange: number;
+  reason: string | null;
+  isFloorEnforced: boolean;
+}
+
+function diffDaysUtc(laterYmd: string, earlierYmd: string): number {
+  const [y1, m1, d1] = laterYmd.split('-').map((v) => Number.parseInt(v, 10));
+  const [y2, m2, d2] = earlierYmd.split('-').map((v) => Number.parseInt(v, 10));
+  if (!y1 || !m1 || !d1 || !y2 || !m2 || !d2) return 0;
+  const t1 = Date.UTC(y1, m1 - 1, d1);
+  const t2 = Date.UTC(y2, m2 - 1, d2);
+  return Math.round((t1 - t2) / 86_400_000);
+}
+
+function avgWeight(items: ReadonlyArray<{ weightKg: number }>): number {
+  return (
+    Math.round((items.reduce((sum, item) => sum + item.weightKg, 0) / items.length) * 100) / 100
+  );
+}
+
+/**
+ * Adapts calories according to the user's chosen weigh-in cadence (NEEDS DIETITIAN REVIEW):
+ * - Daily: weekly adjustment from 7-day rolling averages
+ * - Weekly: every 14 days with >= 3 weigh-ins over 14 days
+ * - Monthly: suggestion only (>= 2 weigh-ins >= 28 days apart), capped at +/- 3%
+ * - Never weakens clinical floors; strictly withheld for blocked/ED-history/sensitive users.
+ */
+export function adaptByWeighInCadence(
+  input: WeighInCadenceAdaptationInput,
+): WeighInCadenceAdaptationResult {
+  const {
+    frequency,
+    entries,
+    referenceDay,
+    previousCalories,
+    goal,
+    sex,
+    energyRating,
+    hungerRating,
+    sorenessRating,
+    adherencePercent,
+    allowsCalorieTargets,
+    allowsWeightTargets,
+    sensitiveMode,
+    eatingDisorderHistory,
+    daysSinceLastAdaptation,
+  } = input;
+
+  if (
+    !allowsCalorieTargets ||
+    !allowsWeightTargets ||
+    sensitiveMode ||
+    eatingDisorderHistory ||
+    previousCalories === null ||
+    !Number.isFinite(previousCalories) ||
+    previousCalories <= 0
+  ) {
+    return {
+      mode: 'blocked',
+      eligibleForAdjustment: false,
+      isSuggestionOnly: false,
+      newCalories: null,
+      calorieChange: 0,
+      reason: null,
+      isFloorEnforced: false,
+    };
+  }
+
+  const floor = CALORIE_FLOORS[sex];
+  const safeBaseline = Math.max(floor, Math.round(previousCalories));
+  const sorted = entries
+    .filter((e) => Number.isFinite(e.weightKg) && e.weightKg > 0 && e.day <= referenceDay)
+    .sort((a, b) => a.day.localeCompare(b.day));
+
+  if (frequency === 'daily') {
+    if (daysSinceLastAdaptation !== undefined && daysSinceLastAdaptation < 7) {
+      return {
+        mode: 'waiting_for_data',
+        eligibleForAdjustment: false,
+        isSuggestionOnly: false,
+        newCalories: safeBaseline,
+        calorieChange: 0,
+        reason: 'Daily weighers review targets once every 7 days.',
+        isFloorEnforced: safeBaseline === floor,
+      };
+    }
+    const recentStart = shiftYmd(referenceDay, -6);
+    const priorStart = shiftYmd(referenceDay, -13);
+    const priorEnd = shiftYmd(referenceDay, -7);
+    const recent = sorted.filter((e) => e.day >= recentStart);
+    const prior = sorted.filter((e) => e.day >= priorStart && e.day <= priorEnd);
+    if (recent.length === 0 || (prior.length === 0 && sorted.length < 2)) {
+      return {
+        mode: 'waiting_for_data',
+        eligibleForAdjustment: false,
+        isSuggestionOnly: false,
+        newCalories: safeBaseline,
+        calorieChange: 0,
+        reason: 'Log weigh-ins across this week and last week to calculate a reliable 7-day trend.',
+        isFloorEnforced: safeBaseline === floor,
+      };
+    }
+    const currentKg = avgWeight(recent);
+    const prevKg = prior.length > 0 ? avgWeight(prior) : sorted[0]!.weightKg;
+    const adapted = adaptWeekly({
+      currentWeightKg: currentKg,
+      previousWeightKg: prevKg,
+      previousCalories: safeBaseline,
+      goal,
+      sex,
+      energyRating,
+      hungerRating,
+      sorenessRating,
+      adherencePercent,
+      daysSinceCheckIn: 7,
+    });
+    return {
+      mode: 'auto_eligible',
+      eligibleForAdjustment: true,
+      isSuggestionOnly: false,
+      newCalories: adapted.newCalories,
+      calorieChange: adapted.calorieChange,
+      reason: adapted.reason,
+      isFloorEnforced: adapted.isFloorEnforced,
+    };
+  }
+
+  if (frequency === 'weekly') {
+    const win14Start = shiftYmd(referenceDay, -13);
+    const entries14 = sorted.filter((e) => e.day >= win14Start);
+    if (
+      entries14.length < 3 ||
+      (daysSinceLastAdaptation !== undefined && daysSinceLastAdaptation < 14)
+    ) {
+      return {
+        mode: 'waiting_for_data',
+        eligibleForAdjustment: false,
+        isSuggestionOnly: false,
+        newCalories: safeBaseline,
+        calorieChange: 0,
+        reason:
+          'Weekly weigh-ins adjust every 14 days once at least 3 weigh-ins are logged over 14 days.',
+        isFloorEnforced: safeBaseline === floor,
+      };
+    }
+    const recentStart = shiftYmd(referenceDay, -6);
+    const recent7 = entries14.filter((e) => e.day >= recentStart);
+    const prior7 = entries14.filter((e) => e.day < recentStart);
+    const mid = Math.max(1, Math.floor(entries14.length / 2));
+    const currentKg = recent7.length > 0 ? avgWeight(recent7) : avgWeight(entries14.slice(mid));
+    const prevKg = prior7.length > 0 ? avgWeight(prior7) : avgWeight(entries14.slice(0, mid));
+    const adapted = adaptWeekly({
+      currentWeightKg: currentKg,
+      previousWeightKg: prevKg,
+      previousCalories: safeBaseline,
+      goal,
+      sex,
+      energyRating,
+      hungerRating,
+      sorenessRating,
+      adherencePercent,
+      daysSinceCheckIn: 14,
+    });
+    return {
+      mode: 'auto_eligible',
+      eligibleForAdjustment: true,
+      isSuggestionOnly: false,
+      newCalories: adapted.newCalories,
+      calorieChange: adapted.calorieChange,
+      reason: adapted.reason,
+      isFloorEnforced: adapted.isFloorEnforced,
+    };
+  }
+
+  if (frequency === 'monthly') {
+    if (sorted.length < 2) {
+      return {
+        mode: 'waiting_for_data',
+        eligibleForAdjustment: false,
+        isSuggestionOnly: true,
+        newCalories: safeBaseline,
+        calorieChange: 0,
+        reason:
+          'Monthly weigh-ins require at least 2 weigh-ins spaced 28+ days apart before suggesting a change.',
+        isFloorEnforced: safeBaseline === floor,
+      };
+    }
+    const earliest = sorted[0]!;
+    const latest = sorted[sorted.length - 1]!;
+    const spanDays = diffDaysUtc(latest.day, earliest.day);
+    if (spanDays < 28 || (daysSinceLastAdaptation !== undefined && daysSinceLastAdaptation < 28)) {
+      return {
+        mode: 'waiting_for_data',
+        eligibleForAdjustment: false,
+        isSuggestionOnly: true,
+        newCalories: safeBaseline,
+        calorieChange: 0,
+        reason:
+          'Monthly weigh-ins require at least 2 weigh-ins spaced 28+ days apart before suggesting a change.',
+        isFloorEnforced: safeBaseline === floor,
+      };
+    }
+    const adapted = adaptWeekly({
+      currentWeightKg: latest.weightKg,
+      previousWeightKg: earliest.weightKg,
+      previousCalories: safeBaseline,
+      goal,
+      sex,
+      energyRating,
+      hungerRating,
+      sorenessRating,
+      adherencePercent,
+      daysSinceCheckIn: spanDays,
+    });
+    const maxDelta = Math.round(safeBaseline * 0.03);
+    const cappedDelta = Math.max(-maxDelta, Math.min(maxDelta, adapted.calorieChange));
+    let finalCalories = safeBaseline + cappedDelta;
+    let floorEnforced = adapted.isFloorEnforced;
+    if (finalCalories < floor) {
+      finalCalories = floor;
+      floorEnforced = true;
+    }
+    const actualDelta = finalCalories - safeBaseline;
+    return {
+      mode: 'suggestion_only',
+      eligibleForAdjustment: true,
+      isSuggestionOnly: true,
+      newCalories: finalCalories,
+      calorieChange: actualDelta,
+      reason: `Suggestion only (monthly trend, capped at 3%): ${adapted.reason}`,
+      isFloorEnforced: floorEnforced,
+    };
+  }
+
+  // 'when_remember': gentle suggestion only when enough spaced data exists
+  const win14 = sorted.filter((e) => e.day >= shiftYmd(referenceDay, -13));
+  if (win14.length < 3) {
+    return {
+      mode: 'waiting_for_data',
+      eligibleForAdjustment: false,
+      isSuggestionOnly: true,
+      newCalories: safeBaseline,
+      calorieChange: 0,
+      reason: 'Log weigh-ins whenever it suits you — suggestions appear once a trend forms.',
+      isFloorEnforced: safeBaseline === floor,
+    };
+  }
+  const mid = Math.max(1, Math.floor(win14.length / 2));
+  const adapted = adaptWeekly({
+    currentWeightKg: avgWeight(win14.slice(mid)),
+    previousWeightKg: avgWeight(win14.slice(0, mid)),
+    previousCalories: safeBaseline,
+    goal,
+    sex,
+    energyRating,
+    hungerRating,
+    sorenessRating,
+    adherencePercent,
+    daysSinceCheckIn: 14,
+  });
+  return {
+    mode: 'suggestion_only',
+    eligibleForAdjustment: true,
+    isSuggestionOnly: true,
+    newCalories: adapted.newCalories,
+    calorieChange: adapted.calorieChange,
+    reason: `Suggestion only: ${adapted.reason}`,
+    isFloorEnforced: adapted.isFloorEnforced,
+  };
+}
+
+export interface WeighInDueInput {
+  frequency: WeighInFrequency;
+  weighInDay: number; // 0 (Sun) - 6 (Sat) for weekly, 1 - 31 for monthly
+  weighInTime: string; // 'HH:MM'
+  currentLocalDate: string; // YYYY-MM-DD
+  currentTimeHhMm?: string; // 'HH:MM'
+  loggedWeightDates: readonly string[];
+  allowsWeightTargets: boolean;
+  sensitiveMode: boolean;
+  eatingDisorderHistory: boolean;
+  skippedForDate?: string | null;
+  snoozedUntilIso?: string | null;
+  nowIso?: string;
+}
+
+export interface WeighInDueResult {
+  showCard: boolean;
+  isDue: boolean;
+  isOverdue: boolean;
+  message: string | null;
+}
+
+/**
+ * Ensures weigh-in reminder times never fire inside quiet hours (22:00 - 07:00).
+ */
+export function normalizeReminderTimeOutsideQuietHours(hhmm: string): {
+  hour: number;
+  minute: number;
+  adjustedForQuietHours: boolean;
+} {
+  const [hRaw, mRaw] = hhmm.split(':').map((n) => Number.parseInt(n, 10));
+  const hour = Number.isFinite(hRaw) ? Math.max(0, Math.min(23, hRaw!)) : 7;
+  const minute = Number.isFinite(mRaw) ? Math.max(0, Math.min(59, mRaw!)) : 30;
+  if (hour >= 22 || hour < 7) {
+    return { hour: 7, minute: 30, adjustedForQuietHours: true };
+  }
+  return { hour, minute, adjustedForQuietHours: false };
+}
+
+/**
+ * Determines whether the quiet "Log weight" card should appear on Today.
+ * Never shows for blocked, eating-disorder-history, sensitive-mode, or 'when_remember' users,
+ * and never uses shaming copy for missed weigh-ins.
+ */
+export function evaluateWeighInDue(input: WeighInDueInput): WeighInDueResult {
+  const {
+    frequency,
+    weighInDay,
+    weighInTime,
+    currentLocalDate,
+    currentTimeHhMm = '09:00',
+    loggedWeightDates,
+    allowsWeightTargets,
+    sensitiveMode,
+    eatingDisorderHistory,
+    skippedForDate,
+    snoozedUntilIso,
+    nowIso = new Date().toISOString(),
+  } = input;
+
+  if (!allowsWeightTargets || sensitiveMode || eatingDisorderHistory) {
+    return { showCard: false, isDue: false, isOverdue: false, message: null };
+  }
+
+  if (frequency === 'when_remember') {
+    return { showCard: false, isDue: false, isOverdue: false, message: null };
+  }
+
+  if (skippedForDate === currentLocalDate) {
+    return { showCard: false, isDue: false, isOverdue: false, message: null };
+  }
+
+  if (snoozedUntilIso && Date.parse(snoozedUntilIso) > Date.parse(nowIso)) {
+    return { showCard: false, isDue: false, isOverdue: false, message: null };
+  }
+
+  if (loggedWeightDates.includes(currentLocalDate)) {
+    return { showCard: false, isDue: false, isOverdue: false, message: null };
+  }
+
+  const [y, m, d] = currentLocalDate.split('-').map((n) => Number.parseInt(n, 10));
+  if (!y || !m || !d) {
+    return { showCard: false, isDue: false, isOverdue: false, message: null };
+  }
+  const todayUtc = new Date(Date.UTC(y, m - 1, d));
+  const todayWeekday = todayUtc.getUTCDay(); // 0=Sun..6=Sat
+
+  if (frequency === 'daily') {
+    const pastReminder = currentTimeHhMm >= weighInTime;
+    if (!pastReminder) {
+      return { showCard: false, isDue: false, isOverdue: false, message: null };
+    }
+    return {
+      showCard: true,
+      isDue: true,
+      isOverdue: false,
+      message: 'Quick daily weigh-in when you are ready.',
+    };
+  }
+
+  if (frequency === 'weekly') {
+    const scheduledWeekday = Math.max(0, Math.min(6, Math.round(weighInDay)));
+    const deltaDays = (todayWeekday - scheduledWeekday + 7) % 7;
+    const lastScheduledDate = shiftYmd(currentLocalDate, -deltaDays);
+    const loggedThisCycle = loggedWeightDates.some((dt) => dt >= lastScheduledDate);
+    if (loggedThisCycle) {
+      return { showCard: false, isDue: false, isOverdue: false, message: null };
+    }
+    if (deltaDays === 0 && currentTimeHhMm < weighInTime) {
+      return { showCard: false, isDue: false, isOverdue: false, message: null };
+    }
+    const isOverdue = deltaDays > 0;
+    return {
+      showCard: true,
+      isDue: true,
+      isOverdue,
+      message: isOverdue
+        ? 'Log your weekly weight when convenient — missed days simply move to the next cycle.'
+        : 'Weekly weigh-in day.',
+    };
+  }
+
+  // Monthly: scheduled day of month (clamped to month's days)
+  const daysInMonth = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const clampedTargetDay = Math.max(1, Math.min(daysInMonth, Math.round(weighInDay || 1)));
+  if (d < clampedTargetDay) {
+    return { showCard: false, isDue: false, isOverdue: false, message: null };
+  }
+  const scheduledDateThisMonth = `${y}-${String(m).padStart(2, '0')}-${String(clampedTargetDay).padStart(2, '0')}`;
+  const loggedThisMonthCycle = loggedWeightDates.some((dt) => dt >= scheduledDateThisMonth);
+  if (loggedThisMonthCycle) {
+    return { showCard: false, isDue: false, isOverdue: false, message: null };
+  }
+  if (d === clampedTargetDay && currentTimeHhMm < weighInTime) {
+    return { showCard: false, isDue: false, isOverdue: false, message: null };
+  }
+  const isOverdue = d > clampedTargetDay;
+  return {
+    showCard: true,
+    isDue: true,
+    isOverdue,
+    message: isOverdue
+      ? 'Monthly check-in weight when ready — no pressure.'
+      : 'Monthly weigh-in day.',
+  };
+}

@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import OnboardingScreen from '../../app/onboarding';
 import MeScreen from '../../app/(tabs)/me';
+import TodayScreen from '../../app/(tabs)/today';
 import CoachScreen from '../../app/coach';
 import FoodScreen from '../../app/(tabs)/food';
 import { ThemeProvider } from '../theme';
@@ -131,7 +132,12 @@ describe('Real Auth, Onboarding Persistence, Consent Withdrawal & User Isolation
     jest.spyOn(supabase.auth, 'signInWithPassword').mockImplementation(async (creds) => {
       const email = 'email' in creds ? creds.email : '';
       const normalized = String(email).toLowerCase();
-      const userId = normalized.includes('bob') ? 'user-bob' : 'user-alice';
+      const userId =
+        normalized === 'bob@calopace.test'
+          ? 'user-bob'
+          : normalized === 'alice@calopace.test'
+            ? 'user-alice'
+            : `user-${normalized}`;
       const session = createFakeSession(userId, normalized);
       activeSession = session;
       await secureStoreAdapter.setItem(storedTokenKey, JSON.stringify(session));
@@ -225,7 +231,7 @@ describe('Real Auth, Onboarding Persistence, Consent Withdrawal & User Isolation
     jest.restoreAllMocks();
   });
 
-  it('signs up with email+password, stores token in SecureStore, and persists profiles, consents, and user_targets without demo fallback', async () => {
+  it('signs up with email+password after try-before-signup split preview, keeps answers in memory until account + consent, and persists profiles (incl. training fields), consents, and user_targets', async () => {
     await render(
       <ThemeProvider>
         <OnboardingScreen />
@@ -233,6 +239,29 @@ describe('Real Auth, Onboarding Persistence, Consent Withdrawal & User Isolation
     );
 
     expect(screen.queryByText(/Demo Guest Access/i)).toBeNull();
+
+    // Steps 1-8 (Welcome -> DOB -> Goal -> Experience -> Days -> Session -> Equipment -> Split Preview)
+    await fireEvent.press(screen.getByText('TRY IT NOW'));
+    await fireEvent.press(screen.getByText('CONTINUE')); // dob -> goal
+    await fireEvent.press(screen.getByText('CONTINUE')); // goal -> weighin
+    await fireEvent.press(screen.getByText('CONTINUE')); // weighin -> experience
+    await fireEvent.press(screen.getByText('Intermediate'));
+    await fireEvent.press(screen.getByText('CONTINUE')); // experience -> days
+    await fireEvent.press(screen.getByText('5 days/wk'));
+    await fireEvent.press(screen.getByText('CONTINUE')); // days -> session
+    await fireEvent.press(screen.getByText('60 min'));
+    await fireEvent.press(screen.getByText('CONTINUE')); // session -> equipment
+    await fireEvent.press(screen.getByText('PREVIEW SUGGESTED PLAN')); // equipment -> split preview
+
+    expect(screen.getByText('Your Suggested Plan')).toBeTruthy();
+    expect(screen.getByText(/once a week/i)).toBeTruthy();
+    expect(screen.getAllByText(/60\+ minutes/i).length).toBeGreaterThanOrEqual(1);
+
+    // Nothing persisted to DB or auth before account creation + consent
+    expect(Object.keys(db.profiles)).toHaveLength(0);
+    expect(supabase.auth.signUp).not.toHaveBeenCalled();
+
+    await fireEvent.press(screen.getByText('CREATE ACCOUNT TO SAVE IT'));
 
     await fireEvent.changeText(screen.getByLabelText('Email'), 'alice@calopace.test');
     await fireEvent.changeText(screen.getByLabelText('Password'), 'Password123!');
@@ -255,6 +284,11 @@ describe('Real Auth, Onboarding Persistence, Consent Withdrawal & User Isolation
     expect(db.profiles[uid]?.id).toBe(uid);
     expect(db.profiles[uid]?.id).not.toBe('demo-user-1');
     expect(db.profiles[uid]?.is_onboarded).toBe(true);
+    expect(db.profiles[uid]?.training_experience).toBe('intermediate');
+    expect(db.profiles[uid]?.training_days_per_week).toBe(5);
+    expect(db.profiles[uid]?.session_minutes).toBe(60);
+    expect(db.profiles[uid]?.selected_split).toBe('ppl_ul');
+    expect(Array.isArray(db.profiles[uid]?.equipment)).toBe(true);
     expect(db.consents[uid]?.length).toBe(3);
     expect(db.user_targets[uid]?.length).toBe(1);
     expect(db.user_targets[uid]?.[0]?.is_active).toBe(true);
@@ -324,14 +358,14 @@ describe('Real Auth, Onboarding Persistence, Consent Withdrawal & User Isolation
 
     await cleanup();
 
-    // Photo Scan disabled
+    // Photo Scan icon/tab intentionally hidden behind feature flag in Phase B Food screen
     await render(
       <ThemeProvider>
         <FoodScreen />
       </ThemeProvider>,
     );
-    await fireEvent.press(screen.getByText('Photo Scan'));
-    expect(screen.getByText('AI Photo Scan Disabled')).toBeTruthy();
+    expect(screen.queryByText('Photo Scan')).toBeNull();
+    expect(screen.queryByTestId('icon-Camera')).toBeNull();
   });
 
   it('starts with zero hard-coded demo data, clears all stores on sign out, and isolates users when switching accounts', async () => {
@@ -442,5 +476,193 @@ describe('Real Auth, Onboarding Persistence, Consent Withdrawal & User Isolation
     expect(useWorkoutStore.getState().completedSets).toHaveLength(0);
     expect(useProgressStore.getState().weightEntries).toHaveLength(0);
     expect(useCoachStore.getState().messages).toHaveLength(0);
+  });
+
+  it('blocked eating-disorder user stores NULL targets (never 0) and persisted safety flags; sign out + sign in again stays blocked with sensitive mode forced on', async () => {
+    await render(
+      <ThemeProvider>
+        <OnboardingScreen />
+      </ThemeProvider>,
+    );
+
+    await fireEvent.press(screen.getByText('TRY IT NOW'));
+    await fireEvent.press(screen.getByText('CONTINUE')); // dob -> goal
+    await fireEvent.press(screen.getByText('CONTINUE')); // goal -> weighin
+    await fireEvent.press(screen.getByText('CONTINUE')); // weighin -> experience
+    await fireEvent.press(screen.getByText('CONTINUE')); // experience -> days
+    await fireEvent.press(screen.getByText('CONTINUE')); // days -> session
+    await fireEvent.press(screen.getByText('CONTINUE')); // session -> equipment
+    await fireEvent.press(screen.getByText('PREVIEW SUGGESTED PLAN')); // equipment -> split
+    await fireEvent.press(screen.getByText('CREATE ACCOUNT TO SAVE IT')); // split -> account
+
+    await fireEvent.changeText(screen.getByLabelText('Email'), 'ed-persist@calopace.test');
+    await fireEvent.changeText(screen.getByLabelText('Password'), 'Password123!');
+    await fireEvent.press(screen.getByText('SIGN IN & CONTINUE'));
+    await waitFor(() => expect(screen.getByLabelText('History of Eating Disorder')).toBeTruthy());
+
+    await fireEvent(screen.getByLabelText('History of Eating Disorder'), 'valueChange', true);
+    await fireEvent(screen.getByLabelText('Chronic Medical Conditions'), 'valueChange', true);
+    await fireEvent.press(screen.getByLabelText('Injury knee'));
+
+    await fireEvent.press(screen.getByText('REVIEW MY PLAN'));
+    await waitFor(() => expect(screen.getByText('Safe Activity & Hydration Plan')).toBeTruthy());
+    await fireEvent.press(screen.getByText('START MY PLAN'));
+
+    const uid = 'user-ed-persist@calopace.test';
+    await waitFor(() => expect(db.profiles[uid]).toBeTruthy());
+
+    // 1. Persisted DB rows store NULL targets (never 0) and persisted clinical safety flags
+    const savedTarget = db.user_targets[uid]?.[0];
+    expect(savedTarget?.calories).toBeNull();
+    expect(savedTarget?.protein_grams).toBeNull();
+    expect(savedTarget?.carbs_grams).toBeNull();
+    expect(savedTarget?.fat_grams).toBeNull();
+    expect(savedTarget?.screening_status).toBe('blocked');
+    expect(savedTarget?.screening_reasons).toEqual(['eating_disorder_history']);
+    expect(savedTarget?.water_ml).toBeGreaterThan(0);
+    expect(savedTarget?.step_goal).toBeGreaterThan(0);
+
+    expect(db.profiles[uid]?.eating_disorder_history).toBe(true);
+    expect(db.profiles[uid]?.sensitive_mode).toBe(true);
+    expect(db.profiles[uid]?.medical_conditions).toEqual(['reported']);
+    expect(db.profiles[uid]?.injuries).toEqual(['knee']);
+
+    await cleanup();
+
+    // 2. Sign out clears all stores
+    await signOutAndClearSession();
+    expect(useAuthStore.getState().session).toBeNull();
+    expect(useAuthStore.getState().sensitiveMode).toBe(false);
+    expect(useAuthStore.getState().safetyStatus).toBe('cleared');
+
+    // 3. Sign in again (new device / fresh store) -> still blocked & sensitive mode forced on
+    const signInAgain = await supabase.auth.signInWithPassword({
+      email: 'ed-persist@calopace.test',
+      password: 'Password123!',
+    });
+    await hydrateUserSession(signInAgain.data.session);
+
+    const authAfter = useAuthStore.getState();
+    const todayAfter = useTodayStore.getState();
+    expect(authAfter.safetyStatus).toBe('blocked');
+    expect(authAfter.allowsCalorieTargets).toBe(false);
+    expect(authAfter.allowsWeightTargets).toBe(false);
+    expect(authAfter.sensitiveMode).toBe(true);
+    expect(authAfter.profile?.eating_disorder_history).toBe(true);
+    expect(authAfter.profile?.medical_conditions).toEqual(['reported']);
+    expect(authAfter.profile?.injuries).toEqual(['knee']);
+    expect(todayAfter.calorieTarget).toBeNull();
+    expect(todayAfter.proteinTarget).toBeNull();
+    expect(todayAfter.carbsTarget).toBeNull();
+    expect(todayAfter.fatTarget).toBeNull();
+
+    // 4. UI never displays "0 kcal" or "/ 0g" and Sensitive Mode toggle is locked on
+    await cleanup();
+    await render(
+      <ThemeProvider>
+        <TodayScreen />
+      </ThemeProvider>,
+    );
+    expect(screen.queryByText(/\/ 0g/i)).toBeNull();
+    expect(screen.queryByText(/0 kcal/i)).toBeNull();
+
+    await cleanup();
+    await render(
+      <ThemeProvider>
+        <FoodScreen />
+      </ThemeProvider>,
+    );
+    expect(screen.queryByText(/\/ 0 kcal/i)).toBeNull();
+    expect(screen.queryByText(/\/ 0g/i)).toBeNull();
+
+    await cleanup();
+    await render(
+      <ThemeProvider>
+        <MeScreen />
+      </ThemeProvider>,
+    );
+    const sensitiveSwitch = screen.getByLabelText('Sensitive Mode');
+    expect(sensitiveSwitch.props.value).toBe(true);
+    expect(sensitiveSwitch.props.disabled).toBe(true);
+  }, 15000);
+
+  it('re-derives pregnancy/nursing block and medical/injury caution flags on sign-in with NULL vs valid targets', async () => {
+    // Pregnancy/nursing user
+    const pregSession = createFakeSession('user-preg', 'preg@calopace.test');
+    db.profiles['user-preg'] = {
+      id: 'user-preg',
+      date_of_birth: '1994-03-20',
+      sex: 'female',
+      height_cm: 162,
+      weight_kg: 60,
+      target_weight_kg: null,
+      goal: 'maintenance',
+      activity_level: 'light',
+      training_days_per_week: 3,
+      sensitive_mode: false,
+      eating_disorder_history: false,
+      pregnancy_or_nursing: true,
+      medical_conditions: ['reported'],
+      injuries: ['back'],
+      is_onboarded: true,
+    };
+    db.user_targets['user-preg'] = [
+      {
+        calories: null,
+        protein_grams: null,
+        carbs_grams: null,
+        fat_grams: null,
+        water_ml: 2100,
+        step_goal: 8000,
+        screening_status: 'blocked',
+        screening_reasons: ['pregnancy_nursing'],
+        is_active: true,
+      },
+    ];
+
+    await hydrateUserSession(pregSession);
+    expect(useAuthStore.getState().safetyStatus).toBe('blocked');
+    expect(useAuthStore.getState().allowsCalorieTargets).toBe(false);
+    expect(useAuthStore.getState().profile?.pregnancy_or_nursing).toBe(true);
+    expect(useTodayStore.getState().calorieTarget).toBeNull();
+
+    // Caution user (medical condition + back injury)
+    const cautionSession = createFakeSession('user-caution', 'caution@calopace.test');
+    db.profiles['user-caution'] = {
+      id: 'user-caution',
+      date_of_birth: '1992-07-11',
+      sex: 'male',
+      height_cm: 175,
+      weight_kg: 78,
+      target_weight_kg: 74,
+      goal: 'fat_loss',
+      activity_level: 'moderate',
+      training_days_per_week: 4,
+      sensitive_mode: false,
+      eating_disorder_history: false,
+      pregnancy_or_nursing: false,
+      medical_conditions: ['reported'],
+      injuries: ['back'],
+      is_onboarded: true,
+    };
+    db.user_targets['user-caution'] = [
+      {
+        calories: 2150,
+        protein_grams: 156,
+        carbs_grams: 220,
+        fat_grams: 65,
+        water_ml: 2730,
+        step_goal: 10000,
+        screening_status: 'caution',
+        screening_reasons: ['medical_conditions', 'injuries_present'],
+        is_active: true,
+      },
+    ];
+
+    await hydrateUserSession(cautionSession);
+    expect(useAuthStore.getState().safetyStatus).toBe('caution');
+    expect(useAuthStore.getState().safetyFlags).toEqual(['medical_conditions', 'injuries_present']);
+    expect(useAuthStore.getState().allowsCalorieTargets).toBe(true);
+    expect(useTodayStore.getState().calorieTarget).toBe(2150);
   });
 });

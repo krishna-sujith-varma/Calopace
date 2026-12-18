@@ -30,14 +30,23 @@ import {
   QuickLogModal,
   SyncStatusPill,
 } from '../../src/components/ui';
+import { evaluateWeighInDue } from '@calopace/engine';
 import { DayHistoryStrip } from '../../src/components/ui/DayHistoryStrip';
 import { DailyCheckinCard } from '../../src/components/ui/DailyCheckinCard';
+import { QuickWeightSheet } from '../../src/components/ui/QuickWeightSheet';
 import { useTodayStore } from '../../src/stores/todayStore';
 import { useAuthStore } from '../../src/stores/authStore';
-import { useWorkoutStore } from '../../src/stores/userActivityStores';
+import { useProgressStore, useWorkoutStore } from '../../src/stores/userActivityStores';
+import { getLocalDayString } from '../../src/lib/syncTypes';
+import {
+  getWeighInReminderLocalMeta,
+  skipWeighInThisCycle,
+  snoozeWeighInReminder,
+} from '../../src/lib/weighInReminders';
 import {
   loadAllUserActivityFromLocalDb,
   logWaterOffline,
+  logWeightOffline,
   skipDailyCheckinOffline,
   submitDailyCheckinOffline,
   undoDailyCheckinCalorieFlexOffline,
@@ -70,10 +79,24 @@ export default function TodayScreen() {
     dailyCheckins,
   } = useTodayStore();
 
-  const { user, consents, sensitiveMode, allowsCalorieTargets, allowsWeightTargets, streakDays } =
-    useAuthStore();
+  const {
+    user,
+    profile,
+    consents,
+    sensitiveMode,
+    allowsCalorieTargets,
+    allowsWeightTargets,
+    streakDays,
+  } = useAuthStore();
   const { completedSets } = useWorkoutStore();
+  const { weightEntries } = useProgressStore();
   const hideCalorieMetrics = sensitiveMode || !allowsCalorieTargets || calorieTarget === null;
+  const hideWeightMetrics =
+    sensitiveMode || !allowsWeightTargets || Boolean(profile?.eating_disorder_history);
+  const [weightSheetOpen, setWeightSheetOpen] = React.useState(false);
+  const [weighInSkippedDate, setWeighInSkippedDate] = React.useState<string | null>(null);
+  const [weighInSnoozedUntil, setWeighInSnoozedUntil] = React.useState<string | null>(null);
+
   const selectedDayCheckin =
     dailyCheckins.find((entry) => entry.local_date === selectedDateKey) ?? null;
   const effectiveCalorieTarget =
@@ -89,8 +112,34 @@ export default function TodayScreen() {
   React.useEffect(() => {
     if (user?.id) {
       void loadAllUserActivityFromLocalDb(user.id);
+      void getWeighInReminderLocalMeta(user.id).then((meta) => {
+        setWeighInSkippedDate(meta.skippedForDate);
+        setWeighInSnoozedUntil(meta.snoozedUntilIso);
+      });
     }
   }, [user?.id]);
+
+  const nowDate = new Date();
+  const currentTimeHhMm = `${String(nowDate.getHours()).padStart(2, '0')}:${String(nowDate.getMinutes()).padStart(2, '0')}`;
+  const todayLocalKey = getLocalDayString(nowDate);
+  const weighInDue = evaluateWeighInDue({
+    frequency: profile?.weigh_in_frequency ?? 'weekly',
+    weighInDay: profile?.weigh_in_day ?? 1,
+    weighInTime: profile?.weigh_in_time ?? '07:30',
+    currentLocalDate: todayLocalKey,
+    currentTimeHhMm,
+    loggedWeightDates: weightEntries.map((w) => w.day),
+    allowsWeightTargets: !hideWeightMetrics,
+    sensitiveMode,
+    eatingDisorderHistory: Boolean(profile?.eating_disorder_history),
+    skippedForDate: weighInSkippedDate,
+    snoozedUntilIso: weighInSnoozedUntil,
+    nowIso: nowDate.toISOString(),
+  });
+  const latestLoggedWeightKg =
+    weightEntries.length > 0
+      ? weightEntries[weightEntries.length - 1]!.weightKg
+      : (profile?.weight_kg ?? null);
 
   const displayName = user?.email ? user.email.split('@')[0] || 'Member' : 'Member';
   const initials = displayName.slice(0, 2).toUpperCase() || 'CP';
@@ -224,6 +273,71 @@ export default function TodayScreen() {
         }}
         onReviewWeeklyCheckin={() => router.push('/(tabs)/progress')}
       />
+
+      {/* Quiet Log Weight Card when scheduled weigh-in is due/overdue (hidden for blocked/ED) */}
+      {!hideWeightMetrics && weighInDue.showCard && (
+        <GlassSurface tier="translucent" radius={radius.xl} contentStyle={styles.weighInCard}>
+          <View style={styles.weighInTextCol}>
+            <Text style={[typography.titleMd, { color: colors.textPrimary }]}>Log weight</Text>
+            {weighInDue.message ? (
+              <Text style={[typography.bodyMd, { color: colors.textSecondary }]}>
+                {weighInDue.message}
+              </Text>
+            ) : null}
+          </View>
+          <View style={styles.weighInActionsRow}>
+            <TouchableOpacity
+              onPress={() => setWeightSheetOpen(true)}
+              accessibilityRole="button"
+              accessibilityLabel="Open quick weight log"
+              style={[
+                styles.weighInPrimaryBtn,
+                { backgroundColor: colors.primary, borderRadius: radius.pill },
+              ]}
+            >
+              <Text style={[typography.labelMd, { color: colors.onPrimary, fontWeight: '700' }]}>
+                Log weight
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={() => {
+                if (!user?.id) return;
+                void snoozeWeighInReminder(user.id, 3, {
+                  allowsWeightTargets,
+                  sensitiveMode,
+                  eatingDisorderHistory: Boolean(profile?.eating_disorder_history),
+                }).then((untilIso) => setWeighInSnoozedUntil(untilIso));
+              }}
+              accessibilityRole="button"
+              accessibilityLabel="Snooze weigh-in reminder"
+              style={[
+                styles.weighInSecondaryBtn,
+                { borderColor: colors.outlineVariant, borderRadius: radius.pill },
+              ]}
+            >
+              <Text style={[typography.labelMd, { color: colors.textSecondary }]}>Snooze</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={() => {
+                if (!user?.id) return;
+                void skipWeighInThisCycle(user.id, todayLocalKey).then(() =>
+                  setWeighInSkippedDate(todayLocalKey),
+                );
+              }}
+              accessibilityRole="button"
+              accessibilityLabel="Skip weigh-in this time"
+              style={[
+                styles.weighInSecondaryBtn,
+                { borderColor: colors.outlineVariant, borderRadius: radius.pill },
+              ]}
+            >
+              <Text style={[typography.labelMd, { color: colors.textSecondary }]}>
+                Skip this time
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </GlassSurface>
+      )}
 
       {/* Centered 270° Arc Gauge */}
       <CalorieArcGauge
@@ -559,10 +673,31 @@ export default function TodayScreen() {
         onSearchFood={() => router.push('/(tabs)/food')}
         onBarcode={() => router.push('/(tabs)/food')}
         onLogWater={handleWaterPress}
-        onLogWeight={() => router.push('/(tabs)/progress')}
+        onLogWeight={() => {
+          if (!hideWeightMetrics) {
+            setWeightSheetOpen(true);
+          }
+        }}
         onStartWorkout={() => router.push('/(tabs)/train')}
-        allowsWeightTargets={allowsWeightTargets && !sensitiveMode}
+        allowsWeightTargets={!hideWeightMetrics}
       />
+
+      {!hideWeightMetrics && (
+        <QuickWeightSheet
+          visible={weightSheetOpen}
+          lastWeightKg={latestLoggedWeightKg}
+          defaultUnit={profile?.weight_unit ?? 'kg'}
+          onClose={() => setWeightSheetOpen(false)}
+          onSaveWeightKg={async (weightKg) => {
+            if (!user?.id) return;
+            await logWeightOffline({
+              userId: user.id,
+              weightKg,
+              day: selectedDateKey,
+            });
+          }}
+        />
+      )}
     </Screen>
   );
 }
@@ -708,6 +843,22 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.4,
     shadowRadius: 14,
     elevation: 8,
+  },
+  weighInCard: { padding: 14, gap: 10 },
+  weighInTextCol: { gap: 4 },
+  weighInActionsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' },
+  weighInPrimaryBtn: {
+    minHeight: 48,
+    paddingHorizontal: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  weighInSecondaryBtn: {
+    minHeight: 48,
+    paddingHorizontal: 12,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   tabular: { fontVariant: ['tabular-nums'] },
 });

@@ -10,6 +10,9 @@ import {
   computeTargets,
   allocateMacros,
   adaptWeekly,
+  adaptByWeighInCadence,
+  evaluateWeighInDue,
+  normalizeReminderTimeOutsideQuietHours,
   nextTarget,
   evaluateDailyCheckin,
   countRecentFlexDaysExcludingDate,
@@ -1156,5 +1159,194 @@ describe('Daily Check-in Rules (evaluateDailyCheckin)', () => {
       expect(out.training.shouldAdjust).toBe(true);
       expect(out.training.reason).not.toMatch(/kcal|calor|weight/i);
     }
+  });
+});
+
+describe('Weigh-in Cadence Adaptation & Reminder Scheduling', () => {
+  it('daily cadence adjusts weekly from 7-day rolling averages', () => {
+    const entries = [
+      { day: '2026-12-01', weightKg: 80.5 },
+      { day: '2026-12-04', weightKg: 80.4 },
+      { day: '2026-12-08', weightKg: 80.5 },
+      { day: '2026-12-12', weightKg: 80.4 },
+      { day: '2026-12-14', weightKg: 80.45 },
+    ];
+    const res = adaptByWeighInCadence({
+      frequency: 'daily',
+      entries,
+      referenceDay: '2026-12-14',
+      previousCalories: 2200,
+      goal: 'fat_loss',
+      sex: 'male',
+      energyRating: 4,
+      hungerRating: 3,
+      sorenessRating: 2,
+      adherencePercent: 90,
+      allowsCalorieTargets: true,
+      allowsWeightTargets: true,
+      sensitiveMode: false,
+      eatingDisorderHistory: false,
+      daysSinceLastAdaptation: 7,
+    });
+    expect(res.mode).toBe('auto_eligible');
+    expect(res.isSuggestionOnly).toBe(false);
+    expect(res.calorieChange).toBe(-100);
+    expect(res.newCalories).toBe(2100);
+  });
+
+  it('weekly cadence requires 14 days and at least 3 weigh-ins over 14 days before adjusting', () => {
+    const twoEntries = [
+      { day: '2026-12-02', weightKg: 80 },
+      { day: '2026-12-14', weightKg: 80 },
+    ];
+    const waiting = adaptByWeighInCadence({
+      frequency: 'weekly',
+      entries: twoEntries,
+      referenceDay: '2026-12-14',
+      previousCalories: 2200,
+      goal: 'fat_loss',
+      sex: 'male',
+      energyRating: 4,
+      hungerRating: 3,
+      sorenessRating: 2,
+      adherencePercent: 90,
+      allowsCalorieTargets: true,
+      allowsWeightTargets: true,
+      sensitiveMode: false,
+      eatingDisorderHistory: false,
+      daysSinceLastAdaptation: 14,
+    });
+    expect(waiting.mode).toBe('waiting_for_data');
+    expect(waiting.eligibleForAdjustment).toBe(false);
+    expect(waiting.calorieChange).toBe(0);
+
+    const threeEntries = [
+      { day: '2026-12-01', weightKg: 80.2 },
+      { day: '2026-12-08', weightKg: 80.2 },
+      { day: '2026-12-14', weightKg: 80.2 },
+    ];
+    const eligible = adaptByWeighInCadence({
+      frequency: 'weekly',
+      entries: threeEntries,
+      referenceDay: '2026-12-14',
+      previousCalories: 2200,
+      goal: 'fat_loss',
+      sex: 'male',
+      energyRating: 4,
+      hungerRating: 3,
+      sorenessRating: 2,
+      adherencePercent: 90,
+      allowsCalorieTargets: true,
+      allowsWeightTargets: true,
+      sensitiveMode: false,
+      eatingDisorderHistory: false,
+      daysSinceLastAdaptation: 14,
+    });
+    expect(eligible.mode).toBe('auto_eligible');
+    expect(eligible.eligibleForAdjustment).toBe(true);
+    expect(eligible.newCalories).toBe(2100);
+  });
+
+  it('monthly cadence is suggestion-only, requires 2 weigh-ins 28+ days apart, caps change at 3%, and respects floors', () => {
+    const tooClose = adaptByWeighInCadence({
+      frequency: 'monthly',
+      entries: [
+        { day: '2026-12-01', weightKg: 78 },
+        { day: '2026-12-20', weightKg: 76 },
+      ],
+      referenceDay: '2026-12-20',
+      previousCalories: 2000,
+      goal: 'fat_loss',
+      sex: 'male',
+      energyRating: 4,
+      hungerRating: 3,
+      sorenessRating: 2,
+      adherencePercent: 90,
+      allowsCalorieTargets: true,
+      allowsWeightTargets: true,
+      sensitiveMode: false,
+      eatingDisorderHistory: false,
+    });
+    expect(tooClose.mode).toBe('waiting_for_data');
+    expect(tooClose.isSuggestionOnly).toBe(true);
+    expect(tooClose.eligibleForAdjustment).toBe(false);
+
+    // 28+ days apart: rapid loss (-3.5 kg -> adaptWeekly proposes +150 kcal = +7.5%), capped strictly at 3% (+60 kcal)
+    const eligible = adaptByWeighInCadence({
+      frequency: 'monthly',
+      entries: [
+        { day: '2026-11-15', weightKg: 80 },
+        { day: '2026-12-15', weightKg: 76 },
+      ],
+      referenceDay: '2026-12-15',
+      previousCalories: 2000,
+      goal: 'fat_loss',
+      sex: 'male',
+      energyRating: 4,
+      hungerRating: 3,
+      sorenessRating: 2,
+      adherencePercent: 90,
+      allowsCalorieTargets: true,
+      allowsWeightTargets: true,
+      sensitiveMode: false,
+      eatingDisorderHistory: false,
+    });
+    expect(eligible.mode).toBe('suggestion_only');
+    expect(eligible.isSuggestionOnly).toBe(true);
+    expect(eligible.eligibleForAdjustment).toBe(true);
+    expect(eligible.calorieChange).toBe(60); // 3% of 2000 = 60 kcal cap!
+    expect(eligible.newCalories).toBe(2060);
+    expect(eligible.reason).toMatch(/Suggestion only/i);
+  });
+
+  it('blocked, ED-history, and sensitive-mode users are never asked for weight and receive no weight adaptation', () => {
+    const blocked = adaptByWeighInCadence({
+      frequency: 'daily',
+      entries: [
+        { day: '2026-12-01', weightKg: 70 },
+        { day: '2026-12-14', weightKg: 70 },
+      ],
+      referenceDay: '2026-12-14',
+      previousCalories: 2200,
+      goal: 'fat_loss',
+      sex: 'female',
+      energyRating: 4,
+      hungerRating: 3,
+      sorenessRating: 2,
+      adherencePercent: 90,
+      allowsCalorieTargets: false,
+      allowsWeightTargets: false,
+      sensitiveMode: true,
+      eatingDisorderHistory: true,
+    });
+    expect(blocked.mode).toBe('blocked');
+    expect(blocked.newCalories).toBeNull();
+    expect(blocked.reason).toBeNull();
+
+    const dueBlocked = evaluateWeighInDue({
+      frequency: 'weekly',
+      weighInDay: 1,
+      weighInTime: '07:30',
+      currentLocalDate: '2026-12-14', // Monday
+      currentTimeHhMm: '09:00',
+      loggedWeightDates: [],
+      allowsWeightTargets: false,
+      sensitiveMode: true,
+      eatingDisorderHistory: true,
+    });
+    expect(dueBlocked.showCard).toBe(false);
+    expect(dueBlocked.isDue).toBe(false);
+
+    // Quiet hours normalized outside 22:00 - 07:00
+    expect(normalizeReminderTimeOutsideQuietHours('23:15')).toEqual({
+      hour: 7,
+      minute: 30,
+      adjustedForQuietHours: true,
+    });
+    expect(normalizeReminderTimeOutsideQuietHours('08:00')).toEqual({
+      hour: 8,
+      minute: 0,
+      adjustedForQuietHours: false,
+    });
   });
 });

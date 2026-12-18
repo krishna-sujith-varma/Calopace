@@ -21,6 +21,7 @@ const migrationFiles = [
   '014_local_date_on_logs.sql',
   '015_user_timezone_local_date.sql',
   '016_daily_checkins.sql',
+  '017_weigh_in_cadence.sql',
 ];
 
 const USER_TABLES = [
@@ -658,10 +659,14 @@ describe.skipIf(skipOnlyInCI)(
           cuisines: ['middle_eastern', 'south_asian'],
           allergens: ['peanuts'],
           weight_unit: 'lb',
+          weigh_in_frequency: 'weekly',
+          weigh_in_day: 1,
+          weigh_in_time: '07:30',
+          reminder_enabled: true,
         })
         .eq('id', userAId)
         .select(
-          'training_experience, session_minutes, equipment, selected_split, country_code, diet_type, halal_preference, cuisines, allergens, weight_unit',
+          'training_experience, session_minutes, equipment, selected_split, country_code, diet_type, halal_preference, cuisines, allergens, weight_unit, weigh_in_frequency, weigh_in_day, weigh_in_time, reminder_enabled',
         )
         .single();
       expect(trainUpdA.error).toBeNull();
@@ -675,6 +680,17 @@ describe.skipIf(skipOnlyInCI)(
       expect(trainUpdA.data?.cuisines).toEqual(['middle_eastern', 'south_asian']);
       expect(trainUpdA.data?.allergens).toEqual(['peanuts']);
       expect(trainUpdA.data?.weight_unit).toBe('lb');
+      expect(trainUpdA.data?.weigh_in_frequency).toBe('weekly');
+      expect(trainUpdA.data?.weigh_in_day).toBe(1);
+      expect(trainUpdA.data?.weigh_in_time).toBe('07:30');
+      expect(trainUpdA.data?.reminder_enabled).toBe(true);
+
+      // Invalid weigh_in_frequency rejected by CHECK constraint
+      const badFreqA = await clientA
+        .from('profiles')
+        .update({ weigh_in_frequency: 'hourly' })
+        .eq('id', userAId);
+      expect(badFreqA.error).not.toBeNull();
 
       // Invalid split value rejected by CHECK constraint
       const badSplitA = await clientA
