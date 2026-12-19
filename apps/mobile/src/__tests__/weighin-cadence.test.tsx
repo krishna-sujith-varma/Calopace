@@ -274,7 +274,9 @@ describe('PART 2 — Weigh-in Schedule, Quiet Card, Quick Sheet, Reminders & Cad
       </ThemeProvider>,
     );
 
-    await waitFor(() => expect(screen.getByText('Daily check-in')).toBeTruthy(), { timeout: 5000 });
+    await waitFor(() => expect(screen.getByText('Daily check-in · 10 seconds')).toBeTruthy(), {
+      timeout: 5000,
+    });
     expect(screen.queryByLabelText('Open quick weight log')).toBeNull();
     expect(screen.queryByLabelText('Snooze weigh-in reminder')).toBeNull();
   }, 20000);
