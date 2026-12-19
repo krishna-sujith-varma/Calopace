@@ -1607,6 +1607,17 @@ export default function TrainScreen() {
                 <Text style={[typography.bodySm, { color: colors.outline }]}>
                   {nextSuggestion.reason}
                 </Text>
+                {todayDailyCheckin?.training_adjustment_reason &&
+                  todayDailyCheckin.training_volume_reduction_percent > 0 && (
+                    <Text
+                      style={[
+                        typography.labelSm,
+                        { color: colors.primary, marginTop: 4, fontWeight: '700' },
+                      ]}
+                    >
+                      Today&apos;s note: {todayDailyCheckin.training_adjustment_reason}
+                    </Text>
+                  )}
               </View>
               <TouchableOpacity
                 onPress={() => setSplitPickerOpen(true)}

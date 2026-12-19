@@ -54,6 +54,7 @@ import { GlassCard, GlassSurface } from '../src/components/glass';
 import { Screen } from '../src/components/ui/Screen';
 import { ENGINE_EXERCISE_LIBRARY } from '../src/lib/catalog';
 import { getHelplinesForCountry } from '../src/lib/helplines';
+import { saveDisplayNameOffline } from '../src/lib/syncEngine';
 import {
   persistOnboardingToSupabase,
   hydrateUserSession,
@@ -131,6 +132,7 @@ export default function OnboardingScreen() {
   const [step, setStep] = useState<OnboardingStep>('welcome');
 
   // Pre-account onboarding choices (kept strictly in React memory until account + consent exist)
+  const [displayNameInput, setDisplayNameInput] = useState('');
   const [birthDay, setBirthDay] = useState('14');
   const [birthMonth, setBirthMonth] = useState('08');
   const [birthYear, setBirthYear] = useState('1997');
@@ -492,6 +494,10 @@ export default function OnboardingScreen() {
     setSaveError(null);
     setSavingPlan(true);
     try {
+      const cleanedDisplayName = displayNameInput.trim();
+      if (cleanedDisplayName && user?.id) {
+        await saveDisplayNameOffline(user.id, cleanedDisplayName);
+      }
       await persistOnboardingToSupabase({
         userId: activeUser.id,
         profile: nextProfile,
@@ -636,6 +642,28 @@ export default function OnboardingScreen() {
             <Text style={[typography.bodySm, { color: colors.textMuted }]}>
               No health or body metrics are saved before you create an account and grant consent.
             </Text>
+            <View style={{ marginTop: 12, gap: 6 }}>
+              <Text style={[typography.labelMd, { color: colors.textPrimary, fontWeight: '700' }]}>
+                What should we call you? (optional)
+              </Text>
+              <TextInput
+                value={displayNameInput}
+                onChangeText={setDisplayNameInput}
+                placeholder="Your first name"
+                placeholderTextColor={colors.outline}
+                accessibilityLabel="Display name"
+                style={[
+                  styles.authInput,
+                  typography.bodyMd,
+                  {
+                    color: colors.textPrimary,
+                    backgroundColor: colors.surfaceHigh,
+                    borderColor: colors.glassBorder,
+                    borderRadius: radius.md,
+                  },
+                ]}
+              />
+            </View>
           </GlassCard>
 
           {renderContinueCta('TRY IT NOW', () => goToStep('dob'))}

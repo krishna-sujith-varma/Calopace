@@ -84,6 +84,7 @@ export const DayHistoryStrip: React.FC = React.memo(function DayHistoryStrip() {
         {stripDays.map((ymd) => {
           const dt = parseLocalYmdNoon(ymd);
           const active = ymd === selectedDateKey;
+          const isToday = ymd === todayKey;
           const hasLog = loggedSet.has(ymd);
           return (
             <TouchableOpacity
@@ -91,12 +92,13 @@ export const DayHistoryStrip: React.FC = React.memo(function DayHistoryStrip() {
               onPress={() => selectDate(ymd)}
               accessibilityRole="button"
               accessibilityState={{ selected: active }}
-              accessibilityLabel={`View logs for ${formatFriendlyDayBanner(ymd)}`}
+              accessibilityLabel={`View logs for ${isToday ? 'Today, ' : ''}${formatFriendlyDayBanner(ymd)}`}
               style={[
                 styles.dayChip,
                 {
                   borderRadius: radius.md,
-                  borderColor: active ? colors.primary : colors.outlineVariant,
+                  borderWidth: isToday && !active ? 2 : 1,
+                  borderColor: active || isToday ? colors.primary : colors.outlineVariant,
                   backgroundColor: active ? colors.primary : colors.surfaceContainer,
                 },
               ]}

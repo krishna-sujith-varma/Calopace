@@ -83,7 +83,7 @@ export const CapsuleTabBar: React.FC<CapsuleTabBarProps> = ({
               styles.activePill,
               {
                 width: pillWidth,
-                backgroundColor: isDark ? colors.surfaceContainer : colors.overlayPill,
+                backgroundColor: isDark ? '#334155' : '#D4DDE8',
                 transform: [{ translateX }],
               },
             ]}

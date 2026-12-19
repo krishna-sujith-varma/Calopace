@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { X } from 'lucide-react-native';
 import type {
   DailyEnergyLevel,
   DailyHungerLevel,
@@ -59,68 +60,154 @@ export const DailyCheckinCard: React.FC<DailyCheckinCardProps> = ({
   onReviewWeeklyCheckin,
 }) => {
   const { colors, radius, typography } = useTheme();
-  const [energy, setEnergy] = useState<DailyEnergyLevel>('ok');
-  const [hunger, setHunger] = useState<DailyHungerLevel>('normal');
-  const [soreness, setSoreness] = useState<DailySorenessLevel>('none');
-  const [sleep, setSleep] = useState<DailySleepQuality | null>(null);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [energy, setEnergy] = useState<DailyEnergyLevel>(checkin?.energy_level ?? 'ok');
+  const [hunger, setHunger] = useState<DailyHungerLevel>(checkin?.hunger_level ?? 'normal');
+  const [soreness, setSoreness] = useState<DailySorenessLevel>(checkin?.soreness_level ?? 'none');
+  const [sleep, setSleep] = useState<DailySleepQuality | null>(checkin?.sleep_quality ?? null);
   const [saving, setSaving] = useState(false);
 
   if (checkin?.skipped) {
     return null;
   }
 
-  if (checkin) {
-    const showCalorieBanner =
-      !hideCalorieMetrics &&
-      checkin.calorie_delta > 0 &&
-      !checkin.calorie_flex_undone &&
-      checkin.adjusted_calories !== null;
-    const showCalorieNotice =
-      !hideCalorieMetrics && !showCalorieBanner && Boolean(checkin.calorie_adjustment_reason);
-    const showWeeklySuggestion =
-      !hideCalorieMetrics &&
-      checkin.suggest_weekly_increase &&
-      checkin.suggested_weekly_increase_kcal !== null;
-    const showTrainingGuidance =
-      checkin.training_volume_reduction_percent > 0 && Boolean(checkin.training_adjustment_reason);
-
-    if (
-      !showCalorieBanner &&
-      !showCalorieNotice &&
-      !showWeeklySuggestion &&
-      !showTrainingGuidance
-    ) {
-      return null;
+  const openSheet = () => {
+    if (checkin) {
+      setEnergy(checkin.energy_level);
+      setHunger(checkin.hunger_level);
+      setSoreness(checkin.soreness_level);
+      setSleep(checkin.sleep_quality);
     }
+    setSheetOpen(true);
+  };
 
-    return (
-      <View style={styles.summaryStack}>
-        {showCalorieBanner && checkin.adjusted_calories !== null && (
-          <GlassSurface tier="translucent" radius={radius.xl} contentStyle={styles.bannerContent}>
-            <View
-              style={styles.bannerRow}
-              accessibilityLabel={`Today's target ${checkin.adjusted_calories.toLocaleString('en-US')} kcal (+${checkin.calorie_delta}, higher hunger)`}
-            >
-              <View style={styles.bannerTextCol}>
-                <Text
-                  style={[
-                    typography.titleMd,
-                    styles.tabular,
-                    { color: colors.textPrimary, fontWeight: '700' },
-                  ]}
-                >
-                  {`Today's target ${checkin.adjusted_calories.toLocaleString('en-US')} kcal (+${checkin.calorie_delta}, higher hunger)`}
+  const handleSave = async () => {
+    if (saving) return;
+    setSaving(true);
+    try {
+      await onSubmit({ energy, hunger, soreness, sleep });
+      setSheetOpen(false);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const showCalorieBanner =
+    Boolean(checkin) &&
+    !hideCalorieMetrics &&
+    (checkin?.calorie_delta ?? 0) > 0 &&
+    !checkin?.calorie_flex_undone &&
+    checkin?.adjusted_calories !== null;
+
+  const summaryBits = checkin
+    ? [
+        `Energy: ${checkin.energy_level}`,
+        `Hunger: ${checkin.hunger_level}`,
+        `Soreness: ${checkin.soreness_level}`,
+        checkin.training_volume_reduction_percent > 0
+          ? `${checkin.training_volume_reduction_percent}% lighter`
+          : null,
+      ]
+        .filter(Boolean)
+        .join(' · ')
+    : '';
+
+  return (
+    <View style={styles.summaryStack}>
+      {!checkin ? (
+        <TouchableOpacity
+          onPress={openSheet}
+          accessibilityRole="button"
+          accessibilityLabel="Daily check-in - 10 seconds - Start"
+          activeOpacity={0.85}
+        >
+          <GlassSurface tier="translucent" radius={radius.xl} contentStyle={styles.compactRow}>
+            <Text style={[typography.bodyMd, { color: colors.textPrimary, flex: 1 }]}>
+              Daily check-in · 10 seconds
+            </Text>
+            <Text style={[typography.labelLg, { color: colors.primary, fontWeight: '700' }]}>
+              Start
+            </Text>
+          </GlassSurface>
+        </TouchableOpacity>
+      ) : (
+        <GlassSurface tier="translucent" radius={radius.xl} contentStyle={styles.compactRow}>
+          <Text
+            numberOfLines={1}
+            style={[typography.bodySm, { color: colors.textSecondary, flex: 1 }]}
+          >
+            Check-in: {summaryBits}
+          </Text>
+          <TouchableOpacity
+            onPress={openSheet}
+            accessibilityRole="button"
+            accessibilityLabel="Edit daily check-in"
+            style={styles.inlineBtn}
+          >
+            <Text style={[typography.labelMd, { color: colors.primary, fontWeight: '700' }]}>
+              Edit
+            </Text>
+          </TouchableOpacity>
+        </GlassSurface>
+      )}
+
+      {showCalorieBanner && checkin && checkin.adjusted_calories !== null && (
+        <GlassSurface tier="translucent" radius={radius.xl} contentStyle={styles.bannerContent}>
+          <View
+            style={styles.bannerRow}
+            accessibilityLabel={`Today's target ${checkin.adjusted_calories.toLocaleString('en-US')} kcal (+${checkin.calorie_delta}, higher hunger)`}
+          >
+            <View style={styles.bannerTextCol}>
+              <Text
+                style={[
+                  typography.titleMd,
+                  styles.tabular,
+                  { color: colors.textPrimary, fontWeight: '700' },
+                ]}
+              >
+                {`Today's target ${checkin.adjusted_calories.toLocaleString('en-US')} kcal (+${checkin.calorie_delta}, higher hunger)`}
+              </Text>
+              {checkin.calorie_adjustment_reason ? (
+                <Text style={[typography.bodySm, { color: colors.textSecondary }]}>
+                  {checkin.calorie_adjustment_reason}
                 </Text>
-                {checkin.calorie_adjustment_reason ? (
-                  <Text style={[typography.bodyMd, { color: colors.textSecondary }]}>
-                    {checkin.calorie_adjustment_reason}
-                  </Text>
-                ) : null}
-              </View>
+              ) : null}
+            </View>
+            <TouchableOpacity
+              onPress={() => void onUndoCalorieFlex()}
+              accessibilityRole="button"
+              accessibilityLabel="Undo hunger calorie adjustment"
+              style={[
+                styles.undoBtn,
+                {
+                  borderColor: colors.outlineVariant,
+                  backgroundColor: colors.surfaceContainer,
+                  borderRadius: radius.pill,
+                },
+              ]}
+            >
+              <Text style={[typography.labelMd, { color: colors.primary, fontWeight: '700' }]}>
+                Undo
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </GlassSurface>
+      )}
+
+      {checkin &&
+        !hideCalorieMetrics &&
+        checkin.suggest_weekly_increase &&
+        checkin.suggested_weekly_increase_kcal !== null && (
+          <GlassSurface tier="translucent" radius={radius.xl} contentStyle={styles.bannerContent}>
+            <View style={styles.bannerRow}>
+              <Text style={[typography.bodySm, { color: colors.textPrimary, flex: 1 }]}>
+                High hunger 3 days in a row — review a +{checkin.suggested_weekly_increase_kcal}{' '}
+                kcal increase in your weekly check-in.
+              </Text>
               <TouchableOpacity
-                onPress={() => void onUndoCalorieFlex()}
+                onPress={onReviewWeeklyCheckin}
                 accessibilityRole="button"
-                accessibilityLabel="Undo hunger calorie adjustment"
+                accessibilityLabel="Review weekly check-in target adjustment"
                 style={[
                   styles.undoBtn,
                   {
@@ -130,245 +217,219 @@ export const DailyCheckinCard: React.FC<DailyCheckinCardProps> = ({
                   },
                 ]}
               >
-                <Text style={[typography.labelLg, { color: colors.primary, fontWeight: '700' }]}>
-                  Undo
+                <Text style={[typography.labelMd, { color: colors.primary, fontWeight: '700' }]}>
+                  Review
                 </Text>
               </TouchableOpacity>
             </View>
           </GlassSurface>
         )}
 
-        {showCalorieNotice && checkin.calorie_adjustment_reason ? (
-          <GlassSurface tier="translucent" radius={radius.xl} contentStyle={styles.bannerContent}>
-            <Text style={[typography.bodyMd, { color: colors.textSecondary }]}>
-              {checkin.calorie_adjustment_reason}
-            </Text>
-          </GlassSurface>
-        ) : null}
-
-        {showWeeklySuggestion && checkin.suggested_weekly_increase_kcal !== null ? (
-          <GlassSurface tier="translucent" radius={radius.xl} contentStyle={styles.bannerContent}>
-            <View style={styles.bannerRow}>
-              <Text style={[typography.bodyMd, { color: colors.textPrimary, flex: 1 }]}>
-                High hunger 3 days in a row — you can confirm a lasting +
-                {checkin.suggested_weekly_increase_kcal} kcal increase in your weekly check-in.
+      <Modal
+        visible={sheetOpen}
+        animationType="slide"
+        transparent
+        onRequestClose={() => setSheetOpen(false)}
+      >
+        <View style={[styles.backdrop, { backgroundColor: colors.modalBackdrop }]}>
+          <View
+            style={[
+              styles.sheet,
+              {
+                backgroundColor: colors.surface,
+                borderColor: colors.outlineVariant,
+                borderRadius: radius.xl,
+              },
+            ]}
+          >
+            <View style={styles.sheetHeader}>
+              <Text style={[typography.titleLg, { color: colors.textPrimary, flex: 1 }]}>
+                Daily check-in
               </Text>
               <TouchableOpacity
-                onPress={onReviewWeeklyCheckin}
+                onPress={() => setSheetOpen(false)}
                 accessibilityRole="button"
-                accessibilityLabel="Review weekly check-in target adjustment"
+                accessibilityLabel="Close daily check-in sheet"
+                style={styles.closeBtn}
+              >
+                <X color={colors.textPrimary} size={22} />
+              </TouchableOpacity>
+            </View>
+
+            {[
+              { title: 'Energy', options: ENERGY_OPTIONS, current: energy, pick: setEnergy },
+              { title: 'Hunger', options: HUNGER_OPTIONS, current: hunger, pick: setHunger },
+              {
+                title: 'Soreness',
+                options: SORENESS_OPTIONS,
+                current: soreness,
+                pick: setSoreness,
+              },
+            ].map((group) => (
+              <View key={group.title} style={styles.group}>
+                <Text style={[typography.labelMd, { color: colors.textSecondary }]}>
+                  {group.title}
+                </Text>
+                <View style={styles.chipRow}>
+                  {group.options.map((opt) => {
+                    const active = group.current === opt.value;
+                    return (
+                      <TouchableOpacity
+                        key={opt.value}
+                        onPress={() => group.pick(opt.value as never)}
+                        accessibilityRole="button"
+                        accessibilityLabel={`${group.title} ${opt.label}`}
+                        accessibilityState={{ selected: active }}
+                        style={[
+                          styles.chip,
+                          {
+                            borderRadius: radius.pill,
+                            borderColor: active ? colors.primary : colors.outlineVariant,
+                            backgroundColor: active ? colors.primary : colors.surfaceContainer,
+                          },
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            typography.labelMd,
+                            { color: active ? colors.onPrimary : colors.textPrimary },
+                          ]}
+                        >
+                          {opt.label}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              </View>
+            ))}
+
+            <View style={styles.group}>
+              <Text style={[typography.labelMd, { color: colors.textSecondary }]}>
+                Sleep (optional)
+              </Text>
+              <View style={styles.chipRow}>
+                {SLEEP_OPTIONS.map((opt) => {
+                  const active = sleep === opt.value;
+                  return (
+                    <TouchableOpacity
+                      key={opt.value}
+                      onPress={() => setSleep(active ? null : opt.value)}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Sleep ${opt.label}`}
+                      accessibilityState={{ selected: active }}
+                      style={[
+                        styles.chip,
+                        {
+                          borderRadius: radius.pill,
+                          borderColor: active ? colors.primary : colors.outlineVariant,
+                          backgroundColor: active ? colors.primary : colors.surfaceContainer,
+                        },
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          typography.labelMd,
+                          { color: active ? colors.onPrimary : colors.textPrimary },
+                        ]}
+                      >
+                        {opt.label}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </View>
+
+            <View style={styles.footerRow}>
+              <TouchableOpacity
+                onPress={() => {
+                  setSheetOpen(false);
+                  void onSkip();
+                }}
+                accessibilityRole="button"
+                accessibilityLabel="Skip daily check-in"
                 style={[
-                  styles.undoBtn,
-                  {
-                    borderColor: colors.primary,
-                    backgroundColor: colors.surfaceContainer,
-                    borderRadius: radius.pill,
-                  },
+                  styles.secondaryBtn,
+                  { borderColor: colors.outlineVariant, borderRadius: radius.pill },
                 ]}
               >
-                <Text style={[typography.labelLg, { color: colors.primary, fontWeight: '700' }]}>
-                  Weekly check-in
+                <Text style={[typography.labelMd, { color: colors.textSecondary }]}>Skip</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={() => void handleSave()}
+                disabled={saving}
+                accessibilityRole="button"
+                accessibilityLabel="Save daily check-in"
+                style={[
+                  styles.primaryBtn,
+                  { backgroundColor: colors.primary, borderRadius: radius.pill },
+                ]}
+              >
+                <Text style={[typography.labelLg, { color: colors.onPrimary, fontWeight: '700' }]}>
+                  {saving ? 'Saving...' : 'Save check-in'}
                 </Text>
               </TouchableOpacity>
             </View>
-          </GlassSurface>
-        ) : null}
-
-        {showTrainingGuidance && checkin.training_adjustment_reason ? (
-          <GlassSurface tier="translucent" radius={radius.xl} contentStyle={styles.bannerContent}>
-            <Text style={[typography.labelMd, { color: colors.primary, fontWeight: '700' }]}>
-              Training adjustment ({checkin.training_volume_reduction_percent}% lighter)
-            </Text>
-            <Text style={[typography.bodyMd, { color: colors.textPrimary }]}>
-              {checkin.training_adjustment_reason}
-            </Text>
-          </GlassSurface>
-        ) : null}
-      </View>
-    );
-  }
-
-  const handleSave = async () => {
-    if (saving) return;
-    setSaving(true);
-    try {
-      await onSubmit({ energy, hunger, soreness, sleep });
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  return (
-    <GlassSurface tier="translucent" radius={radius.xl} contentStyle={styles.cardContent}>
-      <View style={styles.headerRow}>
-        <View style={styles.headerTextCol}>
-          <Text style={[typography.titleMd, { color: colors.textPrimary }]}>Daily check-in</Text>
-          <Text style={[typography.labelSm, { color: colors.textSecondary }]}>
-            Quick 10-second check to tailor today&apos;s session
-          </Text>
+          </View>
         </View>
-        <TouchableOpacity
-          onPress={() => void onSkip()}
-          accessibilityRole="button"
-          accessibilityLabel="Skip daily check-in"
-          style={styles.skipBtn}
-        >
-          <Text style={[typography.labelLg, { color: colors.textSecondary }]}>Skip</Text>
-        </TouchableOpacity>
-      </View>
-
-      <ChipSelectorRow
-        label="Energy"
-        options={ENERGY_OPTIONS}
-        selected={energy}
-        onSelect={setEnergy}
-        a11yPrefix="Energy"
-      />
-      <ChipSelectorRow
-        label="Hunger"
-        options={HUNGER_OPTIONS}
-        selected={hunger}
-        onSelect={setHunger}
-        a11yPrefix="Hunger"
-      />
-      <ChipSelectorRow
-        label="Soreness"
-        options={SORENESS_OPTIONS}
-        selected={soreness}
-        onSelect={setSoreness}
-        a11yPrefix="Soreness"
-      />
-      <ChipSelectorRow
-        label="Sleep (optional)"
-        options={SLEEP_OPTIONS}
-        selected={sleep}
-        onSelect={(val) => setSleep((prev) => (prev === val ? null : val))}
-        a11yPrefix="Sleep"
-      />
-
-      <TouchableOpacity
-        disabled={saving}
-        onPress={() => void handleSave()}
-        accessibilityRole="button"
-        accessibilityLabel="Save daily check-in"
-        style={[
-          styles.saveBtn,
-          { backgroundColor: colors.primary, borderRadius: radius.pill, opacity: saving ? 0.6 : 1 },
-        ]}
-      >
-        <Text style={[typography.labelLg, { color: colors.onPrimary, fontWeight: '700' }]}>
-          Save check-in
-        </Text>
-      </TouchableOpacity>
-    </GlassSurface>
+      </Modal>
+    </View>
   );
 };
 
-interface ChipSelectorRowProps<T extends string> {
-  label: string;
-  options: Array<{ value: T; label: string }>;
-  selected: T | null;
-  onSelect: (val: T) => void;
-  a11yPrefix: string;
-}
-
-function ChipSelectorRow<T extends string>({
-  label,
-  options,
-  selected,
-  onSelect,
-  a11yPrefix,
-}: ChipSelectorRowProps<T>) {
-  const { colors, radius, typography } = useTheme();
-  return (
-    <View style={styles.selectorBlock}>
-      <Text style={[typography.labelMd, { color: colors.textSecondary, fontWeight: '600' }]}>
-        {label}
-      </Text>
-      <View style={styles.chipRow}>
-        {options.map((opt) => {
-          const active = selected === opt.value;
-          return (
-            <TouchableOpacity
-              key={opt.value}
-              onPress={() => onSelect(opt.value)}
-              accessibilityRole="button"
-              accessibilityLabel={`${a11yPrefix} ${opt.label}`}
-              accessibilityState={{ selected: active }}
-              style={[
-                styles.chipBtn,
-                {
-                  borderRadius: radius.pill,
-                  borderColor: active ? colors.primary : colors.outlineVariant,
-                  backgroundColor: active ? colors.primary : colors.surfaceContainer,
-                },
-              ]}
-            >
-              <Text
-                style={[
-                  typography.labelMd,
-                  { color: active ? colors.onPrimary : colors.textPrimary, fontWeight: '600' },
-                ]}
-              >
-                {opt.label}
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
-      </View>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   summaryStack: { gap: 10 },
-  bannerContent: { padding: 14, gap: 6 },
-  bannerRow: {
+  compactRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    minHeight: 48,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
     gap: 12,
   },
+  inlineBtn: { minHeight: 40, minWidth: 48, justifyContent: 'center', alignItems: 'flex-end' },
+  bannerContent: { padding: 14 },
+  bannerRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   bannerTextCol: { flex: 1, gap: 4 },
   undoBtn: {
     minHeight: 48,
-    minWidth: 72,
+    minWidth: 68,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
     paddingHorizontal: 14,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
-  cardContent: { padding: 16, gap: 12 },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 12,
-  },
-  headerTextCol: { flex: 1, gap: 2 },
-  skipBtn: {
-    minHeight: 48,
-    minWidth: 48,
-    paddingHorizontal: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  selectorBlock: { gap: 6 },
-  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chipBtn: {
+  backdrop: { flex: 1, justifyContent: 'flex-end' },
+  sheet: { borderTopWidth: 1, padding: 18, gap: 12 },
+  sheetHeader: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  closeBtn: { minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
+  group: { gap: 6 },
+  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  chip: {
     flex: 1,
-    minWidth: 84,
+    minWidth: 80,
     minHeight: 48,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 12,
   },
-  saveBtn: {
+  footerRow: { flexDirection: 'row', gap: 12, marginTop: 6 },
+  secondaryBtn: {
+    minHeight: 48,
+    minWidth: 84,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 16,
+  },
+  primaryBtn: {
+    flex: 1,
     minHeight: 48,
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: 4,
+    paddingHorizontal: 16,
   },
   tabular: { fontVariant: ['tabular-nums'] },
 });
