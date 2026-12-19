@@ -15,6 +15,7 @@ export const EMPTY_CONSENTS: ConsentState = {
 
 export interface UserProfile {
   id: string;
+  display_name?: string | null;
   date_of_birth: string;
   sex: Sex;
   height_cm: number;
