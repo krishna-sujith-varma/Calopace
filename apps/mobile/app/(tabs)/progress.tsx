@@ -1,20 +1,32 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Alert, Image, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
-import { ShieldCheck, Trash2 } from 'lucide-react-native';
+import {
+  Alert,
+  Image,
+  Modal,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import { ShieldCheck, Trash2, X } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
 import * as ImagePicker from 'expo-image-picker';
 import {
   adaptByWeighInCadence,
   allocateMacros,
+  checkWeightEntrySanity,
   computeActivityProgressSummary,
   computeNutritionProgressSummary,
   computeStrengthProgressSummary,
   computeTrainingProgressSummary,
   computeWeightProgressSummary,
   estimateActivityCaloriesBurned,
+  formatFriendlyDate,
   kgToDisplayWeight,
   type ActivityCalorieEstimateResult,
   type ProgressRangeKey,
+  type WorkoutSetType,
 } from '@calopace/engine';
 import { GlassCard, GlassSurface } from '@/components/glass';
 import { CircularAddButton } from '@/components/ui/CircularAddButton';
@@ -71,6 +83,7 @@ export default function ProgressScreen() {
     checkIns,
     appliedCheckIn,
     allFoodLogs,
+    finishedFoodDays,
     stepEntries,
     bodyMeasurements,
     privatePhotos,
@@ -87,15 +100,30 @@ export default function ProgressScreen() {
     Boolean(profile?.eating_disorder_history) ||
     calorieTarget === null;
 
+  const todayDay = getLocalDayString();
+  const lastLoggedWeightKg =
+    weightEntries.length > 0 ? weightEntries[weightEntries.length - 1]!.weightKg : null;
+  const lastLoggedWeightDay =
+    weightEntries.length > 0 ? weightEntries[weightEntries.length - 1]!.day : null;
+
   const [range, setRange] = useState<ProgressRangeKey>('4w');
   const [selectedStrengthExerciseId, setSelectedStrengthExerciseId] = useState<string | null>(null);
   const [photoAngle, setPhotoAngle] = useState<PhotoAngle>('front');
   const [weightInput, setWeightInput] = useState(
-    profile?.weight_kg ? String(profile.weight_kg) : '',
+    lastLoggedWeightKg !== null ? String(lastLoggedWeightKg) : '',
   );
-  const [waistInput, setWaistInput] = useState('');
-  const [chestInput, setChestInput] = useState('');
-  const [armInput, setArmInput] = useState('');
+  const [weightWarning, setWeightWarning] = useState<{
+    pendingKg: number;
+    suggestedKg: number | null;
+    message: string;
+  } | null>(null);
+  const [measSheetOpen, setMeasSheetOpen] = useState(false);
+  const [measDate, setMeasDate] = useState(todayDay);
+  const [measWaist, setMeasWaist] = useState('');
+  const [measChest, setMeasChest] = useState('');
+  const [measArm, setMeasArm] = useState('');
+  const [measHip, setMeasHip] = useState('');
+  const [measThigh, setMeasThigh] = useState('');
   const [stepsInput, setStepsInput] = useState('');
   const [adherencePct, setAdherencePct] = useState(85);
   const [energyRating, setEnergyRating] = useState<RatingValue>(4);
@@ -106,6 +134,14 @@ export default function ProgressScreen() {
   );
   const [methodModalEstimate, setMethodModalEstimate] =
     useState<ActivityCalorieEstimateResult | null>(null);
+  const [nutritionDetailOpen, setNutritionDetailOpen] = useState(false);
+
+  // Prefill weight input strictly from the LAST LOGGED weight (not profile weight)
+  useEffect(() => {
+    if (lastLoggedWeightKg !== null) {
+      setWeightInput(String(lastLoggedWeightKg));
+    }
+  }, [lastLoggedWeightKg]);
 
   useEffect(() => {
     if (user?.id) {
@@ -113,11 +149,9 @@ export default function ProgressScreen() {
     }
   }, [user?.id]);
 
-  const todayDay = getLocalDayString();
   const sex = profile?.sex ?? 'male';
   const goal = profile?.goal ?? 'fat_loss';
-  const currentWeightKg =
-    weightEntries[weightEntries.length - 1]?.weightKg ?? profile?.weight_kg ?? 70;
+  const currentWeightKg = lastLoggedWeightKg ?? profile?.weight_kg ?? 70;
 
   const trend = useMemo(
     () => computeWeeklyTrendWeights(weightEntries, profile?.weight_kg ?? null, todayDay),
@@ -125,13 +159,18 @@ export default function ProgressScreen() {
   );
 
   const exerciseMetaById = useMemo(() => {
-    const map: Record<string, { name: string; primaryMuscle: string }> = {};
+    const map: Record<
+      string,
+      { name: string; primaryMuscle: string; equipment?: string; setType?: WorkoutSetType }
+    > = {};
     for (const s of allHistoricalSets) {
       if (!s.exerciseId || map[s.exerciseId]) continue;
       const meta = getCuratedExerciseById(s.exerciseId, customExercises);
       map[s.exerciseId] = {
         name: meta?.displayName ?? meta?.name ?? s.exerciseId.replace(/[_-]+/g, ' ').trim(),
         primaryMuscle: meta?.primary_muscle ?? 'Other',
+        equipment: meta?.equipment ?? '',
+        setType: (s.setType ?? meta?.defaultSetType ?? 'weighted') as WorkoutSetType,
       };
     }
     return map;
@@ -141,12 +180,20 @@ export default function ProgressScreen() {
     () =>
       computeWeightProgressSummary({
         entries: weightEntries,
+        onboardingStartKg: profile?.weight_kg ?? null,
         goalKg: profile?.target_weight_kg ?? null,
         range,
         referenceDay: todayDay,
         hidden: hideWeightAndCalories,
       }),
-    [weightEntries, profile?.target_weight_kg, range, todayDay, hideWeightAndCalories],
+    [
+      weightEntries,
+      profile?.weight_kg,
+      profile?.target_weight_kg,
+      range,
+      todayDay,
+      hideWeightAndCalories,
+    ],
   );
 
   const trainingSummary = useMemo(
@@ -177,10 +224,20 @@ export default function ProgressScreen() {
         sessions: recentSessions,
         sets: allHistoricalSets,
         exerciseMetaById,
+        weightEntries,
+        fallbackBodyWeightKg: currentWeightKg,
         range,
         referenceDay: todayDay,
       }),
-    [recentSessions, allHistoricalSets, exerciseMetaById, range, todayDay],
+    [
+      recentSessions,
+      allHistoricalSets,
+      exerciseMetaById,
+      weightEntries,
+      currentWeightKg,
+      range,
+      todayDay,
+    ],
   );
 
   const activeStrengthExercise = useMemo(() => {
@@ -198,12 +255,13 @@ export default function ProgressScreen() {
     () =>
       computeNutritionProgressSummary({
         foodLogs: allFoodLogs,
+        finishedDays: finishedFoodDays,
         calorieTarget,
         proteinTargetG: proteinTarget,
         referenceDay: todayDay,
         hidden: hideWeightAndCalories,
       }),
-    [allFoodLogs, calorieTarget, proteinTarget, todayDay, hideWeightAndCalories],
+    [allFoodLogs, finishedFoodDays, calorieTarget, proteinTarget, todayDay, hideWeightAndCalories],
   );
 
   const strengthBurns = useMemo(() => {
@@ -256,13 +314,24 @@ export default function ProgressScreen() {
   );
 
   const waistPoints = useMemo(() => {
-    const withWaist = weightEntries.filter((w) => typeof w.waistCm === 'number' && w.waistCm > 0);
-    return withWaist.map((w) => ({
+    const combined: Array<{ day: string; waistCm: number }> = [];
+    for (const w of weightEntries) {
+      if (typeof w.waistCm === 'number' && w.waistCm > 0) {
+        combined.push({ day: w.day, waistCm: w.waistCm });
+      }
+    }
+    for (const m of bodyMeasurements) {
+      if (typeof m.waistCm === 'number' && m.waistCm > 0) {
+        combined.push({ day: m.day, waistCm: m.waistCm });
+      }
+    }
+    combined.sort((a, b) => a.day.localeCompare(b.day));
+    return combined.map((w) => ({
       day: w.day,
-      label: w.day.slice(5),
-      value: w.waistCm!,
+      label: formatFriendlyDate(w.day, todayDay),
+      value: w.waistCm,
     }));
-  }, [weightEntries]);
+  }, [weightEntries, bodyMeasurements, todayDay]);
 
   const weighInFrequency = profile?.weigh_in_frequency ?? 'weekly';
   const latestCheckinDay = checkIns[0]?.day;
@@ -310,6 +379,15 @@ export default function ProgressScreen() {
     daysSinceLastAdaptation,
   ]);
 
+  const saveValidatedWeight = async (kgValue: number) => {
+    if (!reduceMotion) void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    if (user?.id) {
+      await logWeightOffline({ userId: user.id, weightKg: kgValue });
+      setWeightWarning(null);
+      setAppliedCheckIn(false);
+    }
+  };
+
   const handleLogWeight = async () => {
     if (!consents.health_data) {
       Alert.alert(
@@ -319,28 +397,25 @@ export default function ProgressScreen() {
       return;
     }
     const parsedWeight = Number.parseFloat(weightInput);
-    if (!Number.isFinite(parsedWeight) || parsedWeight < 25 || parsedWeight > 300) {
-      Alert.alert('Invalid Weight', 'Enter a weight between 25 and 300 kg.');
+    const sanity = checkWeightEntrySanity({
+      valueKg: parsedWeight,
+      lastLoggedKg: lastLoggedWeightKg,
+      lastLoggedDay: lastLoggedWeightDay,
+      entryDay: todayDay,
+    });
+    if (sanity.status === 'reject') {
+      Alert.alert('Invalid Weight', sanity.message ?? 'Enter a weight between 20 and 300 kg.');
       return;
     }
-    const parsedWaist = waistInput.trim() ? Number.parseFloat(waistInput) : null;
-    if (
-      parsedWaist !== null &&
-      (!Number.isFinite(parsedWaist) || parsedWaist < 40 || parsedWaist > 220)
-    ) {
-      Alert.alert('Invalid Waist', 'Enter a waist measurement between 40 and 220 cm.');
-      return;
-    }
-
-    if (!reduceMotion) void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    if (user?.id) {
-      await logWeightOffline({
-        userId: user.id,
-        weightKg: parsedWeight,
-        waistCm: parsedWaist,
+    if (sanity.status === 'warn' && sanity.message) {
+      setWeightWarning({
+        pendingKg: parsedWeight,
+        suggestedKg: sanity.suggestedKg,
+        message: sanity.message,
       });
-      setAppliedCheckIn(false);
+      return;
     }
+    await saveValidatedWeight(parsedWeight);
   };
 
   const handleLogSteps = async () => {
@@ -359,21 +434,40 @@ export default function ProgressScreen() {
         source: status.platform === 'health_connect' ? 'health_connect' : 'healthkit',
       });
     } else {
-      Alert.alert('Enter steps', 'Type today’s step count or connect Health Connect in Me.');
+      Alert.alert('Connect steps', 'Type today’s step count or connect Health Connect in Me.');
     }
   };
 
-  const handleSaveMeasurements = async () => {
+  const handleSaveMeasurementsSheet = async () => {
     if (!user?.id) return;
-    const chestCm = chestInput.trim() ? Number.parseFloat(chestInput) : null;
-    const armCm = armInput.trim() ? Number.parseFloat(armInput) : null;
-    if ((chestCm === null || chestCm <= 0) && (armCm === null || armCm <= 0)) {
-      Alert.alert('Add a measurement', 'Enter Chest cm or Arm cm to save.');
+    const parseOpt = (raw: string) => {
+      const n = Number.parseFloat(raw.trim());
+      return Number.isFinite(n) && n > 0 ? n : null;
+    };
+    const waistCm = parseOpt(measWaist);
+    const chestCm = parseOpt(measChest);
+    const armCm = parseOpt(measArm);
+    const hipCm = parseOpt(measHip);
+    const thighCm = parseOpt(measThigh);
+    if (!waistCm && !chestCm && !armCm && !hipCm && !thighCm) {
+      Alert.alert('Add a measurement', 'Enter at least one measurement in cm.');
       return;
     }
-    await saveBodyMeasurementOffline({ userId: user.id, chestCm, armCm });
-    setChestInput('');
-    setArmInput('');
+    await saveBodyMeasurementOffline({
+      userId: user.id,
+      day: measDate.trim() || todayDay,
+      waistCm,
+      chestCm,
+      armCm,
+      hipCm,
+      thighCm,
+    });
+    setMeasWaist('');
+    setMeasChest('');
+    setMeasArm('');
+    setMeasHip('');
+    setMeasThigh('');
+    setMeasSheetOpen(false);
   };
 
   const handleAddPrivatePhoto = async () => {
@@ -542,11 +636,17 @@ export default function ProgressScreen() {
         >
           <View style={styles.metricsWrap}>
             <View style={styles.metricCell}>
-              <Text style={[typography.labelSm, { color: colors.outline }]}>7-day average</Text>
+              <Text style={[typography.labelSm, { color: colors.outline }]}>
+                {weightSummary.usingRawValues ? 'Latest (raw)' : '7-day average'}
+              </Text>
               <Text style={[typography.titleMd, styles.tabular, { color: colors.textPrimary }]}>
-                {weightSummary.average7dKg !== null
-                  ? `${kgToDisplayWeight(weightSummary.average7dKg, displayUnit)} ${displayUnit}`
-                  : '—'}
+                {weightSummary.usingRawValues
+                  ? weightSummary.latestKg !== null
+                    ? `${kgToDisplayWeight(weightSummary.latestKg, displayUnit)} ${displayUnit}`
+                    : '—'
+                  : weightSummary.average7dKg !== null
+                    ? `${kgToDisplayWeight(weightSummary.average7dKg, displayUnit)} ${displayUnit}`
+                    : '—'}
               </Text>
             </View>
             <View style={styles.metricCell}>
@@ -570,6 +670,13 @@ export default function ProgressScreen() {
             </View>
           </View>
 
+          {weightSummary.goalProgressPct !== null && weightGoalDisplay !== null && (
+            <Text style={[typography.labelSm, styles.tabular, { color: colors.textSecondary }]}>
+              Goal progress: {weightSummary.goalProgressPct}% toward {weightGoalDisplay}{' '}
+              {displayUnit}
+            </Text>
+          )}
+
           <ProgressChart
             points={weightChartRawPoints}
             secondaryPoints={weightChart7dPoints}
@@ -578,36 +685,22 @@ export default function ProgressScreen() {
             goalLabel={
               weightGoalDisplay !== null ? `Goal: ${weightGoalDisplay} ${displayUnit}` : undefined
             }
-            emptyMessage="No weigh-ins in this range yet. Log a weight below to start your 7-day trend."
-            accessibilityLabel="Weight 7-day average chart"
+            countLabel={`${weightSummary.weighInCount} weigh-in${weightSummary.weighInCount === 1 ? '' : 's'}`}
+            emptyMessage="No weigh-ins in this range yet. Log a weight below to start your trend."
+            accessibilityLabel="Weight progress chart"
           />
 
           <View style={styles.weightInputsRow}>
             <TextInput
               value={weightInput}
-              onChangeText={setWeightInput}
+              onChangeText={(txt) => {
+                setWeightInput(txt);
+                setWeightWarning(null);
+              }}
               placeholder="Weight (kg)"
               placeholderTextColor={colors.outline}
               keyboardType="decimal-pad"
               accessibilityLabel="Weight kg"
-              style={[
-                styles.weightInput,
-                typography.bodyMd,
-                {
-                  color: colors.textPrimary,
-                  backgroundColor: colors.surfaceHigh,
-                  borderColor: colors.glassBorder,
-                  borderRadius: radius.md,
-                },
-              ]}
-            />
-            <TextInput
-              value={waistInput}
-              onChangeText={setWaistInput}
-              placeholder="Waist cm (opt)"
-              placeholderTextColor={colors.outline}
-              keyboardType="decimal-pad"
-              accessibilityLabel="Waist cm"
               style={[
                 styles.weightInput,
                 typography.bodyMd,
@@ -625,9 +718,62 @@ export default function ProgressScreen() {
             />
           </View>
 
+          {weightWarning && (
+            <View
+              style={[
+                styles.warningBox,
+                { backgroundColor: colors.surfaceContainer, borderRadius: radius.md },
+              ]}
+            >
+              <Text style={[typography.bodySm, { color: colors.textPrimary }]}>
+                {weightWarning.message}
+              </Text>
+              <View style={styles.rowGap12}>
+                {weightWarning.suggestedKg !== null && (
+                  <TouchableOpacity
+                    onPress={() => {
+                      const val = weightWarning.suggestedKg!;
+                      setWeightInput(String(val));
+                      void saveValidatedWeight(val);
+                    }}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Use suggested weight ${weightWarning.suggestedKg} kg`}
+                    style={[
+                      styles.smallActionBtn,
+                      { backgroundColor: colors.primary, borderRadius: radius.pill },
+                    ]}
+                  >
+                    <Text
+                      style={[typography.labelSm, { color: colors.onPrimary, fontWeight: '700' }]}
+                    >
+                      Use {weightWarning.suggestedKg} kg
+                    </Text>
+                  </TouchableOpacity>
+                )}
+                <TouchableOpacity
+                  onPress={() => void saveValidatedWeight(weightWarning.pendingKg)}
+                  accessibilityRole="button"
+                  accessibilityLabel="Confirm entered weight"
+                  style={[
+                    styles.smallActionBtn,
+                    {
+                      borderWidth: 1,
+                      borderColor: colors.outlineVariant,
+                      borderRadius: radius.pill,
+                    },
+                  ]}
+                >
+                  <Text style={[typography.labelSm, { color: colors.textPrimary }]}>
+                    Save {weightWarning.pendingKg} kg
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          )}
+
           {lastDeletedWeight && user?.id && (
             <UndoToastBanner
-              message={`Removed ${lastDeletedWeight.day} entry`}
+              message={`Removed ${formatFriendlyDate(lastDeletedWeight.day, todayDay)} entry`}
               onUndo={() => {
                 const id = lastDeletedWeight.id;
                 setLastDeletedWeight(null);
@@ -651,7 +797,7 @@ export default function ProgressScreen() {
                     ]}
                   >
                     <Text style={[typography.labelSm, { color: colors.textSecondary }]}>
-                      {entry.day}
+                      {formatFriendlyDate(entry.day, todayDay)}
                     </Text>
                     <Text
                       style={[
@@ -660,7 +806,7 @@ export default function ProgressScreen() {
                         { color: colors.textPrimary, fontWeight: '700' },
                       ]}
                     >
-                      {entry.weightKg} kg{entry.waistCm ? ` · ${entry.waistCm} cm` : ''}
+                      {entry.weightKg} kg
                     </Text>
                     {user?.id && entry.id && (
                       <TouchableOpacity
@@ -686,13 +832,19 @@ export default function ProgressScreen() {
       <GlassCard
         tier="translucent"
         title="2. Training"
-        badge={`${trainingSummary.workoutsPerWeek} / wk vs ${trainingSummary.targetPerWeek}`}
+        badge={
+          trainingSummary.hasEnoughWorkoutHistory && trainingSummary.workoutsPerWeek !== null
+            ? `${trainingSummary.workoutsPerWeek} / wk vs ${trainingSummary.targetPerWeek}`
+            : `${trainingSummary.totalWorkouts} workout${trainingSummary.totalWorkouts === 1 ? '' : 's'}`
+        }
       >
         <View style={styles.metricsWrap}>
           <View style={styles.metricCell}>
-            <Text style={[typography.labelSm, { color: colors.outline }]}>Workouts / wk</Text>
+            <Text style={[typography.labelSm, { color: colors.outline }]}>Workouts / week</Text>
             <Text style={[typography.titleMd, styles.tabular, { color: colors.textPrimary }]}>
-              {trainingSummary.workoutsPerWeek} / {trainingSummary.targetPerWeek}
+              {trainingSummary.hasEnoughWorkoutHistory && trainingSummary.workoutsPerWeek !== null
+                ? `${trainingSummary.workoutsPerWeek} / ${trainingSummary.targetPerWeek}`
+                : 'Not enough data yet'}
             </Text>
           </View>
           <View style={styles.metricCell}>
@@ -703,20 +855,10 @@ export default function ProgressScreen() {
           </View>
         </View>
 
-        <ProgressChart
-          points={trainingSummary.weeklyVolume.map((w) => ({
-            day: w.weekStartDay,
-            label: w.label,
-            value: Math.round(kgToDisplayWeight(w.volumeKg, displayUnit)),
-          }))}
-          unit={displayUnit}
-          emptyMessage="No completed workouts yet. Finish a workout on Train to chart weekly volume."
-          accessibilityLabel="Weekly workout volume chart"
-        />
-
+        {/* Hard sets per muscle group shown as the MAIN training metric */}
         {trainingSummary.hardSetsPerMuscleThisWeek.length > 0 && (
           <View style={{ gap: 6 }}>
-            <Text style={[typography.labelSm, { color: colors.textSecondary }]}>
+            <Text style={[typography.labelMd, { color: colors.textPrimary, fontWeight: '700' }]}>
               Hard sets per muscle group (last 7 days)
             </Text>
             <View style={styles.chipsWrap}>
@@ -741,6 +883,25 @@ export default function ProgressScreen() {
           </View>
         )}
 
+        <View style={{ gap: 4 }}>
+          <Text style={[typography.labelMd, { color: colors.textPrimary, fontWeight: '700' }]}>
+            Weekly volume ({displayUnit} lifted)
+          </Text>
+          <Text style={[typography.labelSm, { color: colors.outline }]}>
+            Only weighted working sets count (warm-ups excluded).
+          </Text>
+        </View>
+        <ProgressChart
+          points={trainingSummary.weeklyVolume.map((w) => ({
+            day: w.weekStartDay,
+            label: w.label,
+            value: Math.round(kgToDisplayWeight(w.volumeKg, displayUnit)),
+          }))}
+          unit={displayUnit}
+          emptyMessage="No completed workouts yet. Finish a workout on Train to chart weekly volume."
+          accessibilityLabel="Weekly workout volume chart"
+        />
+
         <View style={{ gap: 6 }}>
           <Text style={[typography.labelSm, { color: colors.textSecondary }]}>
             Consistency calendar (last {trainingSummary.consistencyDays.length} days)
@@ -755,9 +916,28 @@ export default function ProgressScreen() {
               return (
                 <View
                   key={d.day}
-                  accessibilityLabel={`${d.day} ${d.hasWorkout ? 'workout' : d.hasCardio ? 'cardio' : 'rest'}`}
-                  style={[styles.calDot, { backgroundColor: bg }]}
-                />
+                  accessibilityLabel={`${formatFriendlyDate(d.day, todayDay)} ${d.hasWorkout ? 'workout' : d.hasCardio ? 'cardio' : 'rest'}`}
+                  style={[
+                    styles.calCell,
+                    {
+                      backgroundColor: bg,
+                      borderWidth: d.isToday ? 2 : 0,
+                      borderColor: d.isToday ? colors.textPrimary : 'transparent',
+                    },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      typography.labelSm,
+                      {
+                        fontSize: 9,
+                        color: d.hasWorkout || d.hasCardio ? colors.onPrimary : colors.outline,
+                      },
+                    ]}
+                  >
+                    {d.weekdayLabel}
+                  </Text>
+                </View>
               );
             })}
           </View>
@@ -770,14 +950,13 @@ export default function ProgressScreen() {
         title="3. Strength"
         badge={
           strengthSummary.topRecords.length > 0
-            ? `${strengthSummary.topRecords.length} PR${strengthSummary.topRecords.length === 1 ? '' : 's'}`
-            : '1RM & Records'
+            ? `${strengthSummary.topRecords.length} record${strengthSummary.topRecords.length === 1 ? '' : 's'}`
+            : 'Exercise-aware'
         }
       >
         {strengthSummary.exercises.length === 0 ? (
           <Text style={[typography.bodySm, { color: colors.textSecondary }]}>
-            No strength sets logged yet. Log weighted sets on Train to track estimated 1RM and
-            personal records.
+            No strength sets logged yet. Log sets on Train to track progress and personal records.
           </Text>
         ) : (
           <View style={{ gap: 10 }}>
@@ -818,20 +997,31 @@ export default function ProgressScreen() {
             {activeStrengthExercise && (
               <>
                 <Text style={[typography.labelMd, styles.tabular, { color: colors.textPrimary }]}>
-                  Latest est. 1RM:{' '}
-                  {kgToDisplayWeight(activeStrengthExercise.latest1RmKg, displayUnit)} {displayUnit}{' '}
-                  · Best set:{' '}
-                  {kgToDisplayWeight(activeStrengthExercise.bestSetWeightKg, displayUnit)}{' '}
-                  {displayUnit} × {activeStrengthExercise.bestSetReps}
+                  {activeStrengthExercise.latestMetricLabel} · Best set:{' '}
+                  {activeStrengthExercise.bestSetLabel}
                 </Text>
                 <ProgressChart
                   points={activeStrengthExercise.points.map((p) => ({
                     day: p.day,
                     label: p.label,
-                    value: kgToDisplayWeight(p.estimated1RmKg, displayUnit),
+                    value:
+                      activeStrengthExercise.setType === 'timed' ||
+                      activeStrengthExercise.setType === 'bodyweight'
+                        ? p.metricValue
+                        : kgToDisplayWeight(p.metricValue, displayUnit),
                   }))}
-                  unit={`${displayUnit} 1RM`}
-                  emptyMessage="Log this exercise across multiple workouts to chart 1RM."
+                  unit={
+                    activeStrengthExercise.setType === 'timed'
+                      ? 's'
+                      : activeStrengthExercise.setType === 'bodyweight'
+                        ? 'reps'
+                        : activeStrengthExercise.setType === 'assisted'
+                          ? `${displayUnit} assist`
+                          : activeStrengthExercise.latest1RmKg !== null
+                            ? `${displayUnit} 1RM`
+                            : displayUnit
+                  }
+                  emptyMessage="Log this exercise across multiple workouts to chart progress."
                   accessibilityLabel={`Estimated 1RM chart for ${activeStrengthExercise.exerciseName}`}
                 />
               </>
@@ -855,9 +1045,7 @@ export default function ProgressScreen() {
                     { color: colors.primary, fontWeight: '700' },
                   ]}
                 >
-                  PR: {kgToDisplayWeight(rec.bestWeightKg, displayUnit)} {displayUnit} ×{' '}
-                  {rec.bestRepsAtBestWeight} (1RM{' '}
-                  {kgToDisplayWeight(rec.estimated1RmKg, displayUnit)} {displayUnit})
+                  {rec.label}
                 </Text>
               </View>
             ))}
@@ -865,63 +1053,78 @@ export default function ProgressScreen() {
         )}
       </GlassCard>
 
-      {/* 4. NUTRITION (hidden for blocked or sensitive users) */}
+      {/* 4. NUTRITION (hidden for blocked or sensitive users; uses FINISHED days only!) */}
       {!hideWeightAndCalories && (
         <GlassCard
           tier="translucent"
           title="4. Nutrition"
           badge={
-            nutritionSummary.avg30d.adherenceRatePct !== null
-              ? `${nutritionSummary.avg30d.adherenceRatePct}% adherence`
-              : '7d & 30d'
+            nutritionSummary.avg30d.calorieAdherencePct !== null
+              ? `${nutritionSummary.avg30d.calorieAdherencePct}% adherence`
+              : `Based on ${nutritionSummary.finishedDaysCount30d} finished days`
           }
         >
-          {nutritionSummary.avg30d.daysLogged === 0 ? (
+          {nutritionSummary.finishedDaysCount30d < 3 ? (
             <Text style={[typography.bodySm, { color: colors.textSecondary }]}>
-              No meals logged yet. Log food on the Food tab to compare calories and protein vs your
-              target.
+              Need at least 3 finished days to show nutrition averages (based on{' '}
+              {nutritionSummary.finishedDaysCount30d} finished day
+              {nutritionSummary.finishedDaysCount30d === 1 ? '' : 's'}). Tap &ldquo;Finish
+              day&rdquo; at the bottom of your Food diary when you finish eating for the day.
             </Text>
           ) : (
-            <View style={styles.metricsWrap}>
+            <TouchableOpacity
+              onPress={() => setNutritionDetailOpen(true)}
+              accessibilityRole="button"
+              accessibilityLabel="View nutrition items behind totals"
+              style={styles.metricsWrap}
+            >
               <View style={styles.metricCell}>
                 <Text style={[typography.labelSm, { color: colors.outline }]}>
-                  7-day avg ({nutritionSummary.avg7d.daysLogged}d)
+                  7-day average (based on {nutritionSummary.finishedDaysCount7d} finished days)
                 </Text>
                 <Text style={[typography.titleMd, styles.tabular, { color: colors.textPrimary }]}>
-                  {nutritionSummary.avg7d.avgCalories ?? '—'} kcal
+                  {nutritionSummary.avg7d.avgCalories !== null
+                    ? `${nutritionSummary.avg7d.avgCalories} kcal`
+                    : 'Not enough finished days'}
                 </Text>
-                <Text style={[typography.labelSm, styles.tabular, { color: colors.textSecondary }]}>
-                  {nutritionSummary.avg7d.avgProteinG ?? '—'} g protein
-                  {proteinTarget ? ` / ${proteinTarget} g` : ''}
-                </Text>
+                {nutritionSummary.avg7d.avgProteinG !== null && (
+                  <Text
+                    style={[typography.labelSm, styles.tabular, { color: colors.textSecondary }]}
+                  >
+                    {nutritionSummary.avg7d.avgProteinG} g protein
+                    {proteinTarget ? ` / ${proteinTarget} g` : ''}
+                  </Text>
+                )}
               </View>
               <View style={styles.metricCell}>
                 <Text style={[typography.labelSm, { color: colors.outline }]}>
-                  30-day avg ({nutritionSummary.avg30d.daysLogged}d)
+                  30-day average (based on {nutritionSummary.finishedDaysCount30d} finished days)
                 </Text>
                 <Text style={[typography.titleMd, styles.tabular, { color: colors.textPrimary }]}>
-                  {nutritionSummary.avg30d.avgCalories ?? '—'} kcal
-                </Text>
-                <Text style={[typography.labelSm, styles.tabular, { color: colors.textSecondary }]}>
-                  Target {calorieTarget?.toLocaleString() ?? '—'} kcal · Adherence{' '}
-                  {nutritionSummary.avg30d.adherenceRatePct !== null
-                    ? `${nutritionSummary.avg30d.adherenceRatePct}%`
+                  {nutritionSummary.avg30d.avgCalories !== null
+                    ? `${nutritionSummary.avg30d.avgCalories} kcal`
                     : '—'}
                 </Text>
+                <Text style={[typography.labelSm, styles.tabular, { color: colors.textSecondary }]}>
+                  Calories within 90–110%: {nutritionSummary.avg30d.calorieAdherencePct ?? '—'}%
+                </Text>
+                <Text style={[typography.labelSm, styles.tabular, { color: colors.textSecondary }]}>
+                  Protein at or above 90%: {nutritionSummary.avg30d.proteinAdherencePct ?? '—'}%
+                </Text>
               </View>
-            </View>
+            </TouchableOpacity>
           )}
         </GlassCard>
       )}
 
-      {/* 5. ACTIVITY (Steps + Estimated active calories) */}
+      {/* 5. ACTIVITY (Steps + Estimated active calories hidden when 0 or sensitive/blocked) */}
       <GlassCard
         tier="translucent"
         title="5. Activity"
         badge={
           activitySummary.averageSteps !== null
             ? `${activitySummary.averageSteps.toLocaleString()} avg steps`
-            : 'Steps & Burn'
+            : 'Steps'
         }
       >
         <ProgressChart
@@ -931,9 +1134,9 @@ export default function ProgressScreen() {
             value: p.steps,
           }))}
           unit="steps"
-          goalValue={activitySummary.stepTarget}
+          goalValue={activitySummary.stepsPoints.length > 0 ? activitySummary.stepTarget : null}
           goalLabel={`Goal: ${activitySummary.stepTarget.toLocaleString()} steps`}
-          emptyMessage="No step entries yet. Sync Health Connect or type today’s steps below."
+          emptyMessage="Connect steps to see this"
           accessibilityLabel="Daily steps chart"
         />
 
@@ -962,51 +1165,51 @@ export default function ProgressScreen() {
           />
         </View>
 
-        {!hideWeightAndCalories && (
-          <View
-            style={[
-              styles.rowCard,
-              { backgroundColor: colors.surfaceContainer, borderRadius: radius.md },
-            ]}
-          >
-            <View style={{ flex: 1, gap: 2 }}>
-              <Text
-                style={[
-                  typography.labelMd,
-                  styles.tabular,
-                  { color: colors.textPrimary, fontWeight: '700' },
-                ]}
-              >
-                Active burn (7d estimate):{' '}
-                {activitySummary.weeklyActiveKcal !== null
-                  ? `${activitySummary.weeklyActiveKcal.toLocaleString()} kcal`
-                  : '0 kcal'}
-              </Text>
-              <Text style={[typography.labelSm, { color: colors.outline }]}>
-                Labelled estimate (above resting) · never added to eating budget
-              </Text>
-            </View>
-            <TouchableOpacity
-              onPress={() =>
-                setMethodModalEstimate(
-                  estimateActivityCaloriesBurned({
-                    activityType: 'walking',
-                    durationMinutes: 30,
-                    weightKg: currentWeightKg,
-                    distanceKm: 2.5,
-                  }),
-                )
-              }
-              accessibilityRole="button"
-              accessibilityLabel="Explain active burn estimate"
-              style={styles.iconBtn48}
+        {!hideWeightAndCalories &&
+          activitySummary.weeklyActiveKcal !== null &&
+          activitySummary.weeklyActiveKcal > 0 && (
+            <View
+              style={[
+                styles.rowCard,
+                { backgroundColor: colors.surfaceContainer, borderRadius: radius.md },
+              ]}
             >
-              <Text style={[typography.labelSm, { color: colors.primary, fontWeight: '700' }]}>
-                How?
-              </Text>
-            </TouchableOpacity>
-          </View>
-        )}
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text
+                  style={[
+                    typography.labelMd,
+                    styles.tabular,
+                    { color: colors.textPrimary, fontWeight: '700' },
+                  ]}
+                >
+                  Active burn (7d estimate): {activitySummary.weeklyActiveKcal.toLocaleString()}{' '}
+                  kcal
+                </Text>
+                <Text style={[typography.labelSm, { color: colors.outline }]}>
+                  Labelled estimate (above resting) · never added to eating budget
+                </Text>
+              </View>
+              <TouchableOpacity
+                onPress={() =>
+                  setMethodModalEstimate(
+                    estimateActivityCaloriesBurned({
+                      activityType: 'walking',
+                      durationMinutes: 30,
+                      weightKg: currentWeightKg,
+                      distanceKm: 2.5,
+                    }),
+                  )
+                }
+                accessibilityRole="button"
+                accessibilityLabel="Explain active burn estimate"
+                style={styles.iconBtn48}
+              >
+                <Text style={[typography.labelSm, { color: colors.primary, fontWeight: '700' }]}>
+                  How?
+                </Text>
+              </TouchableOpacity>
+            </View>
+          )}
       </GlassCard>
 
       {/* 6. BODY MEASUREMENTS & PRIVATE PHOTOS */}
@@ -1018,53 +1221,31 @@ export default function ProgressScreen() {
         <ProgressChart
           points={waistPoints}
           unit="cm"
-          emptyMessage="No waist measurements logged yet. Enter waist cm when logging weight above."
+          emptyMessage="No waist measurements logged yet. Tap Log measurements below."
           accessibilityLabel="Waist measurements chart"
           height={124}
         />
 
-        <View style={styles.weightInputsRow}>
-          <TextInput
-            value={chestInput}
-            onChangeText={setChestInput}
-            placeholder="Chest cm"
-            placeholderTextColor={colors.outline}
-            keyboardType="decimal-pad"
-            accessibilityLabel="Chest cm"
-            style={[
-              styles.weightInput,
-              typography.bodyMd,
-              {
-                color: colors.textPrimary,
-                backgroundColor: colors.surfaceHigh,
-                borderColor: colors.glassBorder,
-                borderRadius: radius.md,
-              },
-            ]}
-          />
-          <TextInput
-            value={armInput}
-            onChangeText={setArmInput}
-            placeholder="Arm cm"
-            placeholderTextColor={colors.outline}
-            keyboardType="decimal-pad"
-            accessibilityLabel="Arm cm"
-            style={[
-              styles.weightInput,
-              typography.bodyMd,
-              {
-                color: colors.textPrimary,
-                backgroundColor: colors.surfaceHigh,
-                borderColor: colors.glassBorder,
-                borderRadius: radius.md,
-              },
-            ]}
-          />
-          <CircularAddButton
-            accessibilityLabel="Save body measurements"
-            onPress={() => void handleSaveMeasurements()}
-          />
-        </View>
+        <TouchableOpacity
+          onPress={() => {
+            setMeasDate(todayDay);
+            setMeasSheetOpen(true);
+          }}
+          accessibilityRole="button"
+          accessibilityLabel="Open log measurements sheet"
+          style={[
+            styles.addPhotoBtn,
+            {
+              backgroundColor: colors.surfaceContainer,
+              borderColor: colors.outlineVariant,
+              borderRadius: radius.pill,
+            },
+          ]}
+        >
+          <Text style={[typography.labelMd, { color: colors.primary, fontWeight: '700' }]}>
+            Log measurements
+          </Text>
+        </TouchableOpacity>
 
         {bodyMeasurements.slice(0, 3).map((m) => (
           <View
@@ -1075,8 +1256,12 @@ export default function ProgressScreen() {
             ]}
           >
             <Text style={[typography.labelSm, { color: colors.textSecondary, flex: 1 }]}>
-              {m.day} · {m.chestCm ? `Chest ${m.chestCm} cm ` : ''}
-              {m.armCm ? `Arm ${m.armCm} cm` : ''}
+              {formatFriendlyDate(m.day, todayDay)}
+              {m.waistCm ? ` · Waist ${m.waistCm} cm` : ''}
+              {m.chestCm ? ` · Chest ${m.chestCm} cm` : ''}
+              {m.armCm ? ` · Arm ${m.armCm} cm` : ''}
+              {m.hipCm ? ` · Hips ${m.hipCm} cm` : ''}
+              {m.thighCm ? ` · Thigh ${m.thighCm} cm` : ''}
             </Text>
             {user?.id && (
               <TouchableOpacity
@@ -1091,9 +1276,15 @@ export default function ProgressScreen() {
           </View>
         ))}
 
-        <View style={styles.angleTabsRow}>
+        <View
+          style={[
+            styles.segmentedControl,
+            { backgroundColor: colors.surfaceContainer, borderRadius: radius.pill },
+          ]}
+        >
           {(['front', 'side', 'back'] as PhotoAngle[]).map((ang) => {
             const active = photoAngle === ang;
+            const label = ang === 'front' ? 'Front' : ang === 'side' ? 'Side' : 'Back';
             return (
               <TouchableOpacity
                 key={ang}
@@ -1101,7 +1292,7 @@ export default function ProgressScreen() {
                   styles.angleTab,
                   {
                     borderRadius: radius.pill,
-                    backgroundColor: active ? colors.primaryContainer : colors.surfaceHigh,
+                    backgroundColor: active ? colors.primary : 'transparent',
                   },
                 ]}
                 onPress={() => setPhotoAngle(ang)}
@@ -1110,12 +1301,12 @@ export default function ProgressScreen() {
                   style={[
                     typography.labelSm,
                     {
-                      color: active ? colors.onPrimaryContainer : colors.textSecondary,
+                      color: active ? colors.onPrimary : colors.textSecondary,
                       fontWeight: '700',
                     },
                   ]}
                 >
-                  {ang.toUpperCase()}
+                  {label}
                 </Text>
               </TouchableOpacity>
             );
@@ -1137,7 +1328,7 @@ export default function ProgressScreen() {
           activeOpacity={0.8}
         >
           <Text style={[typography.labelMd, { color: colors.primary, fontWeight: '700' }]}>
-            Add {photoAngle.toUpperCase()} Private Photo
+            Add photo
           </Text>
         </TouchableOpacity>
 
@@ -1156,7 +1347,7 @@ export default function ProgressScreen() {
                   style={{ width: 40, height: 40, borderRadius: radius.sm }}
                 />
                 <Text style={[typography.labelSm, { color: colors.textPrimary, flex: 1 }]}>
-                  {p.angle.toUpperCase()} · {p.day} (on device)
+                  {p.angle.toUpperCase()} · {formatFriendlyDate(p.day, todayDay)} (on device)
                 </Text>
                 {user?.id && (
                   <TouchableOpacity
@@ -1318,12 +1509,13 @@ export default function ProgressScreen() {
                       { backgroundColor: colors.surfaceContainer, borderRadius: radius.md },
                     ]}
                   >
-                    <Text style={[typography.labelSm, { color: colors.outline }]}>{ci.day}</Text>
+                    <Text style={[typography.labelSm, { color: colors.outline }]}>
+                      {formatFriendlyDate(ci.day, todayDay)}
+                    </Text>
                     <Text
                       style={[typography.labelSm, styles.tabular, { color: colors.textPrimary }]}
                     >
                       {ci.proposed_calories ?? ci.previous_calories} kcal · {ci.adherence_percent}%
-                      adh
                     </Text>
                   </View>
                 ))}
@@ -1332,6 +1524,167 @@ export default function ProgressScreen() {
           </>
         )}
       </GlassCard>
+
+      {/* Single Log Measurements Sheet */}
+      <Modal
+        visible={measSheetOpen}
+        animationType="slide"
+        transparent
+        onRequestClose={() => setMeasSheetOpen(false)}
+      >
+        <View style={[styles.sheetBackdrop, { backgroundColor: colors.modalBackdrop }]}>
+          <View
+            style={[
+              styles.sheetCard,
+              {
+                backgroundColor: colors.surface,
+                borderColor: colors.outlineVariant,
+                borderRadius: radius.xl,
+              },
+            ]}
+          >
+            <View style={styles.sheetHeader}>
+              <Text style={[typography.titleLg, { color: colors.textPrimary, flex: 1 }]}>
+                Log measurements
+              </Text>
+              <TouchableOpacity
+                onPress={() => setMeasSheetOpen(false)}
+                accessibilityRole="button"
+                accessibilityLabel="Close measurements sheet"
+                style={styles.iconBtn48}
+              >
+                <X color={colors.textPrimary} size={22} />
+              </TouchableOpacity>
+            </View>
+            <View style={{ gap: 10 }}>
+              {[
+                {
+                  label: 'Date (YYYY-MM-DD)',
+                  value: measDate,
+                  set: setMeasDate,
+                  kb: 'default' as const,
+                },
+                {
+                  label: 'Waist (cm)',
+                  value: measWaist,
+                  set: setMeasWaist,
+                  kb: 'decimal-pad' as const,
+                },
+                {
+                  label: 'Chest (cm)',
+                  value: measChest,
+                  set: setMeasChest,
+                  kb: 'decimal-pad' as const,
+                },
+                { label: 'Arm (cm)', value: measArm, set: setMeasArm, kb: 'decimal-pad' as const },
+                { label: 'Hips (cm)', value: measHip, set: setMeasHip, kb: 'decimal-pad' as const },
+                {
+                  label: 'Thigh (cm)',
+                  value: measThigh,
+                  set: setMeasThigh,
+                  kb: 'decimal-pad' as const,
+                },
+              ].map((field) => (
+                <TextInput
+                  key={field.label}
+                  value={field.value}
+                  onChangeText={field.set}
+                  placeholder={field.label}
+                  placeholderTextColor={colors.outline}
+                  keyboardType={field.kb}
+                  accessibilityLabel={field.label}
+                  style={[
+                    styles.sheetInput,
+                    typography.bodyMd,
+                    {
+                      color: colors.textPrimary,
+                      backgroundColor: colors.surfaceContainer,
+                      borderColor: colors.outlineVariant,
+                      borderRadius: radius.md,
+                    },
+                  ]}
+                />
+              ))}
+              <TouchableOpacity
+                onPress={() => void handleSaveMeasurementsSheet()}
+                accessibilityRole="button"
+                accessibilityLabel="Save all body measurements"
+                style={[
+                  styles.acceptBtn,
+                  { backgroundColor: colors.primary, borderRadius: radius.pill },
+                ]}
+              >
+                <Text style={[typography.labelLg, { color: colors.onPrimary, fontWeight: '700' }]}>
+                  Save measurements
+                </Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Nutrition Items Breakdown Modal (Part 3) */}
+      <Modal
+        visible={nutritionDetailOpen}
+        animationType="slide"
+        transparent
+        onRequestClose={() => setNutritionDetailOpen(false)}
+      >
+        <View style={[styles.sheetBackdrop, { backgroundColor: colors.modalBackdrop }]}>
+          <View
+            style={[
+              styles.sheetCard,
+              {
+                backgroundColor: colors.surface,
+                borderColor: colors.outlineVariant,
+                borderRadius: radius.xl,
+              },
+            ]}
+          >
+            <View style={styles.sheetHeader}>
+              <Text style={[typography.titleLg, { color: colors.textPrimary, flex: 1 }]}>
+                Finished day totals
+              </Text>
+              <TouchableOpacity
+                onPress={() => setNutritionDetailOpen(false)}
+                accessibilityRole="button"
+                accessibilityLabel="Close nutrition details"
+                style={styles.iconBtn48}
+              >
+                <X color={colors.textPrimary} size={22} />
+              </TouchableOpacity>
+            </View>
+            <View style={{ gap: 8 }}>
+              {finishedFoodDays
+                .slice(-7)
+                .reverse()
+                .map((dayKey) => {
+                  const items = allFoodLogs.filter((r) => r.day === dayKey);
+                  const dayKcal = Math.round(items.reduce((s, r) => s + r.calories, 0));
+                  const dayProtein = Math.round(items.reduce((s, r) => s + r.protein, 0) * 10) / 10;
+                  return (
+                    <View
+                      key={dayKey}
+                      style={[
+                        styles.rowCard,
+                        { backgroundColor: colors.surfaceContainer, borderRadius: radius.md },
+                      ]}
+                    >
+                      <Text style={[typography.labelSm, { color: colors.textSecondary }]}>
+                        {formatFriendlyDate(dayKey, todayDay)}
+                      </Text>
+                      <Text
+                        style={[typography.labelSm, styles.tabular, { color: colors.textPrimary }]}
+                      >
+                        {dayKcal} kcal · {dayProtein} g protein
+                      </Text>
+                    </View>
+                  );
+                })}
+            </View>
+          </View>
+        </View>
+      </Modal>
 
       <CalorieMethodModal
         visible={Boolean(methodModalEstimate)}
@@ -1358,6 +1711,14 @@ const styles = StyleSheet.create({
   metricCell: { minWidth: 100, flex: 1, gap: 2 },
   weightInputsRow: { flexDirection: 'row', gap: 10, alignItems: 'center' },
   weightInput: { flex: 1, minHeight: 48, paddingHorizontal: 12, borderWidth: 1 },
+  warningBox: { padding: 12, gap: 8 },
+  rowGap12: { flexDirection: 'row', gap: 12, flexWrap: 'wrap' },
+  smallActionBtn: {
+    minHeight: 48,
+    paddingHorizontal: 14,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
   rowCard: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -1377,7 +1738,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   calendarGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  calDot: { width: 14, height: 14, borderRadius: 4 },
+  calCell: {
+    width: 22,
+    height: 22,
+    borderRadius: 6,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   adherenceSelect: { gap: 6, marginBottom: 10 },
   adherencePills: { flexDirection: 'row', gap: 8 },
   adhPill: { flex: 1, minHeight: 44, justifyContent: 'center', alignItems: 'center' },
@@ -1389,8 +1756,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 14,
   },
-  angleTabsRow: { flexDirection: 'row', gap: 10 },
-  angleTab: { flex: 1, minHeight: 48, justifyContent: 'center', alignItems: 'center' },
+  segmentedControl: { flexDirection: 'row', padding: 4, gap: 4 },
+  angleTab: { flex: 1, minHeight: 44, justifyContent: 'center', alignItems: 'center' },
   addPhotoBtn: { minHeight: 48, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  sheetBackdrop: { flex: 1, justifyContent: 'flex-end' },
+  sheetCard: { borderTopWidth: 1, padding: 18, gap: 12 },
+  sheetHeader: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  sheetInput: { minHeight: 48, borderWidth: 1, paddingHorizontal: 12 },
   tabular: { fontVariant: ['tabular-nums'] },
 });

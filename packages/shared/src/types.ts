@@ -53,6 +53,7 @@ export type WorkoutSplitId = 'full_body' | 'upper_lower' | 'ppl' | 'bro' | 'ppl_
 
 export interface UserProfileEntity {
   id: UUID;
+  display_name?: string | null;
   date_of_birth: string;
   sex: Sex;
   height_cm: number;

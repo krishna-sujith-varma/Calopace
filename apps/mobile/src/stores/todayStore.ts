@@ -91,6 +91,7 @@ interface TodayDataFields {
   quickLogOpen: boolean;
   selectedDateKey: string;
   loggedDateKeys: string[];
+  finishedFoodDays: string[];
   dailyCheckins: LocalDailyCheckinRow[];
 }
 
@@ -119,6 +120,7 @@ const INITIAL_TODAY_STATE: TodayDataFields = {
   quickLogOpen: false,
   selectedDateKey: getLocalDayString(),
   loggedDateKeys: [],
+  finishedFoodDays: [],
   dailyCheckins: [],
 };
 
@@ -147,6 +149,7 @@ interface TodayState extends TodayDataFields {
     lastFoodPortions?: Record<string, RememberedFoodPortion>;
     yesterdayFoodCount?: number;
     loggedDateKeys?: string[];
+    finishedFoodDays?: string[];
     dailyCheckins?: LocalDailyCheckinRow[];
   }) => void;
   setDailyCheckins: (checkins: LocalDailyCheckinRow[]) => void;
@@ -219,6 +222,7 @@ export const useTodayStore = create<TodayState>((set) => ({
     lastFoodPortions,
     yesterdayFoodCount,
     loggedDateKeys,
+    finishedFoodDays,
     dailyCheckins,
   }) => {
     const totals = sumNutrition(
@@ -245,6 +249,7 @@ export const useTodayStore = create<TodayState>((set) => ({
       lastFoodPortions: lastFoodPortions ?? state.lastFoodPortions,
       yesterdayFoodCount: yesterdayFoodCount ?? state.yesterdayFoodCount,
       loggedDateKeys: loggedDateKeys ?? state.loggedDateKeys,
+      finishedFoodDays: finishedFoodDays ?? state.finishedFoodDays,
       dailyCheckins: dailyCheckins ?? state.dailyCheckins,
     }));
   },

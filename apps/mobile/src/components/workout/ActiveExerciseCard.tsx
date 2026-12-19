@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { Check, FileText, Minus, Plus, Trash2 } from 'lucide-react-native';
 import {
+  checkStrengthWeightSanity,
   displayWeightToKg,
   kgToDisplayWeight,
   stepWeightKg,
@@ -19,7 +20,12 @@ import {
 } from '@calopace/engine';
 import { useTheme } from '../../theme';
 import { GlassCard } from '../glass';
-import type { WorkoutDraftExerciseCard, WorkoutDraftSetRow } from '../../stores/userActivityStores';
+import { useAuthStore } from '../../stores/authStore';
+import {
+  useProgressStore,
+  type WorkoutDraftExerciseCard,
+  type WorkoutDraftSetRow,
+} from '../../stores/userActivityStores';
 
 const SET_TYPE_OPTIONS: Array<{ id: WorkoutSetType; label: string }> = [
   { id: 'weighted', label: 'Weighted' },
@@ -98,6 +104,14 @@ export const ActiveExerciseCard: React.FC<ActiveExerciseCardProps> = ({
   const [showTypePicker, setShowTypePicker] = useState(false);
   const [showNote, setShowNote] = useState(card.note.length > 0);
   const [showRpe, setShowRpe] = useState(false);
+  const [dismissedSanitySetIds, setDismissedSanitySetIds] = useState<Record<string, boolean>>({});
+  const profileWeightKg = useAuthStore((s) => s.profile?.weight_kg ?? null);
+  const latestLoggedWeightKg = useProgressStore((s) =>
+    s.weightEntries.length > 0 ? s.weightEntries[s.weightEntries.length - 1]!.weightKg : null,
+  );
+  const currentBodyWeightKg = latestLoggedWeightKg ?? profileWeightKg;
+  const previousBestKg =
+    previousSets.length > 0 ? Math.max(...previousSets.map((p) => Math.abs(p.weightKg))) : null;
 
   const isTimed = card.setType === 'timed';
   const isDistDur = card.setType === 'distance_duration';
@@ -726,6 +740,71 @@ export const ActiveExerciseCard: React.FC<ActiveExerciseCardProps> = ({
           );
         })}
       </View>
+
+      {card.sets.map((r, idx) => {
+        if (dismissedSanitySetIds[r.localId] || isBodyweightOnly || isTimed || isDistDur) {
+          return null;
+        }
+        const check = checkStrengthWeightSanity({
+          weightKg: Math.abs(r.weightKg),
+          previousBestKg,
+          bodyWeightKg: currentBodyWeightKg,
+        });
+        if (check.status !== 'warn' || !check.suggestedKg) return null;
+        return (
+          <View
+            key={`sanity-${r.localId}`}
+            style={{
+              backgroundColor: colors.surfaceContainer,
+              borderRadius: radius.md,
+              padding: 10,
+              gap: 8,
+              marginTop: 8,
+            }}
+          >
+            <Text style={[typography.bodySm, { color: colors.textPrimary }]}>
+              Set {idx + 1}: {check.message}
+            </Text>
+            <View style={{ flexDirection: 'row', gap: 12 }}>
+              <TouchableOpacity
+                onPress={() => {
+                  const signed = isAssisted ? -check.suggestedKg! : check.suggestedKg!;
+                  onUpdateSetRow(card.exerciseId, r.localId, { weightKg: signed });
+                  setDismissedSanitySetIds((prev) => ({ ...prev, [r.localId]: true }));
+                }}
+                accessibilityRole="button"
+                accessibilityLabel={`Use suggested weight ${check.suggestedKg} kg for set ${idx + 1}`}
+                style={{
+                  minHeight: 48,
+                  paddingHorizontal: 14,
+                  borderRadius: radius.pill,
+                  backgroundColor: colors.primary,
+                  justifyContent: 'center',
+                }}
+              >
+                <Text style={[typography.labelSm, { color: colors.onPrimary, fontWeight: '700' }]}>
+                  Use {check.suggestedKg} kg
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={() => setDismissedSanitySetIds((prev) => ({ ...prev, [r.localId]: true }))}
+                accessibilityRole="button"
+                accessibilityLabel={`Keep entered weight for set ${idx + 1}`}
+                style={{
+                  minHeight: 48,
+                  paddingHorizontal: 14,
+                  borderRadius: radius.pill,
+                  borderWidth: 1,
+                  borderColor: colors.outlineVariant,
+                  justifyContent: 'center',
+                }}
+              >
+                <Text style={[typography.labelSm, { color: colors.textSecondary }]}>Keep it</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        );
+      })}
 
       {/* Add Set / Quick Log / Complete All */}
       <View style={styles.footerActionsRow}>

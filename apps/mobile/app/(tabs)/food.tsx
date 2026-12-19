@@ -85,6 +85,7 @@ import {
   saveCustomMealOrRecipeOffline,
   saveLastFoodPortionsOffline,
   toggleFavoriteFoodOffline,
+  toggleFinishedFoodDayOffline,
 } from '../../src/lib/syncEngine';
 import { useAuthStore } from '../../src/stores/authStore';
 import { useTodayStore } from '../../src/stores/todayStore';
@@ -165,6 +166,8 @@ export default function FoodScreen() {
   const routeParams = useLocalSearchParams<{ q?: string; action?: string }>();
   const searchInputRef = useRef<ComponentRef<typeof TextInput> | null>(null);
   const selectedDateKey = useTodayStore((s) => s.selectedDateKey);
+  const finishedFoodDays = useTodayStore((s) => s.finishedFoodDays);
+  const isDayFinished = finishedFoodDays.includes(selectedDateKey);
 
   const [selectedSlot, setSelectedSlot] = useState<UiMealSlot>(defaultMealSlotByClock);
   const [searchQuery, setSearchQuery] = useState(() =>
@@ -1664,6 +1667,42 @@ export default function FoodScreen() {
               onDelete={(id, name) => void handleDeleteLoggedFood(id, name)}
             />
           ))
+        )}
+
+        {loggedFoods.length > 0 && (
+          <TouchableOpacity
+            onPress={() => {
+              if (!user?.id) return;
+              void toggleFinishedFoodDayOffline(user.id, selectedDateKey, !isDayFinished);
+            }}
+            accessibilityRole="button"
+            accessibilityLabel={isDayFinished ? 'Reopen food day' : 'Finish day'}
+            style={[
+              {
+                minHeight: 48,
+                borderRadius: radius.pill,
+                borderWidth: 1,
+                borderColor: isDayFinished ? colors.outlineVariant : colors.primary,
+                backgroundColor: isDayFinished ? colors.surfaceContainer : colors.primary,
+                alignItems: 'center',
+                justifyContent: 'center',
+                paddingHorizontal: 18,
+                marginTop: 8,
+              },
+            ]}
+          >
+            <Text
+              style={[
+                typography.labelLg,
+                {
+                  color: isDayFinished ? colors.textPrimary : colors.onPrimary,
+                  fontWeight: '700',
+                },
+              ]}
+            >
+              {isDayFinished ? 'Day finished — Tap to reopen' : 'Finish day'}
+            </Text>
+          </TouchableOpacity>
         )}
       </View>
 

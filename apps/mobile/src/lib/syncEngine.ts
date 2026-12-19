@@ -392,14 +392,30 @@ export async function loadAllUserActivityFromLocalDb(
     waistCm: w.waist_cm !== null ? Number(w.waist_cm) : null,
   }));
   const hasTodayAcceptedCheckin = checkinRows.some((c) => c.day === todayDay && c.accepted);
-  const [rawStepsJson, rawMeasJson, rawPhotosJson] = await Promise.all([
+  const [rawStepsJson, rawMeasJson, rawPhotosJson, rawFinishedDaysJson] = await Promise.all([
     getSyncMeta(`steps_history_${userId}`),
     getSyncMeta(`body_measurements_${userId}`),
     getSyncMeta(`private_photos_${userId}`),
+    getSyncMeta(`finished_food_days_${userId}`),
   ]);
   const stepEntries = safeParseJsonArray<StepLogEntry>(rawStepsJson);
   const bodyMeasurements = safeParseJsonArray<BodyMeasurementEntry>(rawMeasJson);
   const privatePhotos = safeParseJsonArray<PrivatePhotoEntry>(rawPhotosJson);
+  const finishedFoodDays = safeParseJsonArray<string>(rawFinishedDaysJson);
+
+  useTodayStore.getState().setDailyLogsSnapshot({
+    loggedFoods,
+    waterMl,
+    recentQuickFoods,
+    favoriteFoodIds,
+    savedMeals,
+    customFoods,
+    lastFoodPortions,
+    yesterdayFoodCount,
+    loggedDateKeys: Array.from(loggedDateSet),
+    finishedFoodDays,
+    dailyCheckins: dailyCheckinRows,
+  });
 
   useProgressStore.getState().setProgressSnapshot({
     weightEntries,
@@ -410,6 +426,7 @@ export async function loadAllUserActivityFromLocalDb(
       calories: Number(row.calories) || 0,
       protein: Number(row.protein_g) || 0,
     })),
+    finishedFoodDays,
     stepEntries,
     bodyMeasurements,
     privatePhotos,
@@ -2027,6 +2044,7 @@ export async function logStepsOffline(input: {
 export async function saveBodyMeasurementOffline(input: {
   userId: string;
   day?: string;
+  waistCm?: number | null;
   chestCm?: number | null;
   armCm?: number | null;
   thighCm?: number | null;
@@ -2041,6 +2059,7 @@ export async function saveBodyMeasurementOffline(input: {
   const entry: BodyMeasurementEntry = {
     id: generateUuid(),
     day,
+    waistCm: roundOpt(input.waistCm),
     chestCm: roundOpt(input.chestCm),
     armCm: roundOpt(input.armCm),
     thighCm: roundOpt(input.thighCm),
@@ -2050,6 +2069,32 @@ export async function saveBodyMeasurementOffline(input: {
   await setSyncMeta(`body_measurements_${input.userId}`, JSON.stringify(updated));
   await loadAllUserActivityFromLocalDb(input.userId);
   return entry;
+}
+
+export async function toggleFinishedFoodDayOffline(
+  userId: string,
+  day: string,
+  finished: boolean,
+): Promise<string[]> {
+  const clean = day.slice(0, 10);
+  const existing = safeParseJsonArray<string>(await getSyncMeta(`finished_food_days_${userId}`));
+  const next = finished
+    ? Array.from(new Set([...existing, clean])).sort()
+    : existing.filter((d) => d !== clean);
+  await setSyncMeta(`finished_food_days_${userId}`, JSON.stringify(next));
+  await loadAllUserActivityFromLocalDb(userId, clean);
+  return next;
+}
+
+export async function saveDisplayNameOffline(userId: string, displayName: string): Promise<void> {
+  const trimmed = displayName.trim();
+  await setSyncMeta(`display_name_${userId}`, trimmed);
+}
+
+export async function getDisplayNameOffline(userId: string): Promise<string | null> {
+  const raw = await getSyncMeta(`display_name_${userId}`);
+  const trimmed = (raw ?? '').trim();
+  return trimmed.length > 0 ? trimmed : null;
 }
 
 export async function deleteBodyMeasurementOffline(userId: string, id: string): Promise<void> {

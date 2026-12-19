@@ -15,6 +15,7 @@ interface ProgressChartProps {
   unit: string;
   goalValue?: number | null;
   goalLabel?: string;
+  countLabel?: string;
   emptyMessage: string;
   accessibilityLabel: string;
   height?: number;
@@ -34,6 +35,7 @@ export const ProgressChart: React.FC<ProgressChartProps> = ({
   unit,
   goalValue = null,
   goalLabel,
+  countLabel,
   emptyMessage,
   accessibilityLabel,
   height = 148,
@@ -58,8 +60,13 @@ export const ProgressChart: React.FC<ProgressChartProps> = ({
     );
   }
 
+  // Max/Min strictly reflect logged points (never the goal line!)
+  const loggedOnlyValues = points.map((p) => p.value);
+  const loggedMin = Math.min(...loggedOnlyValues);
+  const loggedMax = Math.max(...loggedOnlyValues);
+
   const allValues = [
-    ...points.map((p) => p.value),
+    ...loggedOnlyValues,
     ...(secondaryPoints ?? []).map((p) => p.value),
     ...(goalValue !== null && Number.isFinite(goalValue) ? [goalValue] : []),
   ];
@@ -112,7 +119,7 @@ export const ProgressChart: React.FC<ProgressChartProps> = ({
     <View style={styles.wrap} accessibilityLabel={accessibilityLabel}>
       <View style={styles.yHeader}>
         <Text style={[typography.labelSm, styles.tabular, { color: colors.textSecondary }]}>
-          Max: {formatAxisNumber(rawMax)} {unit}
+          Max: {formatAxisNumber(loggedMax)} {unit}
         </Text>
         {goalValue !== null && Number.isFinite(goalValue) && (
           <Text style={[typography.labelSm, styles.tabular, { color: colors.primary }]}>
@@ -120,7 +127,7 @@ export const ProgressChart: React.FC<ProgressChartProps> = ({
           </Text>
         )}
         <Text style={[typography.labelSm, styles.tabular, { color: colors.textSecondary }]}>
-          Min: {formatAxisNumber(rawMin)} {unit}
+          Min: {formatAxisNumber(loggedMin)} {unit}
         </Text>
       </View>
 
@@ -181,7 +188,7 @@ export const ProgressChart: React.FC<ProgressChartProps> = ({
       <View style={styles.xAxisRow}>
         <Text style={[typography.labelSm, { color: colors.outline }]}>{startLabel}</Text>
         <Text style={[typography.labelSm, { color: colors.outline }]}>
-          {points.length} pt{points.length === 1 ? '' : 's'} ({unit})
+          {countLabel ?? `${points.length} pt${points.length === 1 ? '' : 's'} (${unit})`}
         </Text>
         <Text style={[typography.labelSm, { color: colors.outline }]}>{endLabel}</Text>
       </View>

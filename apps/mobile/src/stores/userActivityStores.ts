@@ -278,6 +278,7 @@ export interface StepLogEntry {
 export interface BodyMeasurementEntry {
   id: string;
   day: string;
+  waistCm?: number | null;
   chestCm: number | null;
   armCm: number | null;
   thighCm: number | null;
@@ -297,6 +298,7 @@ interface ProgressState {
   checkIns: LocalCheckinRow[];
   appliedCheckIn: boolean;
   allFoodLogs: ProgressFoodSummaryDay[];
+  finishedFoodDays: string[];
   stepEntries: StepLogEntry[];
   bodyMeasurements: BodyMeasurementEntry[];
   privatePhotos: PrivatePhotoEntry[];
@@ -307,6 +309,7 @@ interface ProgressState {
     checkIns: LocalCheckinRow[];
     appliedCheckIn?: boolean;
     allFoodLogs?: ProgressFoodSummaryDay[];
+    finishedFoodDays?: string[];
     stepEntries?: StepLogEntry[];
     bodyMeasurements?: BodyMeasurementEntry[];
     privatePhotos?: PrivatePhotoEntry[];
@@ -319,6 +322,7 @@ export const useProgressStore = create<ProgressState>((set) => ({
   checkIns: [],
   appliedCheckIn: false,
   allFoodLogs: [],
+  finishedFoodDays: [],
   stepEntries: [],
   bodyMeasurements: [],
   privatePhotos: [],
@@ -329,6 +333,7 @@ export const useProgressStore = create<ProgressState>((set) => ({
     checkIns,
     appliedCheckIn,
     allFoodLogs,
+    finishedFoodDays,
     stepEntries,
     bodyMeasurements,
     privatePhotos,
@@ -338,6 +343,7 @@ export const useProgressStore = create<ProgressState>((set) => ({
       checkIns,
       appliedCheckIn: appliedCheckIn ?? state.appliedCheckIn,
       allFoodLogs: allFoodLogs ?? state.allFoodLogs,
+      finishedFoodDays: finishedFoodDays ?? state.finishedFoodDays,
       stepEntries: stepEntries ?? state.stepEntries,
       bodyMeasurements: bodyMeasurements ?? state.bodyMeasurements,
       privatePhotos: privatePhotos ?? state.privatePhotos,
@@ -348,6 +354,7 @@ export const useProgressStore = create<ProgressState>((set) => ({
       checkIns: [],
       appliedCheckIn: false,
       allFoodLogs: [],
+      finishedFoodDays: [],
       stepEntries: [],
       bodyMeasurements: [],
       privatePhotos: [],
