@@ -18,6 +18,7 @@ import {
   saveBodyMeasurementOffline,
   savePrivatePhotoOffline,
   startWorkoutSessionOffline,
+  toggleFinishedFoodDayOffline,
 } from '../lib/syncEngine';
 import { getLocalDayString } from '../lib/syncTypes';
 import { useAuthStore } from '../stores/authStore';
@@ -116,8 +117,9 @@ describe('PART 2 Progress v2 Screen, Charts, Safety & Offline Isolation', () => 
     expect(screen.getByText(/No weigh-ins in this range yet/i)).toBeTruthy();
     expect(screen.getByText(/No completed workouts yet/i)).toBeTruthy();
     expect(screen.getByText(/No strength sets logged yet/i)).toBeTruthy();
-    expect(screen.getByText(/No meals logged yet/i)).toBeTruthy();
-    expect(screen.getByText(/No step entries yet/i)).toBeTruthy();
+    expect(screen.getByText(/Need at least 3 finished days/i)).toBeTruthy();
+    expect(screen.getByText('Connect steps to see this')).toBeTruthy();
+    expect(screen.queryByText(/Active burn \(7d estimate\)/i)).toBeNull();
     expect(screen.getByText(/No waist measurements logged yet/i)).toBeTruthy();
   });
 
@@ -161,20 +163,24 @@ describe('PART 2 Progress v2 Screen, Charts, Safety & Offline Isolation', () => 
     });
     await completeWorkoutSessionOffline('user-prg-a', s1.id);
 
-    // 3. Nutrition logs
-    await logFoodOffline({
-      userId: 'user-prg-a',
-      name: 'Chicken Rice Bowl',
-      servingUnit: '1 bowl',
-      servingGrams: 350,
-      mealSlot: 'Lunch',
-      calories: 2150,
-      protein: 155,
-      carbs: 230,
-      fat: 65,
-      method: 'Manual log',
-      day: today,
-    });
+    // 3. Nutrition logs across 3 FINISHED days
+    for (const offset of [-2, -1, 0]) {
+      const d = shiftDays(today, offset);
+      await logFoodOffline({
+        userId: 'user-prg-a',
+        name: 'Chicken Rice Bowl',
+        servingUnit: '1 bowl',
+        servingGrams: 350,
+        mealSlot: 'Lunch',
+        calories: 2150,
+        protein: 155,
+        carbs: 230,
+        fat: 65,
+        method: 'Manual log',
+        day: d,
+      });
+      await toggleFinishedFoodDayOffline('user-prg-a', d, true);
+    }
 
     // 4. Steps + Cardio + Measurements + Private Photo
     await logStepsOffline({ userId: 'user-prg-a', steps: 9200, source: 'manual', day: today });
@@ -211,9 +217,10 @@ describe('PART 2 Progress v2 Screen, Charts, Safety & Offline Isolation', () => 
       expect(screen.getByLabelText(`Estimated 1RM chart for ${bench.displayName}`)).toBeTruthy(),
     );
 
-    // Nutrition 7d/30d average & adherence visible (both 7-day avg and 30-day avg cards show 2150 kcal)
+    // Nutrition 7d/30d average & separate calorie/protein adherence visible
     expect(screen.getAllByText(/2150 kcal/i)).toHaveLength(2);
-    expect(screen.getByText(/Adherence 100%/i)).toBeTruthy();
+    expect(screen.getByText(/Calories within 90–110%: 100%/i)).toBeTruthy();
+    expect(screen.getByText(/Protein at or above 90%: 100%/i)).toBeTruthy();
 
     // Activity steps & active burn range visible
     expect(screen.getByText(/9,200 avg steps/i)).toBeTruthy();

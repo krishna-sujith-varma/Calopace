@@ -89,7 +89,11 @@ describe('Daily Check-in End-to-End Flow, Rules, Safety & Isolation', () => {
       </ThemeProvider>,
     );
 
-    await waitFor(() => expect(screen.getByText('Daily check-in')).toBeTruthy(), { timeout: 5000 });
+    await waitFor(
+      () => expect(screen.getByLabelText('Daily check-in - 10 seconds - Start')).toBeTruthy(),
+      { timeout: 5000 },
+    );
+    await fireEvent.press(screen.getByLabelText('Daily check-in - 10 seconds - Start'));
 
     await fireEvent.press(screen.getByLabelText('Hunger High'));
     await fireEvent.press(screen.getByLabelText('Soreness High'));
@@ -101,8 +105,8 @@ describe('Daily Check-in End-to-End Flow, Rules, Safety & Isolation', () => {
         expect(screen.getByText("Today's target 2,310 kcal (+110, higher hunger)")).toBeTruthy(),
       { timeout: 5000 },
     );
-    expect(screen.getByText(/Training adjustment \(30% lighter\)/i)).toBeTruthy();
-    expect(screen.getByText(/lighter day or training different muscles/i)).toBeTruthy();
+    expect(screen.getByText(/30% lighter/i)).toBeTruthy();
+    expect(screen.getByLabelText('Edit daily check-in')).toBeTruthy();
 
     // Baseline target stays unchanged in the store
     expect(useTodayStore.getState().calorieTarget).toBe(2200);
@@ -136,6 +140,10 @@ describe('Daily Check-in End-to-End Flow, Rules, Safety & Isolation', () => {
       </ThemeProvider>,
     );
 
+    await waitFor(() =>
+      expect(screen.getByLabelText('Daily check-in - 10 seconds - Start')).toBeTruthy(),
+    );
+    await fireEvent.press(screen.getByLabelText('Daily check-in - 10 seconds - Start'));
     await waitFor(() => expect(screen.getByLabelText('Skip daily check-in')).toBeTruthy());
     await fireEvent.press(screen.getByLabelText('Skip daily check-in'));
 
@@ -245,9 +253,7 @@ describe('Daily Check-in End-to-End Flow, Rules, Safety & Isolation', () => {
       </ThemeProvider>,
     );
 
-    await waitFor(() =>
-      expect(screen.getByText(/Training adjustment \(20% lighter\)/i)).toBeTruthy(),
-    );
+    await waitFor(() => expect(screen.getByText(/20% lighter/i)).toBeTruthy());
     expect(screen.queryByText(/kcal/i)).toBeNull();
     expect(screen.queryByText(/higher hunger/i)).toBeNull();
 
