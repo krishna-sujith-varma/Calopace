@@ -261,20 +261,26 @@ export function computeWeightProgressSummary(input: {
     isStart: false,
   }));
 
-  // Include onboarding "Start" point on chart when provided and before or missing from logged points
+  // Include onboarding "Start" point on chart when provided and not already equal to the first logged entry
   const rawPoints = [...rawLoggedPoints];
   if (validStartKg !== null && startDay !== null) {
-    const alreadyHasStart = rawPoints.some((p) => p.day === startDay);
-    if (!alreadyHasStart && (rawPoints.length === 0 || startDay <= rawPoints[0]!.day)) {
+    const firstPoint = rawPoints[0];
+    if (!firstPoint) {
+      rawPoints.push({
+        day: startDay,
+        label: 'Start',
+        kg: validStartKg,
+        isStart: true,
+      });
+    } else if (firstPoint.day === startDay && firstPoint.kg === validStartKg) {
+      rawPoints[0] = { ...firstPoint, label: 'Start', isStart: true };
+    } else if (startDay <= firstPoint.day) {
       rawPoints.unshift({
         day: startDay,
         label: 'Start',
         kg: validStartKg,
         isStart: true,
       });
-    } else if (alreadyHasStart) {
-      const idx = rawPoints.findIndex((p) => p.day === startDay);
-      if (idx >= 0) rawPoints[idx] = { ...rawPoints[idx]!, label: 'Start', isStart: true };
     }
   }
 
