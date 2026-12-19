@@ -4,7 +4,6 @@ import {
   countPriorConsecutiveHighHungerDays,
   countRecentFlexDaysExcludingDate,
   estimateActivityCaloriesBurned,
-  estimateCardioCaloriesBurned,
   evaluateDailyCheckin,
   formatFoodTrustLabel,
   roundCalories,
@@ -1429,25 +1428,25 @@ export async function logCustomMealOrRecipeServingOffline(
   const computed =
     meal.items.length > 0
       ? computeRecipePerServing(
-          meal.items.map((item) => ({
-            food: {
-              calories: item.calories_per_100g,
-              protein_g: item.protein_per_100g,
-              carbs_g: item.carbs_per_100g,
-              fat_g: item.fat_per_100g,
-              fiber_g: item.fiber_per_100g,
-            },
-            grams: item.grams * safeCount,
-          })),
-          meal.servings,
-        ).perServing
+        meal.items.map((item) => ({
+          food: {
+            calories: item.calories_per_100g,
+            protein_g: item.protein_per_100g,
+            carbs_g: item.carbs_per_100g,
+            fat_g: item.fat_per_100g,
+            fiber_g: item.fiber_per_100g,
+          },
+          grams: item.grams * safeCount,
+        })),
+        meal.servings,
+      ).perServing
       : {
-          calories: roundCalories(meal.perServing.calories * safeCount),
-          protein: roundMacro(meal.perServing.protein * safeCount),
-          carbs: roundMacro(meal.perServing.carbs * safeCount),
-          fat: roundMacro(meal.perServing.fat * safeCount),
-          fiber: roundMacro(meal.perServing.fiber * safeCount),
-        };
+        calories: roundCalories(meal.perServing.calories * safeCount),
+        protein: roundMacro(meal.perServing.protein * safeCount),
+        carbs: roundMacro(meal.perServing.carbs * safeCount),
+        fat: roundMacro(meal.perServing.fat * safeCount),
+        fiber: roundMacro(meal.perServing.fiber * safeCount),
+      };
 
   const totalRecipeGrams = meal.items.reduce((sum, item) => sum + item.grams, 0);
   const perServingGrams =
@@ -1804,8 +1803,8 @@ export async function logCardioOffline(input: {
     compendiumCode: est.compendiumCode,
     measuredActiveCalories:
       typeof input.measuredActiveCalories === 'number' &&
-      Number.isFinite(input.measuredActiveCalories) &&
-      input.measuredActiveCalories > 0
+        Number.isFinite(input.measuredActiveCalories) &&
+        input.measuredActiveCalories > 0
         ? Math.round(input.measuredActiveCalories)
         : null,
     userNote: input.notes?.trim() || null,
@@ -1951,8 +1950,8 @@ export async function undoDailyCheckinCalorieFlexOffline(
   const authState = useAuthStore.getState();
   const safeBaseline =
     authState.allowsCalorieTargets &&
-    !authState.sensitiveMode &&
-    !authState.profile?.eating_disorder_history
+      !authState.sensitiveMode &&
+      !authState.profile?.eating_disorder_history
       ? existing.baseline_calories
       : null;
 

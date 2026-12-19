@@ -45,6 +45,7 @@ export interface ThemePalette {
   glassBorderHighlight: string;
   tabBarBackground: string;
   tabBarBorder: string;
+  tabActivePill: string;
   modalBackdrop: string;
   divider: string;
   overlayPill: string;
@@ -130,6 +131,7 @@ export const colors: {
     glassBorderHighlight: 'rgba(203, 233, 253, 0.28)',
     tabBarBackground: 'rgba(6, 8, 14, 0.92)',
     tabBarBorder: 'rgba(203, 233, 253, 0.16)',
+    tabActivePill: '#334155',
     modalBackdrop: 'rgba(6, 8, 14, 0.75)',
     divider: 'rgba(255, 255, 255, 0.08)',
     overlayPill: 'rgba(25, 81, 252, 0.28)',
@@ -208,6 +210,7 @@ export const colors: {
     glassBorderHighlight: 'rgba(25, 81, 252, 0.28)',
     tabBarBackground: 'rgba(245, 249, 255, 0.94)',
     tabBarBorder: 'rgba(184, 199, 224, 0.65)',
+    tabActivePill: '#D4DDE8',
     modalBackdrop: 'rgba(11, 18, 36, 0.45)',
     divider: 'rgba(11, 18, 36, 0.08)',
     overlayPill: 'rgba(11, 44, 177, 0.12)',
