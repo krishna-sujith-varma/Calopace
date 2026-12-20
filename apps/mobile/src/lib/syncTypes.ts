@@ -16,7 +16,8 @@ export type SyncTableName =
   | 'set_logs'
   | 'custom_meals'
   | 'favorites'
-  | 'cardio_logs';
+  | 'cardio_logs'
+  | 'daily_activity';
 
 /** Ordered so parent workout_sessions always flush before child set_logs. */
 export const SYNC_TABLE_FLUSH_ORDER: readonly SyncTableName[] = [
@@ -30,6 +31,7 @@ export const SYNC_TABLE_FLUSH_ORDER: readonly SyncTableName[] = [
   'custom_meals',
   'favorites',
   'cardio_logs',
+  'daily_activity',
 ] as const;
 
 export type SyncOperation = 'upsert' | 'delete';
@@ -181,6 +183,17 @@ export interface LocalCardioLogRow {
   distance_km: number | null;
   estimated_calories: number;
   notes: string | null;
+  created_at: string;
+  updated_at: string;
+  deleted_at: string | null;
+}
+
+export interface LocalDailyActivityRow {
+  id: string;
+  user_id: string;
+  day: string;
+  steps: number;
+  source: 'health_connect' | 'healthkit' | 'manual';
   created_at: string;
   updated_at: string;
   deleted_at: string | null;

@@ -27,6 +27,7 @@ import type { CuratedExerciseItem } from './exerciseSearch';
 import { supabase } from './supabase';
 import {
   getDueQueueItems,
+  getLocalDailyActivityByDay,
   getSyncMeta,
   getTotalPendingQueueCount,
   markQueueItemFailedWithBackoff,
@@ -56,6 +57,7 @@ import {
   type CustomMealPayload,
   type LocalCardioLogRow,
   type LocalCheckinRow,
+  type LocalDailyActivityRow,
   type LocalDailyCheckinRow,
   type LocalCustomMealRow,
   type LocalFavoriteRow,
@@ -299,6 +301,7 @@ export async function loadAllUserActivityFromLocalDb(
     customMealRows,
     favoriteRows,
     cardioRows,
+    dailyActivityRows,
   } = await queryActiveActivitySnapshotBatch(userId, todayDay);
 
   const yesterdayDay = getPreviousDayString(todayDay);
@@ -391,13 +394,31 @@ export async function loadAllUserActivityFromLocalDb(
     waistCm: w.waist_cm !== null ? Number(w.waist_cm) : null,
   }));
   const hasTodayAcceptedCheckin = checkinRows.some((c) => c.day === todayDay && c.accepted);
-  const [rawStepsJson, rawMeasJson, rawPhotosJson, rawFinishedDaysJson] = await Promise.all([
+  const [rawStepsJson, rawStepsLastSyncedAt, rawMeasJson, rawPhotosJson, rawFinishedDaysJson] =
+    await Promise.all([
     getSyncMeta(`steps_history_${userId}`),
+    getSyncMeta(`steps_last_synced_${userId}`),
     getSyncMeta(`body_measurements_${userId}`),
     getSyncMeta(`private_photos_${userId}`),
     getSyncMeta(`finished_food_days_${userId}`),
   ]);
-  const stepEntries = safeParseJsonArray<StepLogEntry>(rawStepsJson);
+  const legacyStepEntries = safeParseJsonArray<StepLogEntry>(rawStepsJson);
+  const stepMap = new Map<string, StepLogEntry>();
+  for (const legacy of legacyStepEntries) {
+    stepMap.set(legacy.day.slice(0, 10), {
+      day: legacy.day.slice(0, 10),
+      steps: Math.max(0, Math.round(legacy.steps)),
+      source: legacy.source,
+    });
+  }
+  for (const row of dailyActivityRows) {
+    stepMap.set(row.day.slice(0, 10), {
+      day: row.day.slice(0, 10),
+      steps: Math.max(0, Math.round(row.steps)),
+      source: row.source,
+    });
+  }
+  const stepEntries = Array.from(stepMap.values()).sort((a, b) => a.day.localeCompare(b.day));
   const bodyMeasurements = safeParseJsonArray<BodyMeasurementEntry>(rawMeasJson);
   const privatePhotos = safeParseJsonArray<PrivatePhotoEntry>(rawPhotosJson);
   const finishedFoodDays = safeParseJsonArray<string>(rawFinishedDaysJson);
@@ -427,6 +448,7 @@ export async function loadAllUserActivityFromLocalDb(
     })),
     finishedFoodDays,
     stepEntries,
+    stepsLastSyncedAt: rawStepsLastSyncedAt ?? null,
     bodyMeasurements,
     privatePhotos,
   });
@@ -2017,27 +2039,128 @@ function safeParseJsonArray<T>(raw: string | null): T[] {
   }
 }
 
+export interface UpsertDailyStepsResult {
+  saved: boolean;
+  needsConfirmation: boolean;
+  existing?: LocalDailyActivityRow;
+  entry?: StepLogEntry;
+  row?: LocalDailyActivityRow;
+}
+
+/**
+ * Saves strictly ONE daily_activity row per (user_id, day) through the offline sync engine.
+ * Never silently overwrites a measured row ('health_connect' or 'healthkit') with a 'manual' row
+ * unless `allowOverwriteMeasured` is explicitly true.
+ */
+export async function upsertDailyStepsOffline(input: {
+  userId: string;
+  steps: number;
+  source: 'health_connect' | 'healthkit' | 'manual';
+  day?: string;
+  allowOverwriteMeasured?: boolean;
+}): Promise<UpsertDailyStepsResult> {
+  const day = (input.day ?? getLocalDayString()).slice(0, 10);
+  const steps = Math.max(0, Math.round(input.steps));
+  const existing = await getLocalDailyActivityByDay(input.userId, day);
+
+  if (existing) {
+    const existingMeasured =
+      existing.source === 'health_connect' || existing.source === 'healthkit';
+    if (existingMeasured && input.source === 'manual' && !input.allowOverwriteMeasured) {
+      return {
+        saved: false,
+        needsConfirmation: true,
+        existing,
+      };
+    }
+  }
+
+  const ts = getNextIsoTimestamp();
+  const row: LocalDailyActivityRow = {
+    id: existing?.id ?? generateUuid(),
+    user_id: input.userId,
+    day,
+    steps,
+    source: input.source,
+    created_at: existing?.created_at ?? ts,
+    updated_at: ts,
+    deleted_at: null,
+  };
+
+  await writeLocalRowAndEnqueue('daily_activity', row, 'upsert');
+  await loadAllUserActivityFromLocalDb(input.userId);
+  triggerBackgroundFlush(input.userId);
+  return {
+    saved: true,
+    needsConfirmation: false,
+    entry: { day: row.day, steps: row.steps, source: row.source },
+    row,
+  };
+}
+
+/**
+ * Writes a batch of measured daily step totals (e.g., 30 days from Health Connect)
+ * into daily_activity as ONE row per day through the existing sync engine.
+ */
+export async function saveBatchMeasuredStepsOffline(input: {
+  userId: string;
+  days: ReadonlyArray<{ day: string; steps: number }>;
+  source: 'health_connect' | 'healthkit';
+  syncedAtIso?: string;
+}): Promise<LocalDailyActivityRow[]> {
+  const deduped = new Map<string, number>();
+  for (const d of input.days) {
+    const cleanDay = d.day.slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(cleanDay)) continue;
+    if (!Number.isFinite(d.steps) || d.steps < 0) continue;
+    deduped.set(cleanDay, Math.round(d.steps));
+  }
+
+  const rows: LocalDailyActivityRow[] = [];
+  for (const [day, steps] of deduped.entries()) {
+    const existing = await getLocalDailyActivityByDay(input.userId, day);
+    const ts = getNextIsoTimestamp();
+    rows.push({
+      id: existing?.id ?? generateUuid(),
+      user_id: input.userId,
+      day,
+      steps,
+      source: input.source,
+      created_at: existing?.created_at ?? ts,
+      updated_at: ts,
+      deleted_at: null,
+    });
+  }
+
+  if (rows.length > 0) {
+    await writeLocalRowsAndEnqueue('daily_activity', rows);
+  }
+  const lastSynced = input.syncedAtIso ?? getNextIsoTimestamp();
+  await setSyncMeta(`steps_last_synced_${input.userId}`, lastSynced);
+  await loadAllUserActivityFromLocalDb(input.userId);
+  if (rows.length > 0) {
+    triggerBackgroundFlush(input.userId);
+  }
+  return rows;
+}
+
 export async function logStepsOffline(input: {
   userId: string;
   steps: number;
   source: 'health_connect' | 'healthkit' | 'manual';
   day?: string;
 }): Promise<StepLogEntry> {
-  const day = input.day ?? getLocalDayString();
-  const existing = safeParseJsonArray<StepLogEntry>(
-    await getSyncMeta(`steps_history_${input.userId}`),
+  const res = await upsertDailyStepsOffline({
+    ...input,
+    allowOverwriteMeasured: true,
+  });
+  return (
+    res.entry ?? {
+      day: (input.day ?? getLocalDayString()).slice(0, 10),
+      steps: Math.max(0, Math.round(input.steps)),
+      source: input.source,
+    }
   );
-  const entry: StepLogEntry = {
-    day,
-    steps: Math.max(0, Math.round(input.steps)),
-    source: input.source,
-  };
-  const merged = [...existing.filter((e) => e.day !== day), entry].sort((a, b) =>
-    a.day.localeCompare(b.day),
-  );
-  await setSyncMeta(`steps_history_${input.userId}`, JSON.stringify(merged));
-  await loadAllUserActivityFromLocalDb(input.userId);
-  return entry;
 }
 
 export async function saveBodyMeasurementOffline(input: {

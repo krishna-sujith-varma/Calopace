@@ -5,6 +5,7 @@ import {
   getNextIsoTimestamp,
   type LocalCardioLogRow,
   type LocalCheckinRow,
+  type LocalDailyActivityRow,
   type LocalDailyCheckinRow,
   type LocalCustomMealRow,
   type LocalFavoriteRow,
@@ -32,6 +33,7 @@ export interface TableRowMap {
   custom_meals: LocalCustomMealRow;
   favorites: LocalFavoriteRow;
   cardio_logs: LocalCardioLogRow;
+  daily_activity: LocalDailyActivityRow;
 }
 
 const SCHEMA_SQL = `
@@ -207,6 +209,20 @@ CREATE TABLE IF NOT EXISTS cardio_logs (
 CREATE INDEX IF NOT EXISTS idx_local_cardio_logs_user_day
   ON cardio_logs (user_id, day, deleted_at);
 
+CREATE TABLE IF NOT EXISTS daily_activity (
+  id TEXT PRIMARY KEY NOT NULL,
+  user_id TEXT NOT NULL,
+  day TEXT NOT NULL,
+  steps INTEGER NOT NULL DEFAULT 0,
+  source TEXT NOT NULL CHECK (source IN ('health_connect', 'healthkit', 'manual')),
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  deleted_at TEXT,
+  UNIQUE (user_id, day)
+);
+CREATE INDEX IF NOT EXISTS idx_local_daily_activity_user_day
+  ON daily_activity (user_id, day, deleted_at);
+
 CREATE TABLE IF NOT EXISTS sync_queue (
   id TEXT PRIMARY KEY NOT NULL,
   user_id TEXT NOT NULL,
@@ -376,6 +392,16 @@ const TABLE_COLUMNS: Record<SyncTableName, readonly string[]> = {
     'distance_km',
     'estimated_calories',
     'notes',
+    'created_at',
+    'updated_at',
+    'deleted_at',
+  ],
+  daily_activity: [
+    'id',
+    'user_id',
+    'day',
+    'steps',
+    'source',
     'created_at',
     'updated_at',
     'deleted_at',
@@ -902,6 +928,7 @@ export async function queryActiveActivitySnapshotBatch(
   customMealRows: TableRowMap['custom_meals'][];
   favoriteRows: TableRowMap['favorites'][];
   cardioRows: TableRowMap['cardio_logs'][];
+  dailyActivityRows: TableRowMap['daily_activity'][];
 }> {
   return withDbLock(async (db) => {
     const [
@@ -915,6 +942,7 @@ export async function queryActiveActivitySnapshotBatch(
       customMealRows,
       favoriteRows,
       cardioRows,
+      dailyActivityRows,
     ] = await Promise.all([
       db.getAllAsync<TableRowMap['food_logs']>(
         `SELECT * FROM food_logs WHERE user_id = ? AND deleted_at IS NULL ORDER BY created_at DESC`,
@@ -956,6 +984,10 @@ export async function queryActiveActivitySnapshotBatch(
         `SELECT * FROM cardio_logs WHERE user_id = ? AND deleted_at IS NULL ORDER BY day DESC, created_at DESC`,
         [userId],
       ),
+      db.getAllAsync<TableRowMap['daily_activity']>(
+        `SELECT * FROM daily_activity WHERE user_id = ? AND deleted_at IS NULL ORDER BY day ASC`,
+        [userId],
+      ),
     ]);
     return {
       allFoodRows,
@@ -968,6 +1000,7 @@ export async function queryActiveActivitySnapshotBatch(
       customMealRows,
       favoriteRows,
       cardioRows,
+      dailyActivityRows,
     };
   });
 }
@@ -1149,5 +1182,29 @@ export async function getCachedPackagedFood(barcode: string): Promise<PackagedFo
       [barcode],
     );
     return row ?? null;
+  });
+}
+
+export async function getLocalDailyActivityByDay(
+  userId: string,
+  day: string,
+): Promise<LocalDailyActivityRow | null> {
+  return withDbLock(async (db) => {
+    const row = await db.getFirstAsync<LocalDailyActivityRow>(
+      'SELECT * FROM daily_activity WHERE user_id = ? AND day = ? AND deleted_at IS NULL',
+      [userId, day.slice(0, 10)],
+    );
+    return row ?? null;
+  });
+}
+
+export async function getLocalDailyActivityForUser(
+  userId: string,
+): Promise<LocalDailyActivityRow[]> {
+  return withDbLock(async (db) => {
+    return db.getAllAsync<LocalDailyActivityRow>(
+      'SELECT * FROM daily_activity WHERE user_id = ? AND deleted_at IS NULL ORDER BY day ASC',
+      [userId],
+    );
   });
 }

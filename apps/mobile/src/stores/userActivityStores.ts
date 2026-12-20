@@ -300,10 +300,12 @@ interface ProgressState {
   allFoodLogs: ProgressFoodSummaryDay[];
   finishedFoodDays: string[];
   stepEntries: StepLogEntry[];
+  stepsLastSyncedAt: string | null;
   bodyMeasurements: BodyMeasurementEntry[];
   privatePhotos: PrivatePhotoEntry[];
   addWeightEntry: (entry: WeightEntry) => void;
   setAppliedCheckIn: (applied: boolean) => void;
+  setStepsLastSyncedAt: (iso: string | null) => void;
   setProgressSnapshot: (snapshot: {
     weightEntries: WeightEntry[];
     checkIns: LocalCheckinRow[];
@@ -311,6 +313,7 @@ interface ProgressState {
     allFoodLogs?: ProgressFoodSummaryDay[];
     finishedFoodDays?: string[];
     stepEntries?: StepLogEntry[];
+    stepsLastSyncedAt?: string | null;
     bodyMeasurements?: BodyMeasurementEntry[];
     privatePhotos?: PrivatePhotoEntry[];
   }) => void;
@@ -324,10 +327,12 @@ export const useProgressStore = create<ProgressState>((set) => ({
   allFoodLogs: [],
   finishedFoodDays: [],
   stepEntries: [],
+  stepsLastSyncedAt: null,
   bodyMeasurements: [],
   privatePhotos: [],
   addWeightEntry: (entry) => set((state) => ({ weightEntries: [...state.weightEntries, entry] })),
   setAppliedCheckIn: (applied) => set({ appliedCheckIn: applied }),
+  setStepsLastSyncedAt: (stepsLastSyncedAt) => set({ stepsLastSyncedAt }),
   setProgressSnapshot: ({
     weightEntries,
     checkIns,
@@ -335,6 +340,7 @@ export const useProgressStore = create<ProgressState>((set) => ({
     allFoodLogs,
     finishedFoodDays,
     stepEntries,
+    stepsLastSyncedAt,
     bodyMeasurements,
     privatePhotos,
   }) =>
@@ -345,6 +351,8 @@ export const useProgressStore = create<ProgressState>((set) => ({
       allFoodLogs: allFoodLogs ?? state.allFoodLogs,
       finishedFoodDays: finishedFoodDays ?? state.finishedFoodDays,
       stepEntries: stepEntries ?? state.stepEntries,
+      stepsLastSyncedAt:
+        stepsLastSyncedAt !== undefined ? stepsLastSyncedAt : state.stepsLastSyncedAt,
       bodyMeasurements: bodyMeasurements ?? state.bodyMeasurements,
       privatePhotos: privatePhotos ?? state.privatePhotos,
     })),
@@ -356,6 +364,7 @@ export const useProgressStore = create<ProgressState>((set) => ({
       allFoodLogs: [],
       finishedFoodDays: [],
       stepEntries: [],
+      stepsLastSyncedAt: null,
       bodyMeasurements: [],
       privatePhotos: [],
     }),
