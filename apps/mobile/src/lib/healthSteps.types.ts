@@ -59,7 +59,10 @@ export interface PlatformHealthStepsAdapter {
  * and late-night steps (23:50 / 00:10) stay on the user's true local calendar day.
  */
 export function getLocalDayRangeBounds(dayKey: string): { start: Date; end: Date } {
-  const parts = dayKey.slice(0, 10).split('-').map((n) => Number.parseInt(n, 10));
+  const parts = dayKey
+    .slice(0, 10)
+    .split('-')
+    .map((n) => Number.parseInt(n, 10));
   const y = parts[0] || new Date().getFullYear();
   const m = (parts[1] || 1) - 1;
   const d = parts[2] || 1;

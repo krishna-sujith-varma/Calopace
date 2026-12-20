@@ -74,18 +74,10 @@ describe('steps tracking engine math', () => {
   });
 
   it('hides separate steps calorie estimate when hideCalories is true or weight is missing', () => {
-    expect(
-      estimateStepsCalories({ steps: 10000, weightKg: 70, hideCalories: false }),
-    ).toBe(400);
-    expect(
-      estimateStepsCalories({ steps: 10000, weightKg: 70, hideCalories: true }),
-    ).toBeNull();
-    expect(
-      estimateStepsCalories({ steps: 10000, weightKg: null, hideCalories: false }),
-    ).toBeNull();
-    expect(
-      estimateStepsCalories({ steps: 0, weightKg: 70, hideCalories: false }),
-    ).toBeNull();
+    expect(estimateStepsCalories({ steps: 10000, weightKg: 70, hideCalories: false })).toBe(400);
+    expect(estimateStepsCalories({ steps: 10000, weightKg: 70, hideCalories: true })).toBeNull();
+    expect(estimateStepsCalories({ steps: 10000, weightKg: null, hideCalories: false })).toBeNull();
+    expect(estimateStepsCalories({ steps: 0, weightKg: 70, hideCalories: false })).toBeNull();
   });
 
   it('computes 7d and 30d averages, days at goal, and hides calories for blocked/sensitive users', () => {

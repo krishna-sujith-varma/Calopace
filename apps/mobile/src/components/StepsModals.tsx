@@ -1,17 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import {
-  Modal,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { Modal, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { useTheme } from '@/theme';
-import {
-  HEALTH_CONNECT_ATTRIBUTION_LINE,
-  WHY_ZERO_STEPS_HELP_ITEMS,
-} from '@/lib/stepsService';
+import { HEALTH_CONNECT_ATTRIBUTION_LINE, WHY_ZERO_STEPS_HELP_ITEMS } from '@/lib/stepsService';
 
 export function StepsRationaleModal({
   visible,
@@ -36,7 +26,7 @@ export function StepsRationaleModal({
             },
           ]}
         >
-          <Text style={[typography.headlineSm, { color: colors.textPrimary }]}>
+          <Text style={[typography.headlineMd, { color: colors.textPrimary }]}>
             Connect Health Connect for steps
           </Text>
           <Text style={[typography.bodyMd, { color: colors.textSecondary }]}>
@@ -47,7 +37,8 @@ export function StepsRationaleModal({
             {HEALTH_CONNECT_ATTRIBUTION_LINE}
           </Text>
           <Text style={[typography.bodySm, { color: colors.outline }]}>
-            We never sell your health data and you can disconnect anytime in Health Connect settings.
+            We never sell your health data and you can disconnect anytime in Health Connect
+            settings.
           </Text>
           <View style={styles.btnRow}>
             <TouchableOpacity
@@ -110,18 +101,13 @@ export function WhyZeroStepsModal({
             },
           ]}
         >
-          <Text style={[typography.headlineSm, { color: colors.textPrimary }]}>
-            Why is this 0?
-          </Text>
+          <Text style={[typography.headlineMd, { color: colors.textPrimary }]}>Why is this 0?</Text>
           <Text style={[typography.bodySm, { color: colors.textSecondary }]}>
             {HEALTH_CONNECT_ATTRIBUTION_LINE}
           </Text>
           <View style={styles.bulletList}>
             {WHY_ZERO_STEPS_HELP_ITEMS.map((item, idx) => (
-              <Text
-                key={idx}
-                style={[typography.bodySm, { color: colors.textPrimary }]}
-              >
+              <Text key={idx} style={[typography.bodySm, { color: colors.textPrimary }]}>
                 {idx + 1}. {item}
               </Text>
             ))}
@@ -217,7 +203,7 @@ export function ManualStepsModal({
             },
           ]}
         >
-          <Text style={[typography.headlineSm, { color: colors.textPrimary }]}>
+          <Text style={[typography.headlineMd, { color: colors.textPrimary }]}>
             {confirmOverwrite ? 'Replace measured steps?' : 'Log steps manually'}
           </Text>
           {confirmOverwrite ? (

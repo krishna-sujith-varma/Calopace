@@ -210,7 +210,9 @@ export default function TodayScreen() {
   );
   const displayStepsCount = stepsSummary.todaySource ? stepsSummary.todaySteps : stepCount;
   const stepPercent =
-    effectiveStepGoal > 0 ? Math.min(Math.round((displayStepsCount / effectiveStepGoal) * 100), 100) : 0;
+    effectiveStepGoal > 0
+      ? Math.min(Math.round((displayStepsCount / effectiveStepGoal) * 100), 100)
+      : 0;
   const stepsSourceLabel =
     stepsSummary.todaySource === 'health_connect'
       ? 'Health Connect'
@@ -683,7 +685,10 @@ export default function TodayScreen() {
                 ]}
               />
             </View>
-            <Text style={[typography.labelSm, { color: colors.outline, marginTop: 4 }]} numberOfLines={1}>
+            <Text
+              style={[typography.labelSm, { color: colors.outline, marginTop: 4 }]}
+              numberOfLines={1}
+            >
               {stepsSourceLabel ? `${stepsSourceLabel} · ` : ''}
               {stepsSummary.streak.currentStreakDays > 0
                 ? `${stepsSummary.streak.currentStreakDays}d streak`

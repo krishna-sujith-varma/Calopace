@@ -396,12 +396,12 @@ export async function loadAllUserActivityFromLocalDb(
   const hasTodayAcceptedCheckin = checkinRows.some((c) => c.day === todayDay && c.accepted);
   const [rawStepsJson, rawStepsLastSyncedAt, rawMeasJson, rawPhotosJson, rawFinishedDaysJson] =
     await Promise.all([
-    getSyncMeta(`steps_history_${userId}`),
-    getSyncMeta(`steps_last_synced_${userId}`),
-    getSyncMeta(`body_measurements_${userId}`),
-    getSyncMeta(`private_photos_${userId}`),
-    getSyncMeta(`finished_food_days_${userId}`),
-  ]);
+      getSyncMeta(`steps_history_${userId}`),
+      getSyncMeta(`steps_last_synced_${userId}`),
+      getSyncMeta(`body_measurements_${userId}`),
+      getSyncMeta(`private_photos_${userId}`),
+      getSyncMeta(`finished_food_days_${userId}`),
+    ]);
   const legacyStepEntries = safeParseJsonArray<StepLogEntry>(rawStepsJson);
   const stepMap = new Map<string, StepLogEntry>();
   for (const legacy of legacyStepEntries) {

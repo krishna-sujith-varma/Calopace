@@ -31,10 +31,7 @@ import {
   type ProgressRangeKey,
   type WorkoutSetType,
 } from '@calopace/engine';
-import {
-  StepsRationaleModal,
-  WhyZeroStepsModal,
-} from '@/components/StepsModals';
+import { StepsRationaleModal, WhyZeroStepsModal } from '@/components/StepsModals';
 import {
   HEALTH_CONNECT_ATTRIBUTION_LINE,
   formatLastSyncedLabel,
@@ -1234,7 +1231,14 @@ export default function ProgressScreen() {
             : 'Steps'
         }
       >
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 8,
+          }}
+        >
           <View style={{ flexDirection: 'row', gap: 6 }}>
             {(['7d', '30d'] as const).map((win) => {
               const active = stepsWindow === win;

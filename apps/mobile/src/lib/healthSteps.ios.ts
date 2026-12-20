@@ -151,4 +151,5 @@ export function createIosHealthKitAdapter(
   };
 }
 
-export const platformHealthStepsAdapter: PlatformHealthStepsAdapter = createIosHealthKitAdapter(null);
+export const platformHealthStepsAdapter: PlatformHealthStepsAdapter =
+  createIosHealthKitAdapter(null);

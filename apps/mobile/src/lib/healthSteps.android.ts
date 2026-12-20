@@ -118,7 +118,8 @@ export function createAndroidHealthConnectAdapter(
         available: false,
         builtInOs,
         status: 'unavailable',
-        message: 'Health Connect is not available on this phone. You can still enter steps manually.',
+        message:
+          'Health Connect is not available on this phone. You can still enter steps manually.',
       };
     } catch {
       return {

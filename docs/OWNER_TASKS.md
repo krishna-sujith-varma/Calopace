@@ -27,10 +27,12 @@ Before releasing the Android app to production on Google Play with Health Connec
 > If you choose to connect Health Connect, Calopace requests read-only access to your daily step totals (`Steps`). We use Health Connect's daily aggregate API so that steps recorded by both your phone and a connected watch or fitness app (such as Google Fit, Samsung Health, Fitbit, or Garmin) are not double-counted.
 >
 > How we use this data:
+>
 > - To display your daily step total, progress toward your step goal, 7-day and 30-day step trends, and a non-shaming goal streak.
 > - To sync one daily total per calendar day to your private Calopace account so your history is available across reloads.
 >
 > What we do **not** do:
+>
 > - We do **not** sell your Health Connect data.
 > - We do **not** use your Health Connect data for advertising, marketing, or credit/insurance decisions.
 > - We do **not** share your Health Connect data with other users or third-party data brokers.
