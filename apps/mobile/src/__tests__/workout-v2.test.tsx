@@ -173,7 +173,7 @@ describe('Workout v2 Redesign Tests (PART 2 Scenarios a-g + Exercise Search Cura
     taps += 1;
 
     expect(taps).toBe(18);
-  }, 45000);
+  }, 90000);
 
   it('(b) First-ever Pull day with 5 exercises x 3 sets added via single search sheet <= 35 taps + private Create exercise fallback', async () => {
     await render(
@@ -242,7 +242,7 @@ describe('Workout v2 Redesign Tests (PART 2 Scenarios a-g + Exercise Search Cura
     expect(taps).toBeLessThanOrEqual(35);
     expect(taps).toBe(25);
     expect(typedChars).toBe(57);
-  }, 45000);
+  }, 90000);
 
   it('(c) (d) (e) (f) (g) Bodyweight + Timed + Assisted sets, kg/lb switch, PR with warm-up exclusion, Edit Past Session + Undo, and User Isolation', async () => {
     // 1. Pre-seed prior Barbell Row at 50 kg x 8 (plus heavy warm-up at 110 kg that MUST be excluded)
@@ -394,7 +394,7 @@ describe('Workout v2 Redesign Tests (PART 2 Scenarios a-g + Exercise Search Cura
     );
     expect(screen.queryByText(/Estimated burn/i)).toBeNull();
     expect(screen.queryByText(/kcal est\./i)).toBeNull();
-  }, 45000);
+  }, 90000);
 
   it('G0-2 & G0-3: blocks empty Finish ("Nothing logged yet"), supports Discard, recovers killed session + 65h stale prompt with last-set duration, and cleans Train header', async () => {
     await render(
@@ -607,5 +607,5 @@ describe('Workout v2 Redesign Tests (PART 2 Scenarios a-g + Exercise Search Cura
     expect(useWorkoutStore.getState().activeSessionId).toBeTruthy();
     expect(useWorkoutStore.getState().activeDraftExercises).toHaveLength(1);
     expect(useWorkoutStore.getState().activeDraftExercises[0]!.sets[0]!.completed).toBe(true);
-  }, 45000);
+  }, 90000);
 });

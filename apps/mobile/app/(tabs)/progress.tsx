@@ -1301,7 +1301,7 @@ export default function ProgressScreen() {
           unit="steps"
           goalValue={activeStepWindow.daysWithData > 0 ? stepsOverview.goal : null}
           goalLabel={`Goal: ${stepsOverview.goal.toLocaleString()} steps`}
-          emptyMessage="Connect Health Connect or enter steps manually"
+          emptyMessage="Connect steps to see this"
           accessibilityLabel="Daily steps chart"
         />
 
