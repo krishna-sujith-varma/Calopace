@@ -56,7 +56,11 @@ export const FoodDetailModal: React.FC<FoodDetailModalProps> = ({
   }, [visible, initialFood]);
 
   const availableUnits = useMemo(() => {
-    const base = getFoodUnitsForRegion(countryCode, userCuisines ?? undefined);
+    const base = getFoodUnitsForRegion({
+      countryCode,
+      userCuisines: userCuisines ?? undefined,
+      foodCuisines: selectedFood?.cuisines,
+    });
     const current = selectedFood?.servings?.map((s) => s.name) ?? [];
     return Array.from(new Set([...base, ...current])).slice(0, 12);
   }, [countryCode, userCuisines, selectedFood]);
@@ -70,7 +74,7 @@ export const FoodDetailModal: React.FC<FoodDetailModalProps> = ({
       unit,
       selectedFood.servings,
       selectedFood.serving_size || 100,
-    );
+    ).grams;
   }, [parsedQty, unit, selectedFood]);
 
   const scaled = useMemo(() => {
@@ -92,7 +96,7 @@ export const FoodDetailModal: React.FC<FoodDetailModalProps> = ({
           : selectedFood.is_verified
             ? 'verified'
             : 'user'),
-      selectedFood.isRestaurantBrand,
+      { isRestaurantBrand: selectedFood.isRestaurantBrand },
     );
 
   const handleSelectUnit = (nextUnit: string) => {

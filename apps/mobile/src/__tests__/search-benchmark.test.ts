@@ -149,4 +149,19 @@ describe('Phase A: Search Engine Relevance, Latency (<100ms), Quality Gates & Di
       expect(res.items.length).toBeGreaterThan(0);
     }
   });
+
+  it('G1-6: exact dish match outranks ingredients and plain food outranks composite dishes', () => {
+    const eggCurry = searchFoodsStructured('egg curry');
+    expect(eggCurry.items[0]?.source).toBe('dish_template');
+    expect((eggCurry.items[0]?.displayName ?? eggCurry.items[0]?.name).toLowerCase()).toContain(
+      'egg curry',
+    );
+
+    const plainRice = searchFoodsStructured('rice');
+    expect(plainRice.items[0]?.source).toBe('usda');
+    expect(plainRice.items[0]?.cooking_state).toBe('cooked');
+    expect(
+      (plainRice.items[0]?.displayName ?? plainRice.items[0]?.name).toLowerCase(),
+    ).not.toContain('fried rice');
+  });
 });

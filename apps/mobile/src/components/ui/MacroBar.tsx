@@ -5,7 +5,7 @@ import { useTheme } from '../../theme';
 export interface MacroBarProps {
   label: string;
   currentGrams: number;
-  targetGrams: number;
+  targetGrams: number | null;
   color: string;
   style?: StyleProp<ViewStyle>;
 }
@@ -18,7 +18,10 @@ export const MacroBar: React.FC<MacroBarProps> = ({
   style,
 }) => {
   const { colors, spacing, typography, radius } = useTheme();
-  const percentage = Math.min(Math.round((currentGrams / (targetGrams || 1)) * 100), 100);
+  const percentage =
+    targetGrams !== null && targetGrams > 0
+      ? Math.min(Math.round((currentGrams / targetGrams) * 100), 100)
+      : 0;
 
   return (
     <View style={[{ gap: spacing.xs }, style]}>
@@ -28,7 +31,9 @@ export const MacroBar: React.FC<MacroBarProps> = ({
           <Text style={{ fontWeight: '700', color: colors.textPrimary }}>
             {Math.round(currentGrams)}g
           </Text>
-          <Text style={{ color: colors.textMuted }}> / {Math.round(targetGrams)}g</Text>
+          {targetGrams !== null ? (
+            <Text style={{ color: colors.textMuted }}> / {Math.round(targetGrams)}g</Text>
+          ) : null}
         </Text>
       </View>
       <View

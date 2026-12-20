@@ -3,7 +3,7 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { StyleSheet } from 'react-native';
+import { AppState, StyleSheet } from 'react-native';
 import { useFonts } from 'expo-font';
 import {
   Inter_400Regular,
@@ -19,7 +19,9 @@ import {
 import { ThemeProvider, useTheme } from '../src/theme';
 import { supabase } from '../src/lib/supabase';
 import { hydrateUserSession } from '../src/lib/sessionData';
+import { syncUserActivity } from '../src/lib/syncEngine';
 import { useAuthStore } from '../src/stores/authStore';
+import { useSyncStore } from '../src/stores/syncStore';
 
 function RootNavigator() {
   const { colors, isDark, reduceMotion } = useTheme();
@@ -71,9 +73,28 @@ export default function RootLayout() {
       void hydrateUserSession(session ?? null);
     });
 
+    const appStateSub = AppState.addEventListener('change', (nextState) => {
+      if (!active || nextState !== 'active') return;
+      const uid = useAuthStore.getState().user?.id;
+      if (uid) {
+        void syncUserActivity(uid);
+      }
+    });
+
+    const retryTimer = setInterval(() => {
+      if (!active) return;
+      const uid = useAuthStore.getState().user?.id;
+      const pending = useSyncStore.getState().pendingCount;
+      if (uid && pending > 0) {
+        void syncUserActivity(uid);
+      }
+    }, 25_000);
+
     return () => {
       active = false;
       listener.subscription.unsubscribe();
+      appStateSub.remove();
+      clearInterval(retryTimer);
     };
   }, []);
 

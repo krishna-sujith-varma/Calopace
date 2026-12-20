@@ -2,7 +2,8 @@ import React from 'react';
 import { Dimensions } from 'react-native';
 import { describe, expect, it, jest } from '@jest/globals';
 import { render, screen } from '@testing-library/react-native';
-import { ActiveExerciseCard, type ActiveExerciseBlock } from '../components/workout/ActiveExerciseCard';
+import { ActiveExerciseCard } from '../components/workout/ActiveExerciseCard';
+import type { WorkoutDraftExerciseCard } from '../stores/userActivityStores';
 import { ThemeProvider } from '../theme';
 
 describe('Train layout & spacing at 360dp and large font scale', () => {
@@ -14,47 +15,57 @@ describe('Train layout & spacing at 360dp and large font scale', () => {
       fontScale: 2.0,
     });
 
-    const block: ActiveExerciseBlock = {
+    const card: WorkoutDraftExerciseCard = {
       exerciseId: 'ex-1',
-      name: 'Barbell Bench Press',
-      primaryMuscle: 'chest',
-      equipment: 'barbell',
+      exerciseName: 'Barbell Bench Press',
       setType: 'weighted',
-      restSeconds: 90,
       note: '',
       sets: [
-        { id: 's1', setType: 'weighted', weightKg: '60', reps: '8', completed: true },
-        { id: 's2', setType: 'weighted', weightKg: '60', reps: '8', completed: false },
+        {
+          localId: 's1',
+          weightKg: 60,
+          reps: 8,
+          durationSec: 0,
+          distanceKm: 0,
+          completed: true,
+          isWarmup: false,
+        },
+        {
+          localId: 's2',
+          weightKg: 60,
+          reps: 8,
+          durationSec: 0,
+          distanceKm: 0,
+          completed: false,
+          isWarmup: false,
+        },
       ],
     };
 
     await render(
       <ThemeProvider>
         <ActiveExerciseCard
-          block={block}
+          card={card}
           weightUnit="kg"
-          previousBySetIndex={[{ weightKg: 60, reps: 8 }]}
-          suggestedWeightKg={62.5}
-          hideCalories={false}
-          onChangeSet={jest.fn()}
-          onToggleComplete={jest.fn()}
+          previousSets={[{ weightKg: 60, reps: 8 }]}
+          progressionHintKg={62.5}
+          progressionReason="Hit top of rep range"
+          onChangeSetType={jest.fn()}
+          onChangeNote={jest.fn()}
+          onApplyProgression={jest.fn()}
+          onUpdateSetRow={jest.fn()}
+          onToggleCompleteSet={jest.fn()}
           onAddSet={jest.fn()}
           onDeleteSet={jest.fn()}
-          onChangeRestSeconds={jest.fn()}
-          onChangeNote={jest.fn()}
-          onChangeBlockSetType={jest.fn()}
-          onApplySuggestedWeight={jest.fn()}
-          onSameAsLastTime={jest.fn()}
-          onCompleteAllSets={jest.fn()}
           onRemoveExercise={jest.fn()}
         />
       </ThemeProvider>,
     );
 
     expect(screen.getByText('Barbell Bench Press')).toBeTruthy();
-    expect(screen.getByLabelText('Remove Barbell Bench Press')).toBeTruthy();
+    expect(screen.getByLabelText('Remove Barbell Bench Press from workout')).toBeTruthy();
     expect(screen.getByLabelText('Add set to Barbell Bench Press')).toBeTruthy();
-    expect(screen.getByLabelText('Complete set 2')).toBeTruthy();
+    expect(screen.getByLabelText('Complete set 2 of Barbell Bench Press')).toBeTruthy();
 
     dimSpy.mockRestore();
   });

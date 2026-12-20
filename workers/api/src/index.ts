@@ -3,7 +3,13 @@ import { cors } from 'hono/cors';
 import { createRemoteJWKSet, decodeProtectedHeader, jwtVerify, type JWTVerifyGetKey } from 'jose';
 import { z } from 'zod';
 import { validateScanImage } from './imageValidation.js';
-import { createAiProvider, sanitizeCuisineHint, type AiProvider } from './providers/ai.js';
+import {
+  CoachChatOutputSchema,
+  createAiProvider,
+  sanitizeCuisineHint,
+  stripCalorieMentions,
+  type AiProvider,
+} from './providers/ai.js';
 import { classifyCoachPrompt, scrubPiiFromText } from './safety.js';
 
 export interface RateLimitBinding {
@@ -43,6 +49,7 @@ export type AppVariables = {
 export interface AnonymousCoachContext {
   goal: 'fat_loss' | 'maintenance' | 'muscle_gain';
   sensitiveMode: boolean;
+  blocked: boolean;
   remainingCalories: number | null;
   remainingProteinGrams: number | null;
   dietaryStyle?: string;
@@ -159,6 +166,7 @@ const CoachRequestSchema = z.object({
     .object({
       goal: z.enum(['fat_loss', 'maintenance', 'muscle_gain']).default('fat_loss'),
       sensitiveMode: z.boolean().default(false),
+      blocked: z.boolean().default(false),
       remainingCalories: z.number().min(0).max(6000).optional(),
       remainingProteinGrams: z.number().min(0).max(400).optional(),
       dietaryStyle: z.string().max(40).optional(),
@@ -177,7 +185,8 @@ const ScanRequestSchema = z.object({
  * Strips all PII and conceals calorie/weight numbers when Sensitive Mode is active.
  */
 export function sanitizeCoachContext(rawContext?: Record<string, unknown>): AnonymousCoachContext {
-  const sensitiveMode = Boolean(rawContext?.sensitiveMode);
+  const blocked = Boolean(rawContext?.blocked);
+  const sensitiveMode = Boolean(rawContext?.sensitiveMode) || blocked;
   const rawGoal = rawContext?.goal;
   const goal =
     rawGoal === 'fat_loss' || rawGoal === 'maintenance' || rawGoal === 'muscle_gain'
@@ -188,10 +197,11 @@ export function sanitizeCoachContext(rawContext?: Record<string, unknown>): Anon
       ? sanitizeCuisineHint(rawContext.dietaryStyle)
       : undefined;
 
-  if (sensitiveMode) {
+  if (sensitiveMode || blocked) {
     return {
       goal,
       sensitiveMode: true,
+      blocked,
       remainingCalories: null,
       remainingProteinGrams: null,
       dietaryStyle: dietaryStyle === 'general' ? undefined : dietaryStyle,
@@ -201,6 +211,7 @@ export function sanitizeCoachContext(rawContext?: Record<string, unknown>): Anon
   return {
     goal,
     sensitiveMode: false,
+    blocked: false,
     remainingCalories:
       typeof rawContext?.remainingCalories === 'number' &&
       Number.isFinite(rawContext.remainingCalories)
@@ -573,11 +584,16 @@ export function createWorkerApp(deps: WorkerDependencies = {}) {
 
     const safety = classifyCoachPrompt(message);
     if (safety.blocked) {
+      const safeReply =
+        safeContext.sensitiveMode || safeContext.blocked
+          ? stripCalorieMentions(safety.reply ?? '')
+          : safety.reply;
       return c.json({
         sanitizedContext: safeContext,
         guardrailTriggered: true,
         guardrailCategory: safety.category,
-        reply: safety.reply,
+        reply: safeReply,
+        proposals: [],
       });
     }
 
@@ -587,12 +603,26 @@ export function createWorkerApp(deps: WorkerDependencies = {}) {
     }
 
     const provider = deps.provider ?? createAiProvider(c.env);
-    const response = await provider.chat({ message: scrubbedMessage, context: safeContext });
+    const rawResponse = await provider.chat({ message: scrubbedMessage, context: safeContext });
+    const validated = CoachChatOutputSchema.safeParse({
+      reply: rawResponse.reply,
+      proposals: rawResponse.proposals ?? [],
+    });
+
+    if (!validated.success) {
+      return c.json({ error: 'Invalid AI coach output schema' }, 502);
+    }
+
+    const safeReply =
+      safeContext.sensitiveMode || safeContext.blocked
+        ? stripCalorieMentions(validated.data.reply)
+        : validated.data.reply;
 
     return c.json({
       sanitizedContext: safeContext,
       guardrailTriggered: false,
-      ...response,
+      reply: safeReply,
+      proposals: validated.data.proposals,
     });
   });
 

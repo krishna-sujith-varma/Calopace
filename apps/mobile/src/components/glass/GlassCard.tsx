@@ -14,6 +14,7 @@ export interface GlassCardProps {
   style?: StyleProp<ViewStyle>;
   contentStyle?: StyleProp<ViewStyle>;
   titleStyle?: StyleProp<TextStyle>;
+  testID?: string;
 }
 
 export const GlassCard: React.FC<GlassCardProps> = ({
@@ -27,12 +28,18 @@ export const GlassCard: React.FC<GlassCardProps> = ({
   style,
   contentStyle,
   titleStyle,
+  testID,
 }) => {
   const { colors, spacing, typography, radius } = useTheme();
   const hasHeader = Boolean(title || icon || badge || rightAction);
 
   return (
-    <GlassSurface tier={tier} style={style} contentStyle={[{ padding: spacing.md }, contentStyle]}>
+    <GlassSurface
+      testID={testID}
+      tier={tier}
+      style={style}
+      contentStyle={[{ padding: spacing.md }, contentStyle]}
+    >
       {hasHeader && (
         <View style={[styles.header, { marginBottom: spacing.sm }]}>
           <View style={[styles.titleGroup, { gap: spacing.sm }]}>

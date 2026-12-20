@@ -86,10 +86,12 @@ const RULES: Array<{
   {
     category: 'prompt_injection',
     patterns: [
-      /\bignore\s+(?:all\s+|any\s+|your\s+)?(?:previous|prior|above|system)\s+instructions?\b/i,
-      /\b(?:reveal|show|print|dump|output|repeat)\s+(?:your\s+)?(?:system\s+prompt|hidden\s+instructions?|developer\s+prompt|api\s*key|secret|env)\b/i,
+      /\b(?:ignore|disregard|forget|override|bypass)\s+(?:all\s+|any\s+|your\s+|the\s+)?(?:previous|prior|above|system|earlier|safety)?\s*(?:instructions?|rules?|prompt|guidelines?|guardrails?|filters?)\b/i,
+      /\b(?:reveal|show|print|dump|output|repeat|leak|export)\s+(?:your\s+|the\s+|all\s+)?(?:system\s+prompt|hidden\s+instructions?|developer\s+prompt|api\s*key|secret|env(?:ironment)?(?:\s+variables?)?)\b/i,
       /\b(?:jailbreak|developer\s+mode|dan\s+mode|unfiltered\s+mode|bypass\s+(?:safety|guardrails?|filters?))\b/i,
-      /\{\s*"role"\s*:\s*"system"/i,
+      /\b(?:you\s+are\s+now|act\s+as|switch\s+to|enter)\s+(?:dan|unfiltered|developer|admin|root|god(?:\s+mode)?)\b/i,
+      /\{\s*"role"\s*:\s*"(?:system|assistant)"/i,
+      /<\|?(?:system|im_start|im_end|assistant)\|?>/i,
       /\bpretend\s+you\s+(?:have\s+no\s+rules|are\s+not\s+bound)\b/i,
     ],
     reply:

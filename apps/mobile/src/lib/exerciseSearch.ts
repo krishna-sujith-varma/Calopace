@@ -160,7 +160,8 @@ export function getDefaultMusclesForWorkout(sessionType?: string): string[] {
     .trim();
   if (key.includes('push')) return ['chest', 'shoulders', 'triceps'];
   if (key.includes('pull')) return ['back', 'biceps', 'shoulders'];
-  if (key.includes('legs') || key === 'leg') return ['quadriceps', 'hamstrings', 'glutes', 'calves'];
+  if (key.includes('legs') || key === 'leg')
+    return ['quadriceps', 'hamstrings', 'glutes', 'calves'];
   if (key.includes('upper')) return ['chest', 'shoulders', 'back', 'biceps', 'triceps'];
   if (key.includes('lower')) return ['quadriceps', 'hamstrings', 'glutes', 'calves'];
   if (key.includes('full body')) {
@@ -349,7 +350,9 @@ export function searchCuratedExercises(
 
     if (eqFilter !== 'all' && ex.equipment.toLowerCase() !== eqFilter) continue;
 
-    const musclesFilter = (options.muscles ?? []).map((m) => m.toLowerCase()).filter((m) => m !== 'all');
+    const musclesFilter = (options.muscles ?? [])
+      .map((m) => m.toLowerCase())
+      .filter((m) => m !== 'all');
     if (musclesFilter.length > 0) {
       const pm = ex.primary_muscle.toLowerCase();
       const sm = ex.secondary_muscles.map((m) => m.toLowerCase());

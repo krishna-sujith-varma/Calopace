@@ -1,0 +1,725 @@
+{
+  "_readme": "EVERYDAY FOODS v2: a FRESH set written by Claude after the first set was used for fixing; never seen by AntiGravity. Run ONCE before any change, report first-run pass rates by category with every miss and its top 5. A query passes if any expect_any keyword appears in the display name or alias of one of the top 3 results AND that result is verified or a standard recipe (a package-data result also passes only for the energy drink and diet cola queries). Targets for a FRESH set: >= 90% overall, 0 dead ends (every query shows results or the Can't find it fallback). List misses in docs/COVERAGE_GAPS.md and fix with real data or standard recipes, never invented numbers.",
+  "queries": [
+    {
+      "category": "indian_dishes",
+      "query": "veg sandwich",
+      "expect_any": ["sandwich"]
+    },
+    {
+      "category": "indian_dishes",
+      "query": "paneer paratha",
+      "expect_any": ["paneer", "paratha"]
+    },
+    {
+      "category": "indian_dishes",
+      "query": "gobi paratha",
+      "expect_any": ["gobi", "paratha"]
+    },
+    {
+      "category": "indian_dishes",
+      "query": "poori",
+      "expect_any": ["poori", "puri"]
+    },
+    {
+      "category": "indian_dishes",
+      "query": "kachori",
+      "expect_any": ["kachori"]
+    },
+    {
+      "category": "indian_dishes",
+      "query": "aloo tikki",
+      "expect_any": ["tikki", "aloo"]
+    },
+    {
+      "category": "indian_dishes",
+      "query": "besan chilla",
+      "expect_any": ["chilla", "cheela", "besan"]
+    },
+    {
+      "category": "indian_dishes",
+      "query": "moong dal chilla",
+      "expect_any": ["chilla", "cheela", "moong"]
+    },
+    {
+      "category": "indian_dishes",
+      "query": "idiyappam",
+      "expect_any": ["idiyappam", "string hopper", "noodle"]
+    },
+    {
+      "category": "indian_dishes",
+      "query": "appam",
+      "expect_any": ["appam"]
+    },
+    {
+      "category": "indian_dishes",
+      "query": "puttu",
+      "expect_any": ["puttu"]
+    },
+    {
+      "category": "indian_dishes",
+      "query": "avial",
+      "expect_any": ["avial", "aviyal"]
+    },
+    {
+      "category": "indian_dishes",
+      "query": "sambar rice",
+      "expect_any": ["sambar"]
+    },
+    {
+      "category": "indian_dishes",
+      "query": "bisi bele bath",
+      "expect_any": ["bisi", "bele"]
+    },
+    {
+      "category": "indian_dishes",
+      "query": "tamarind rice",
+      "expect_any": ["tamarind", "puliyogare", "pulihora"]
+    },
+    {
+      "category": "indian_dishes",
+      "query": "gongura chicken",
+      "expect_any": ["gongura", "chicken"]
+    },
+    {
+      "category": "indian_dishes",
+      "query": "chicken 65",
+      "expect_any": ["chicken 65", "chicken"]
+    },
+    {
+      "category": "indian_dishes",
+      "query": "chilli chicken",
+      "expect_any": ["chilli", "chili", "chicken"]
+    },
+    {
+      "category": "indian_dishes",
+      "query": "egg fried rice",
+      "expect_any": ["fried rice", "egg"]
+    },
+    {
+      "category": "indian_dishes",
+      "query": "veg fried rice",
+      "expect_any": ["fried rice"]
+    },
+    {
+      "category": "indian_dishes",
+      "query": "hakka noodles",
+      "expect_any": ["noodle"]
+    },
+    {
+      "category": "indian_dishes",
+      "query": "veg manchurian",
+      "expect_any": ["manchurian"]
+    },
+    {
+      "category": "indian_dishes",
+      "query": "paneer tikka masala",
+      "expect_any": ["paneer", "tikka"]
+    },
+    {
+      "category": "indian_dishes",
+      "query": "kadai paneer",
+      "expect_any": ["kadai", "kadhai", "paneer"]
+    },
+    {
+      "category": "indian_dishes",
+      "query": "matar paneer",
+      "expect_any": ["matar", "paneer"]
+    },
+    {
+      "category": "indian_dishes",
+      "query": "dal makhani",
+      "expect_any": ["makhani", "dal"]
+    },
+    {
+      "category": "indian_dishes",
+      "query": "palak dal",
+      "expect_any": ["palak", "dal"]
+    },
+    {
+      "category": "indian_dishes",
+      "query": "lauki sabzi",
+      "expect_any": ["lauki", "bottle gourd"]
+    },
+    {
+      "category": "indian_dishes",
+      "query": "karela fry",
+      "expect_any": ["karela", "bitter gourd"]
+    },
+    {
+      "category": "indian_dishes",
+      "query": "methi aloo",
+      "expect_any": ["methi", "aloo"]
+    },
+    {
+      "category": "indian_dishes",
+      "query": "jeera aloo",
+      "expect_any": ["jeera", "aloo"]
+    },
+    {
+      "category": "indian_dishes",
+      "query": "aloo matar",
+      "expect_any": ["aloo", "matar"]
+    },
+    {
+      "category": "indian_dishes",
+      "query": "mushroom masala",
+      "expect_any": ["mushroom"]
+    },
+    {
+      "category": "indian_dishes",
+      "query": "soya chunks curry",
+      "expect_any": ["soya", "soy"]
+    },
+    {
+      "category": "indian_dishes",
+      "query": "tofu bhurji",
+      "expect_any": ["tofu"]
+    },
+    {
+      "category": "indian_dishes",
+      "query": "boondi raita",
+      "expect_any": ["raita", "boondi"]
+    },
+    {
+      "category": "indian_dishes",
+      "query": "raita",
+      "expect_any": ["raita"]
+    },
+    {
+      "category": "indian_dishes",
+      "query": "papad",
+      "expect_any": ["papad", "papadum", "pappad"]
+    },
+    {
+      "category": "indian_dishes",
+      "query": "coconut chutney",
+      "expect_any": ["chutney", "coconut"]
+    },
+    {
+      "category": "indian_dishes",
+      "query": "sambar vada",
+      "expect_any": ["vada", "sambar"]
+    },
+    {
+      "category": "indian_dishes",
+      "query": "rava dosa",
+      "expect_any": ["dosa", "rava"]
+    },
+    {
+      "category": "indian_dishes",
+      "query": "set dosa",
+      "expect_any": ["dosa"]
+    },
+    {
+      "category": "indian_dishes",
+      "query": "ragi dosa",
+      "expect_any": ["ragi", "dosa"]
+    },
+    {
+      "category": "indian_dishes",
+      "query": "oats upma",
+      "expect_any": ["oats", "upma"]
+    },
+    {
+      "category": "indian_dishes",
+      "query": "vermicelli upma",
+      "expect_any": ["vermicelli", "semiya", "upma"]
+    },
+    {
+      "category": "indian_dishes",
+      "query": "kheer",
+      "expect_any": ["kheer", "payasam"]
+    },
+    {
+      "category": "indian_dishes",
+      "query": "suji halwa",
+      "expect_any": ["halwa", "sooji", "suji"]
+    },
+    {
+      "category": "indian_dishes",
+      "query": "gajar halwa",
+      "expect_any": ["gajar", "carrot", "halwa"]
+    },
+    {
+      "category": "indian_dishes",
+      "query": "besan laddu",
+      "expect_any": ["laddu", "ladoo"]
+    },
+    {
+      "category": "indian_dishes",
+      "query": "masala chai",
+      "expect_any": ["chai", "tea"]
+    },
+    {
+      "category": "indian_dishes",
+      "query": "ginger tea",
+      "expect_any": ["tea"]
+    },
+    {
+      "category": "indian_dishes",
+      "query": "badam milk",
+      "expect_any": ["almond", "badam", "milk"]
+    },
+    {
+      "category": "indian_dishes",
+      "query": "sugarcane juice",
+      "expect_any": ["sugarcane", "sugar cane"]
+    },
+    {
+      "category": "indian_dishes",
+      "query": "nimbu pani",
+      "expect_any": ["lemon", "nimbu"]
+    },
+    {
+      "category": "indian_dishes",
+      "query": "mango lassi",
+      "expect_any": ["lassi", "mango"]
+    },
+    {
+      "category": "indian_dishes",
+      "query": "sweet lassi",
+      "expect_any": ["lassi"]
+    },
+    {
+      "category": "indian_dishes",
+      "query": "egg roll",
+      "expect_any": ["egg roll", "roll", "kathi"]
+    },
+    {
+      "category": "indian_dishes",
+      "query": "chicken shawarma roll",
+      "expect_any": ["shawarma", "roll"]
+    },
+    {
+      "category": "indian_dishes",
+      "query": "pani puri",
+      "expect_any": ["pani puri", "golgappa", "puri"]
+    },
+    {
+      "category": "indian_dishes",
+      "query": "misal pav",
+      "expect_any": ["misal"]
+    },
+    {
+      "category": "indian_dishes",
+      "query": "sabudana vada",
+      "expect_any": ["sabudana"]
+    },
+    {
+      "category": "indian_dishes",
+      "query": "curd vada",
+      "expect_any": ["vada", "curd", "dahi"]
+    },
+    {
+      "category": "indian_dishes",
+      "query": "lemon rice",
+      "expect_any": ["lemon rice", "rice"]
+    },
+    {
+      "category": "indian_dishes",
+      "query": "prawn biryani",
+      "expect_any": ["prawn", "biryani"]
+    },
+    {
+      "category": "indian_dishes",
+      "query": "mutton biryani",
+      "expect_any": ["mutton", "biryani"]
+    },
+    {
+      "category": "indian_dishes",
+      "query": "hyderabadi biryani",
+      "expect_any": ["biryani"]
+    },
+    {
+      "category": "indian_dishes",
+      "query": "egg curry with rice",
+      "expect_any": ["egg", "rice"]
+    },
+    {
+      "category": "indian_dishes",
+      "query": "fish fry",
+      "expect_any": ["fish"]
+    },
+    {
+      "category": "indian_dishes",
+      "query": "tandoori roti",
+      "expect_any": ["roti", "tandoori"]
+    },
+    {
+      "category": "indian_dishes",
+      "query": "butter naan",
+      "expect_any": ["naan"]
+    },
+    {
+      "category": "indian_dishes",
+      "query": "kulcha",
+      "expect_any": ["kulcha"]
+    },
+    {
+      "category": "indian_dishes",
+      "query": "paneer roll",
+      "expect_any": ["paneer", "roll"]
+    },
+    {
+      "category": "hinglish_typo",
+      "query": "chawal",
+      "expect_any": ["rice"]
+    },
+    {
+      "category": "hinglish_typo",
+      "query": "sabzi roti",
+      "expect_any": ["roti", "sabzi", "vegetable"]
+    },
+    {
+      "category": "hinglish_typo",
+      "query": "dahi chawal",
+      "expect_any": ["curd rice", "rice", "dahi"]
+    },
+    {
+      "category": "hinglish_typo",
+      "query": "anda curry",
+      "expect_any": ["egg curry", "egg"]
+    },
+    {
+      "category": "hinglish_typo",
+      "query": "anda bhurji",
+      "expect_any": ["bhurji", "egg"]
+    },
+    {
+      "category": "hinglish_typo",
+      "query": "paneer sabji",
+      "expect_any": ["paneer"]
+    },
+    {
+      "category": "hinglish_typo",
+      "query": "dal chawal",
+      "expect_any": ["dal", "rice"]
+    },
+    {
+      "category": "hinglish_typo",
+      "query": "chikan biryani",
+      "expect_any": ["biryani", "chicken"]
+    },
+    {
+      "category": "hinglish_typo",
+      "query": "panner tikka",
+      "expect_any": ["paneer", "tikka"]
+    },
+    {
+      "category": "hinglish_typo",
+      "query": "samosaa",
+      "expect_any": ["samosa"]
+    },
+    {
+      "category": "hinglish_typo",
+      "query": "dosai",
+      "expect_any": ["dosa"]
+    },
+    {
+      "category": "hinglish_typo",
+      "query": "idly",
+      "expect_any": ["idli"]
+    },
+    {
+      "category": "hinglish_typo",
+      "query": "vada sambar",
+      "expect_any": ["vada", "sambar"]
+    },
+    {
+      "category": "hinglish_typo",
+      "query": "poori bhaji",
+      "expect_any": ["poori", "puri", "bhaji"]
+    },
+    {
+      "category": "hinglish_typo",
+      "query": "choley bhature",
+      "expect_any": ["chole", "bhature", "chana"]
+    },
+    {
+      "category": "hinglish_typo",
+      "query": "rajma chaawal",
+      "expect_any": ["rajma", "rice"]
+    },
+    {
+      "category": "hinglish_typo",
+      "query": "doodh",
+      "expect_any": ["milk"]
+    },
+    {
+      "category": "hinglish_typo",
+      "query": "roti ghee",
+      "expect_any": ["roti", "ghee"]
+    },
+    {
+      "category": "hinglish_typo",
+      "query": "sabji",
+      "expect_any": ["vegetable", "sabzi", "curry"]
+    },
+    {
+      "category": "hinglish_typo",
+      "query": "atta roti",
+      "expect_any": ["roti", "chapati", "wheat"]
+    },
+    {
+      "category": "global_dishes",
+      "query": "avocado",
+      "expect_any": ["avocado"]
+    },
+    {
+      "category": "global_dishes",
+      "query": "blueberries",
+      "expect_any": ["blueberr"]
+    },
+    {
+      "category": "global_dishes",
+      "query": "strawberries",
+      "expect_any": ["strawberr"]
+    },
+    {
+      "category": "global_dishes",
+      "query": "greek yogurt with honey",
+      "expect_any": ["yogurt"]
+    },
+    {
+      "category": "global_dishes",
+      "query": "chicken caesar salad",
+      "expect_any": ["caesar", "chicken"]
+    },
+    {
+      "category": "global_dishes",
+      "query": "tuna sandwich",
+      "expect_any": ["tuna", "sandwich"]
+    },
+    {
+      "category": "global_dishes",
+      "query": "club sandwich",
+      "expect_any": ["club", "sandwich"]
+    },
+    {
+      "category": "global_dishes",
+      "query": "egg salad",
+      "expect_any": ["egg"]
+    },
+    {
+      "category": "global_dishes",
+      "query": "turkey sandwich",
+      "expect_any": ["turkey"]
+    },
+    {
+      "category": "global_dishes",
+      "query": "bacon",
+      "expect_any": ["bacon"]
+    },
+    {
+      "category": "global_dishes",
+      "query": "sausage",
+      "expect_any": ["sausage"]
+    },
+    {
+      "category": "global_dishes",
+      "query": "ham",
+      "expect_any": ["ham"]
+    },
+    {
+      "category": "global_dishes",
+      "query": "eggs on toast",
+      "expect_any": ["egg", "toast"]
+    },
+    {
+      "category": "global_dishes",
+      "query": "pasta with tomato sauce",
+      "expect_any": ["pasta", "tomato", "spaghetti"]
+    },
+    {
+      "category": "global_dishes",
+      "query": "lasagne",
+      "expect_any": ["lasagna", "lasagne"]
+    },
+    {
+      "category": "global_dishes",
+      "query": "ravioli",
+      "expect_any": ["ravioli"]
+    },
+    {
+      "category": "global_dishes",
+      "query": "risotto",
+      "expect_any": ["risotto"]
+    },
+    {
+      "category": "global_dishes",
+      "query": "ramen noodles",
+      "expect_any": ["ramen", "noodle"]
+    },
+    {
+      "category": "global_dishes",
+      "query": "burrito bowl",
+      "expect_any": ["burrito"]
+    },
+    {
+      "category": "global_dishes",
+      "query": "quesadilla",
+      "expect_any": ["quesadilla"]
+    },
+    {
+      "category": "global_dishes",
+      "query": "nachos",
+      "expect_any": ["nacho"]
+    },
+    {
+      "category": "global_dishes",
+      "query": "teriyaki chicken",
+      "expect_any": ["teriyaki", "chicken"]
+    },
+    {
+      "category": "global_dishes",
+      "query": "kebab",
+      "expect_any": ["kebab", "kabob"]
+    },
+    {
+      "category": "global_dishes",
+      "query": "pita bread",
+      "expect_any": ["pita"]
+    },
+    {
+      "category": "global_dishes",
+      "query": "baklava",
+      "expect_any": ["baklava"]
+    },
+    {
+      "category": "global_dishes",
+      "query": "waffles",
+      "expect_any": ["waffle"]
+    },
+    {
+      "category": "global_dishes",
+      "query": "cheesecake",
+      "expect_any": ["cheesecake"]
+    },
+    {
+      "category": "global_dishes",
+      "query": "brownie",
+      "expect_any": ["brownie"]
+    },
+    {
+      "category": "global_dishes",
+      "query": "donut",
+      "expect_any": ["donut", "doughnut"]
+    },
+    {
+      "category": "global_dishes",
+      "query": "muffin",
+      "expect_any": ["muffin"]
+    },
+    {
+      "category": "global_dishes",
+      "query": "granola bar",
+      "expect_any": ["granola"]
+    },
+    {
+      "category": "global_dishes",
+      "query": "milkshake",
+      "expect_any": ["milkshake", "shake"]
+    },
+    {
+      "category": "global_dishes",
+      "query": "latte",
+      "expect_any": ["latte", "coffee"]
+    },
+    {
+      "category": "global_dishes",
+      "query": "cappuccino",
+      "expect_any": ["cappuccino", "coffee"]
+    },
+    {
+      "category": "global_dishes",
+      "query": "espresso",
+      "expect_any": ["espresso", "coffee"]
+    },
+    {
+      "category": "global_dishes",
+      "query": "greek salad",
+      "expect_any": ["salad"]
+    },
+    {
+      "category": "global_dishes",
+      "query": "chicken noodle soup",
+      "expect_any": ["soup", "chicken"]
+    },
+    {
+      "category": "global_dishes",
+      "query": "mashed potatoes",
+      "expect_any": ["potato"]
+    },
+    {
+      "category": "global_dishes",
+      "query": "grilled salmon",
+      "expect_any": ["salmon"]
+    },
+    {
+      "category": "global_dishes",
+      "query": "shrimp",
+      "expect_any": ["shrimp"]
+    },
+    {
+      "category": "global_dishes",
+      "query": "lamb chops",
+      "expect_any": ["lamb"]
+    },
+    {
+      "category": "global_dishes",
+      "query": "pork chop",
+      "expect_any": ["pork"]
+    },
+    {
+      "category": "global_dishes",
+      "query": "brown rice",
+      "expect_any": ["rice"]
+    },
+    {
+      "category": "global_dishes",
+      "query": "quinoa",
+      "expect_any": ["quinoa"]
+    },
+    {
+      "category": "global_dishes",
+      "query": "lentil soup",
+      "expect_any": ["lentil"]
+    },
+    {
+      "category": "global_dishes",
+      "query": "black beans",
+      "expect_any": ["bean"]
+    },
+    {
+      "category": "global_dishes",
+      "query": "chickpeas",
+      "expect_any": ["chickpea", "garbanzo"]
+    },
+    {
+      "category": "global_dishes",
+      "query": "cottage cheese",
+      "expect_any": ["cottage"]
+    },
+    {
+      "category": "global_dishes",
+      "query": "mozzarella",
+      "expect_any": ["mozzarella", "cheese"]
+    },
+    {
+      "category": "global_dishes",
+      "query": "whey protein shake",
+      "expect_any": ["protein", "whey", "shake"]
+    },
+    {
+      "category": "global_dishes",
+      "query": "energy drink",
+      "expect_any": ["energy", "drink"]
+    },
+    {
+      "category": "global_dishes",
+      "query": "diet cola",
+      "expect_any": ["cola", "diet"]
+    }
+  ]
+}

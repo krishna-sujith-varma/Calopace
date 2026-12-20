@@ -12,3 +12,6 @@ export * from './Input';
 export * from './Chip';
 export * from './Sparkline';
 export * from './Sheet';
+export * from './SyncStatusPill';
+export * from './CircularAddButton';
+export * from './UndoToastBanner';

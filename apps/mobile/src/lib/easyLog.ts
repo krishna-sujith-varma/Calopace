@@ -116,7 +116,10 @@ export function isConversationalPromptNotLog(message: string): boolean {
   const trimmed = message.trim();
   if (!trimmed) return true;
   if (CHAT_GREETING_RE.test(trimmed)) return true;
-  if (!EXPLICIT_LOG_PREFIX_RE.test(trimmed) && (trimmed.endsWith('?') || CHAT_QUESTION_RE.test(trimmed))) {
+  if (
+    !EXPLICIT_LOG_PREFIX_RE.test(trimmed) &&
+    (trimmed.endsWith('?') || CHAT_QUESTION_RE.test(trimmed))
+  ) {
     return true;
   }
   return false;
