@@ -18,16 +18,32 @@ import {
   checkWeightEntrySanity,
   computeActivityProgressSummary,
   computeNutritionProgressSummary,
+  computeStepsOverview,
   computeStrengthProgressSummary,
   computeTrainingProgressSummary,
   computeWeightProgressSummary,
   estimateActivityCaloriesBurned,
   formatFriendlyDate,
+  getStepGoalForActivityLevel,
   kgToDisplayWeight,
   type ActivityCalorieEstimateResult,
+  type ActivityLevel,
   type ProgressRangeKey,
   type WorkoutSetType,
 } from '@calopace/engine';
+import {
+  StepsRationaleModal,
+  WhyZeroStepsModal,
+} from '@/components/StepsModals';
+import {
+  HEALTH_CONNECT_ATTRIBUTION_LINE,
+  formatLastSyncedLabel,
+  hasStepsReadPermission,
+  openHealthStepsSettings,
+  requestStepsAccess,
+  saveManualSteps,
+  syncLast30DaysSteps,
+} from '@/lib/stepsService';
 import { GlassCard, GlassSurface } from '@/components/glass';
 import { CircularAddButton } from '@/components/ui/CircularAddButton';
 import { ProgressChart } from '@/components/ui/ProgressChart';
@@ -36,14 +52,12 @@ import { SyncStatusPill } from '@/components/ui/SyncStatusPill';
 import { UndoToastBanner } from '@/components/ui/UndoToastBanner';
 import { CalorieMethodModal } from '@/components/workout/CalorieMethodModal';
 import { getCuratedExerciseById } from '@/lib/exerciseSearch';
-import { getHealthStepStatus } from '@/lib/health';
 import { persistAdaptedTargets } from '@/lib/sessionData';
 import {
   deleteBodyMeasurementOffline,
   deletePrivatePhotoOffline,
   deleteWeightLogOffline,
   loadAllUserActivityFromLocalDb,
-  logStepsOffline,
   logWeeklyCheckInOffline,
   logWeightOffline,
   restoreDeletedRecordOffline,
@@ -85,6 +99,7 @@ export default function ProgressScreen() {
     allFoodLogs,
     finishedFoodDays,
     stepEntries,
+    stepsLastSyncedAt,
     bodyMeasurements,
     privatePhotos,
     setAppliedCheckIn,
@@ -125,6 +140,11 @@ export default function ProgressScreen() {
   const [measHip, setMeasHip] = useState('');
   const [measThigh, setMeasThigh] = useState('');
   const [stepsInput, setStepsInput] = useState('');
+  const [stepsWindow, setStepsWindow] = useState<'7d' | '30d'>('7d');
+  const [stepsRationaleOpen, setStepsRationaleOpen] = useState(false);
+  const [whyZeroStepsOpen, setWhyZeroStepsOpen] = useState(false);
+  const [stepsStatusNote, setStepsStatusNote] = useState<string | null>(null);
+  const [syncingSteps, setSyncingSteps] = useState(false);
   const [adherencePct, setAdherencePct] = useState(85);
   const [energyRating, setEnergyRating] = useState<RatingValue>(4);
   const [hungerRating, setHungerRating] = useState<RatingValue>(2);
@@ -418,24 +438,111 @@ export default function ProgressScreen() {
     await saveValidatedWeight(parsedWeight);
   };
 
+  const effectiveStepGoal =
+    stepTarget > 0
+      ? stepTarget
+      : getStepGoalForActivityLevel(profile?.activity_level as ActivityLevel | undefined);
+
+  const stepsOverview = useMemo(
+    () =>
+      computeStepsOverview({
+        entries: stepEntries,
+        goal: effectiveStepGoal,
+        referenceDay: todayDay,
+        weightKg: currentWeightKg,
+        hideCalories: hideWeightAndCalories,
+      }),
+    [stepEntries, effectiveStepGoal, todayDay, currentWeightKg, hideWeightAndCalories],
+  );
+  const activeStepWindow =
+    stepsWindow === '7d' ? stepsOverview.last7Days : stepsOverview.last30Days;
+
+  const handleSyncStepsWithRationale = async () => {
+    if (!user?.id || syncingSteps) return;
+    const granted = await hasStepsReadPermission();
+    if (!granted) {
+      setStepsRationaleOpen(true);
+      return;
+    }
+    setSyncingSteps(true);
+    try {
+      const outcome = await syncLast30DaysSteps({ userId: user.id });
+      setStepsStatusNote(outcome.message);
+      if (outcome.status === 'no_data') {
+        setWhyZeroStepsOpen(true);
+      }
+    } finally {
+      setSyncingSteps(false);
+    }
+  };
+
+  const handleConfirmStepsRationale = async () => {
+    setStepsRationaleOpen(false);
+    if (!user?.id) return;
+    const perm = await requestStepsAccess();
+    if (!perm.granted) {
+      setStepsStatusNote(perm.message);
+      if (perm.status === 'not_installed' || perm.status === 'needs_update') {
+        Alert.alert('Health Connect needed', perm.message, [
+          { text: 'Cancel', style: 'cancel' },
+          { text: 'Open Play Store', onPress: () => void openHealthStepsSettings() },
+        ]);
+      }
+      return;
+    }
+    setSyncingSteps(true);
+    try {
+      const outcome = await syncLast30DaysSteps({ userId: user.id });
+      setStepsStatusNote(outcome.message);
+      if (outcome.status === 'no_data') {
+        setWhyZeroStepsOpen(true);
+      }
+    } finally {
+      setSyncingSteps(false);
+    }
+  };
+
   const handleLogSteps = async () => {
     if (!user?.id) return;
     const parsed = Number.parseInt(stepsInput, 10);
-    if (Number.isFinite(parsed) && parsed >= 0 && parsed <= 100_000) {
-      await logStepsOffline({ userId: user.id, steps: parsed, source: 'manual' });
+    if (Number.isFinite(parsed) && parsed >= 0 && parsed <= 150_000) {
+      const res = await saveManualSteps({
+        userId: user.id,
+        steps: parsed,
+        day: todayDay,
+        allowOverwriteMeasured: false,
+      });
+      if (res.needsConfirmation && res.existing) {
+        const srcLabel =
+          res.existing.source === 'health_connect'
+            ? 'Health Connect'
+            : res.existing.source === 'healthkit'
+              ? 'Apple Health'
+              : 'measured';
+        Alert.alert(
+          'Replace measured steps?',
+          `Today already has ${res.existing.steps.toLocaleString()} steps from ${srcLabel}. Replace that with ${parsed.toLocaleString()} manual steps?`,
+          [
+            { text: 'Keep measured', style: 'cancel' },
+            {
+              text: 'Replace with manual',
+              onPress: () => {
+                void saveManualSteps({
+                  userId: user.id,
+                  steps: parsed,
+                  day: todayDay,
+                  allowOverwriteMeasured: true,
+                }).then(() => setStepsInput(''));
+              },
+            },
+          ],
+        );
+        return;
+      }
       setStepsInput('');
       return;
     }
-    const status = await getHealthStepStatus();
-    if (status.stepsToday > 0) {
-      await logStepsOffline({
-        userId: user.id,
-        steps: status.stepsToday,
-        source: status.platform === 'health_connect' ? 'health_connect' : 'healthkit',
-      });
-    } else {
-      Alert.alert('Connect steps', 'Type today’s step count or connect Health Connect in Me.');
-    }
+    await handleSyncStepsWithRationale();
   };
 
   const handleSaveMeasurementsSheet = async () => {
@@ -1117,34 +1224,131 @@ export default function ProgressScreen() {
         </GlassCard>
       )}
 
-      {/* 5. ACTIVITY (Steps + Estimated active calories hidden when 0 or sensitive/blocked) */}
+      {/* 5. ACTIVITY (Steps 7d/30d + Health Connect + separate labelled steps estimate) */}
       <GlassCard
         tier="translucent"
         title="5. Activity"
         badge={
-          activitySummary.averageSteps !== null
-            ? `${activitySummary.averageSteps.toLocaleString()} avg steps`
+          activeStepWindow.daysWithData > 0
+            ? `${activeStepWindow.averageSteps.toLocaleString()} avg steps`
             : 'Steps'
         }
       >
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+          <View style={{ flexDirection: 'row', gap: 6 }}>
+            {(['7d', '30d'] as const).map((win) => {
+              const active = stepsWindow === win;
+              return (
+                <TouchableOpacity
+                  key={win}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${win === '7d' ? '7 day' : '30 day'} steps trend`}
+                  onPress={() => setStepsWindow(win)}
+                  style={{
+                    paddingHorizontal: 12,
+                    paddingVertical: 6,
+                    borderRadius: radius.pill,
+                    backgroundColor: active ? colors.primary : colors.surfaceHigh,
+                  }}
+                >
+                  <Text
+                    style={[
+                      typography.labelSm,
+                      { color: active ? colors.bgStart : colors.textSecondary, fontWeight: '700' },
+                    ]}
+                  >
+                    {win === '7d' ? '7 days' : '30 days'}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel="Why is this 0?"
+              onPress={() => setWhyZeroStepsOpen(true)}
+            >
+              <Text style={[typography.labelSm, { color: colors.primary, fontWeight: '600' }]}>
+                Why is this 0?
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel="Sync steps"
+              disabled={syncingSteps}
+              onPress={() => void handleSyncStepsWithRationale()}
+            >
+              <Text style={[typography.labelSm, { color: colors.primary, fontWeight: '700' }]}>
+                {syncingSteps ? 'Syncing...' : 'Sync'}
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+
         <ProgressChart
-          points={activitySummary.stepsPoints.map((p) => ({
-            day: p.day,
-            label: p.label,
-            value: p.steps,
-          }))}
+          points={activeStepWindow.days
+            .filter((d) => d.source !== null)
+            .map((p) => ({
+              day: p.day,
+              label: p.label,
+              value: p.steps,
+            }))}
           unit="steps"
-          goalValue={activitySummary.stepsPoints.length > 0 ? activitySummary.stepTarget : null}
-          goalLabel={`Goal: ${activitySummary.stepTarget.toLocaleString()} steps`}
-          emptyMessage="Connect steps to see this"
+          goalValue={activeStepWindow.daysWithData > 0 ? stepsOverview.goal : null}
+          goalLabel={`Goal: ${stepsOverview.goal.toLocaleString()} steps`}
+          emptyMessage="Connect Health Connect or enter steps manually"
           accessibilityLabel="Daily steps chart"
         />
+
+        <View
+          style={{
+            flexDirection: 'row',
+            flexWrap: 'wrap',
+            justifyContent: 'space-between',
+            gap: 8,
+            paddingHorizontal: 4,
+          }}
+        >
+          <Text style={[typography.labelSm, styles.tabular, { color: colors.textSecondary }]}>
+            Avg: {activeStepWindow.averageSteps.toLocaleString()} steps
+          </Text>
+          <Text style={[typography.labelSm, styles.tabular, { color: colors.textSecondary }]}>
+            Days at goal: {activeStepWindow.daysAtGoal} / {stepsWindow === '7d' ? 7 : 30}
+          </Text>
+          <Text style={[typography.labelSm, { color: colors.textSecondary }]}>
+            {stepsOverview.streak.currentStreakDays > 0
+              ? `Streak: ${stepsOverview.streak.currentStreakDays}d`
+              : 'Streak: 0d'}
+          </Text>
+        </View>
+
+        <Text style={[typography.bodySm, { color: colors.outline }]}>
+          {stepsOverview.streak.encouragement}
+        </Text>
+
+        <Text style={[typography.labelSm, { color: colors.outline }]}>
+          {formatLastSyncedLabel(stepsLastSyncedAt)} · {HEALTH_CONNECT_ATTRIBUTION_LINE}
+        </Text>
+
+        {stepsStatusNote && (
+          <Text style={[typography.labelSm, { color: colors.textSecondary }]}>
+            {stepsStatusNote}
+          </Text>
+        )}
+
+        {!hideWeightAndCalories && stepsOverview.todayEstimatedCalories !== null && (
+          <Text style={[typography.labelSm, styles.tabular, { color: colors.textSecondary }]}>
+            Steps estimate today: ~{stepsOverview.todayEstimatedCalories.toLocaleString()} kcal
+            (separate estimate · never added to workout calories or eating budget)
+          </Text>
+        )}
 
         <View style={styles.weightInputsRow}>
           <TextInput
             value={stepsInput}
             onChangeText={setStepsInput}
-            placeholder="Today steps (or tap + to sync)"
+            placeholder="Manual steps today (labelled manual)"
             placeholderTextColor={colors.outline}
             keyboardType="number-pad"
             accessibilityLabel="Daily steps input"
@@ -1164,6 +1368,17 @@ export default function ProgressScreen() {
             onPress={() => void handleLogSteps()}
           />
         </View>
+
+        <StepsRationaleModal
+          visible={stepsRationaleOpen}
+          onContinue={() => void handleConfirmStepsRationale()}
+          onClose={() => setStepsRationaleOpen(false)}
+        />
+        <WhyZeroStepsModal
+          visible={whyZeroStepsOpen}
+          onOpenSettings={() => void openHealthStepsSettings()}
+          onClose={() => setWhyZeroStepsOpen(false)}
+        />
 
         {!hideWeightAndCalories &&
           activitySummary.weeklyActiveKcal !== null &&

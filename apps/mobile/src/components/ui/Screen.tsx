@@ -6,6 +6,7 @@ import {
   StyleSheet,
   View,
   useWindowDimensions,
+  type RefreshControlProps,
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
@@ -21,6 +22,7 @@ export interface ScreenProps {
   scroll?: boolean;
   style?: StyleProp<ViewStyle>;
   contentContainerStyle?: StyleProp<ViewStyle>;
+  refreshControl?: React.ReactElement<RefreshControlProps>;
 }
 
 /**
@@ -33,6 +35,7 @@ export const Screen: React.FC<ScreenProps> = ({
   scroll = true,
   style,
   contentContainerStyle,
+  refreshControl,
 }) => {
   const { colors, spacing } = useTheme();
   const { width } = useWindowDimensions();
@@ -56,6 +59,7 @@ export const Screen: React.FC<ScreenProps> = ({
               style={styles.scrollView}
               keyboardShouldPersistTaps="handled"
               automaticallyAdjustKeyboardInsets
+              refreshControl={refreshControl}
               contentContainerStyle={[
                 styles.scrollInner,
                 {

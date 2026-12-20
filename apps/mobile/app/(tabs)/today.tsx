@@ -31,7 +31,25 @@ import {
   QuickLogModal,
   SyncStatusPill,
 } from '../../src/components/ui';
-import { evaluateWeighInDue } from '@calopace/engine';
+import {
+  computeStepsOverview,
+  evaluateWeighInDue,
+  getStepGoalForActivityLevel,
+  type ActivityLevel,
+} from '@calopace/engine';
+import {
+  ManualStepsModal,
+  StepsRationaleModal,
+  WhyZeroStepsModal,
+} from '../../src/components/StepsModals';
+import {
+  formatLastSyncedLabel,
+  hasStepsReadPermission,
+  openHealthStepsSettings,
+  requestStepsAccess,
+  saveManualSteps,
+  syncLast30DaysSteps,
+} from '../../src/lib/stepsService';
 import { DayHistoryStrip } from '../../src/components/ui/DayHistoryStrip';
 import { DailyCheckinCard } from '../../src/components/ui/DailyCheckinCard';
 import { QuickWeightSheet } from '../../src/components/ui/QuickWeightSheet';
@@ -91,7 +109,7 @@ export default function TodayScreen() {
     streakDays,
   } = useAuthStore();
   const { completedSets } = useWorkoutStore();
-  const { weightEntries } = useProgressStore();
+  const { weightEntries, stepEntries, stepsLastSyncedAt } = useProgressStore();
   const hideCalorieMetrics = sensitiveMode || !allowsCalorieTargets || calorieTarget === null;
   const hideWeightMetrics =
     sensitiveMode || !allowsWeightTargets || Boolean(profile?.eating_disorder_history);
@@ -102,6 +120,9 @@ export default function TodayScreen() {
   const [nutritionSheetMetric, setNutritionSheetMetric] = React.useState<
     'Calories' | 'Carbs' | 'Fat' | 'Protein' | null
   >(null);
+  const [stepsRationaleOpen, setStepsRationaleOpen] = React.useState(false);
+  const [whyZeroStepsOpen, setWhyZeroStepsOpen] = React.useState(false);
+  const [manualStepsOpen, setManualStepsOpen] = React.useState(false);
 
   const selectedDayCheckin =
     dailyCheckins.find((entry) => entry.local_date === selectedDateKey) ?? null;
@@ -168,8 +189,70 @@ export default function TodayScreen() {
     month: 'short',
   });
 
+  const effectiveStepGoal =
+    stepTarget > 0
+      ? stepTarget
+      : getStepGoalForActivityLevel(profile?.activity_level as ActivityLevel | undefined);
+  const latestWeightForSteps =
+    weightEntries.length > 0
+      ? weightEntries[weightEntries.length - 1]!.weightKg
+      : (profile?.weight_kg ?? null);
+  const stepsSummary = React.useMemo(
+    () =>
+      computeStepsOverview({
+        entries: stepEntries,
+        goal: effectiveStepGoal,
+        referenceDay: selectedDateKey || getLocalDayString(),
+        weightKg: latestWeightForSteps,
+        hideCalories: hideCalorieMetrics,
+      }),
+    [stepEntries, effectiveStepGoal, selectedDateKey, latestWeightForSteps, hideCalorieMetrics],
+  );
+  const displayStepsCount = stepsSummary.todaySource ? stepsSummary.todaySteps : stepCount;
   const stepPercent =
-    stepTarget > 0 ? Math.min(Math.round((stepCount / stepTarget) * 100), 100) : 0;
+    effectiveStepGoal > 0 ? Math.min(Math.round((displayStepsCount / effectiveStepGoal) * 100), 100) : 0;
+  const stepsSourceLabel =
+    stepsSummary.todaySource === 'health_connect'
+      ? 'Health Connect'
+      : stepsSummary.todaySource === 'healthkit'
+        ? 'Apple Health'
+        : stepsSummary.todaySource === 'manual'
+          ? 'manual'
+          : null;
+
+  const handleStepsTilePress = async () => {
+    if (!user?.id) return;
+    const granted = await hasStepsReadPermission();
+    if (granted) {
+      setManualStepsOpen(true);
+    } else {
+      setStepsRationaleOpen(true);
+    }
+  };
+
+  const handleConnectSteps = async () => {
+    setStepsRationaleOpen(false);
+    if (!user?.id) return;
+    const perm = await requestStepsAccess();
+    if (perm.granted) {
+      const outcome = await syncLast30DaysSteps({ userId: user.id });
+      if (outcome.status === 'no_data') {
+        setWhyZeroStepsOpen(true);
+      }
+    } else if (perm.status === 'not_installed' || perm.status === 'needs_update') {
+      Alert.alert('Health Connect needed', perm.message, [
+        { text: 'Enter manually', onPress: () => setManualStepsOpen(true) },
+        { text: 'Open Play Store', onPress: () => void openHealthStepsSettings() },
+      ]);
+    } else if (perm.status === 'permission_denied') {
+      Alert.alert('Steps permission denied', perm.message, [
+        { text: 'Enter manually', onPress: () => setManualStepsOpen(true) },
+        { text: 'OK' },
+      ]);
+    } else {
+      setManualStepsOpen(true);
+    }
+  };
   const waterPercent =
     waterTargetMl > 0 ? Math.min(Math.round((waterMl / waterTargetMl) * 100), 100) : 0;
   const carbsPercent =
@@ -553,47 +636,66 @@ export default function TodayScreen() {
           { gap: spacing.gutter12 },
         ]}
       >
-        <GlassSurface tier="translucent" radius={radius.xl} style={styles.flex1}>
-          <View style={styles.halfHeader}>
-            <Text style={[typography.labelMd, { color: colors.textSecondary }]}>Steps</Text>
-            <View
-              style={[
-                styles.pillBadge,
-                { backgroundColor: colors.overlayPill, borderRadius: radius.pill },
-              ]}
-            >
-              <Text style={[typography.labelSm, styles.tabular, { color: colors.primary }]}>
-                {stepPercent}%
+        <TouchableOpacity
+          activeOpacity={0.85}
+          onPress={() => void handleStepsTilePress()}
+          accessibilityRole="button"
+          accessibilityLabel="Steps tile"
+          style={styles.flex1}
+        >
+          <GlassSurface tier="translucent" radius={radius.xl} style={styles.flex1}>
+            <View style={styles.halfHeader}>
+              <Text style={[typography.labelMd, { color: colors.textSecondary }]}>Steps</Text>
+              <View
+                style={[
+                  styles.pillBadge,
+                  { backgroundColor: colors.overlayPill, borderRadius: radius.pill },
+                ]}
+              >
+                <Text style={[typography.labelSm, styles.tabular, { color: colors.primary }]}>
+                  {stepPercent}%
+                </Text>
+              </View>
+            </View>
+            <View style={styles.statLine}>
+              <Text style={[typography.headlineMd, styles.tabular, { color: colors.textPrimary }]}>
+                {displayStepsCount.toLocaleString()}
+              </Text>
+              <Text style={[typography.labelSm, { color: colors.outline }]}>
+                {' '}
+                {effectiveStepGoal > 0 ? `/ ${(effectiveStepGoal / 1000).toFixed(0)}k` : ''}
               </Text>
             </View>
-          </View>
-          <View style={styles.statLine}>
-            <Text style={[typography.headlineMd, styles.tabular, { color: colors.textPrimary }]}>
-              {stepCount.toLocaleString()}
-            </Text>
-            <Text style={[typography.labelSm, { color: colors.outline }]}>
-              {' '}
-              {stepTarget > 0 ? `/ ${(stepTarget / 1000).toFixed(0)}k` : ''}
-            </Text>
-          </View>
-          <View
-            style={[
-              styles.miniTrack,
-              { backgroundColor: colors.surfaceHigh, borderRadius: radius.pill },
-            ]}
-          >
             <View
               style={[
-                styles.miniFill,
-                {
-                  width: `${stepPercent}%`,
-                  backgroundColor: colors.steps,
-                  borderRadius: radius.pill,
-                },
+                styles.miniTrack,
+                { backgroundColor: colors.surfaceHigh, borderRadius: radius.pill },
               ]}
-            />
-          </View>
-        </GlassSurface>
+            >
+              <View
+                style={[
+                  styles.miniFill,
+                  {
+                    width: `${stepPercent}%`,
+                    backgroundColor: colors.steps,
+                    borderRadius: radius.pill,
+                  },
+                ]}
+              />
+            </View>
+            <Text style={[typography.labelSm, { color: colors.outline, marginTop: 4 }]} numberOfLines={1}>
+              {stepsSourceLabel ? `${stepsSourceLabel} · ` : ''}
+              {stepsSummary.streak.currentStreakDays > 0
+                ? `${stepsSummary.streak.currentStreakDays}d streak`
+                : formatLastSyncedLabel(stepsLastSyncedAt)}
+            </Text>
+            {!hideCalorieMetrics && stepsSummary.todayEstimatedCalories !== null && (
+              <Text style={[typography.labelSm, { color: colors.textSecondary }]} numberOfLines={1}>
+                ~{stepsSummary.todayEstimatedCalories} kcal est. (separate)
+              </Text>
+            )}
+          </GlassSurface>
+        </TouchableOpacity>
 
         <TouchableOpacity activeOpacity={0.85} onPress={handleWaterPress} style={styles.flex1}>
           <GlassSurface tier="translucent" radius={radius.xl} style={styles.flex1}>
@@ -823,6 +925,31 @@ export default function TodayScreen() {
           </View>
         </Modal>
       )}
+      <StepsRationaleModal
+        visible={stepsRationaleOpen}
+        onContinue={() => void handleConnectSteps()}
+        onClose={() => setStepsRationaleOpen(false)}
+      />
+      <WhyZeroStepsModal
+        visible={whyZeroStepsOpen}
+        onOpenSettings={() => void openHealthStepsSettings()}
+        onClose={() => setWhyZeroStepsOpen(false)}
+      />
+      <ManualStepsModal
+        visible={manualStepsOpen}
+        initialSteps={displayStepsCount}
+        existingSource={stepsSummary.todaySource}
+        onClose={() => setManualStepsOpen(false)}
+        onSave={(steps, confirmOverwrite) => {
+          if (!user?.id) return;
+          void saveManualSteps({
+            userId: user.id,
+            steps,
+            day: selectedDateKey || getLocalDayString(),
+            allowOverwriteMeasured: confirmOverwrite,
+          });
+        }}
+      />
     </Screen>
   );
 }

@@ -20,6 +20,7 @@ import { ThemeProvider, useTheme } from '../src/theme';
 import { supabase } from '../src/lib/supabase';
 import { hydrateUserSession } from '../src/lib/sessionData';
 import { syncUserActivity } from '../src/lib/syncEngine';
+import { hasStepsReadPermission, syncLast30DaysSteps } from '../src/lib/stepsService';
 import { useAuthStore } from '../src/stores/authStore';
 import { useSyncStore } from '../src/stores/syncStore';
 
@@ -78,6 +79,11 @@ export default function RootLayout() {
       const uid = useAuthStore.getState().user?.id;
       if (uid) {
         void syncUserActivity(uid);
+        void hasStepsReadPermission().then((granted) => {
+          if (active && granted) {
+            void syncLast30DaysSteps({ userId: uid });
+          }
+        });
       }
     });
 
