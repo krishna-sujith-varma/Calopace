@@ -1,8 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import {
-  parseAndValidateDishEstimate,
-  resolveDishEstimateToEngine,
-} from '@/lib/dishEstimate';
+import { parseAndValidateDishEstimate, resolveDishEstimateToEngine } from '@/lib/dishEstimate';
 
 describe('Ask AI to Estimate — strict ingredient-only Zod validation & engine math', () => {
   it('accepts a valid ingredient-only response with cooking oil guess and computes totals with engine', () => {

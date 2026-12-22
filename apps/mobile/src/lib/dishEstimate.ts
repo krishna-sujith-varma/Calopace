@@ -119,9 +119,7 @@ export function parseAndValidateDishEstimate(
  * Resolves each AI-suggested ingredient (and cooking oil guess) to verified local foods
  * and computes nutrition strictly with `@calopace/engine`.
  */
-export function resolveDishEstimateToEngine(
-  estimate: AiDishEstimateResponse,
-): EstimatedDishResult {
+export function resolveDishEstimateToEngine(estimate: AiDishEstimateResponse): EstimatedDishResult {
   const allParts = [
     ...estimate.ingredients,
     ...(estimate.cookingOilGrams > 0
@@ -133,7 +131,8 @@ export function resolveDishEstimateToEngine(
   const nutritionParts: RoundedNutrition[] = [];
 
   for (const part of allParts) {
-    const matched = fuzzyMatchFood(part.name, undefined, { verifiedOnly: true }) ?? fuzzyMatchFood(part.name);
+    const matched =
+      fuzzyMatchFood(part.name, undefined, { verifiedOnly: true }) ?? fuzzyMatchFood(part.name);
     if (!matched) {
       resolved.push({
         name: part.name,
@@ -189,9 +188,7 @@ export async function requestDishIngredientEstimate(options: {
   accessToken: string | null;
   aiProcessingConsent: boolean;
   fetchImpl?: typeof fetch;
-}): Promise<
-  { ok: true; result: EstimatedDishResult } | { ok: false; errorMessage: string }
-> {
+}): Promise<{ ok: true; result: EstimatedDishResult } | { ok: false; errorMessage: string }> {
   if (!options.aiProcessingConsent) {
     return {
       ok: false,

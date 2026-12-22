@@ -578,7 +578,7 @@ export async function requestCoachTurn(input: CoachRequestTurnInput): Promise<Co
         }),
       });
 
-  if (response.status === 403) {
+      if (response.status === 403) {
         return {
           reply:
             'AI Processing consent is turned off. Re-enable it in Me → Privacy Consents to use AI Coach.',

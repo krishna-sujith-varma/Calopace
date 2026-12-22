@@ -105,4 +105,3 @@
 - **Owner Verification:** From your own PowerShell terminal, you can list the exact models enabled for your key with:
   `(Invoke-RestMethod "https://generativelanguage.googleapis.com/v1beta/models?key=$env:AI_API_KEY").models | Select-Object name, displayName`
 - **Consequences:** The Worker uses a supported Flash-class model once redeployed with `npx wrangler deploy --env dev`. The free Gemini key remains strictly development-only.
-

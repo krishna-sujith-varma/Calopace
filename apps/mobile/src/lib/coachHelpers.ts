@@ -32,11 +32,7 @@ export function pickMealsWithinRemainingMacros(input: {
   for (const food of LOCAL_FOOD_CATALOG) {
     if (!food.is_verified) continue;
     const lowerName = food.name.toLowerCase();
-    if (
-      Array.from(allergenSet).some(
-        (allergen) => allergen && lowerName.includes(allergen),
-      )
-    ) {
+    if (Array.from(allergenSet).some((allergen) => allergen && lowerName.includes(allergen))) {
       continue;
     }
     const grams = food.serving_grams > 0 ? food.serving_grams : 100;
@@ -86,11 +82,7 @@ export function formatWhatShouldIEatReply(input: {
 
 export function getContextualQuickPrompts(options: { hideCalories: boolean }): string[] {
   if (options.hideCalories) {
-    return [
-      'What should I eat?',
-      '2 rotis and a katori dal for dinner',
-      'bench 60 kg 3 sets of 8',
-    ];
+    return ['What should I eat?', '2 rotis and a katori dal for dinner', 'bench 60 kg 3 sets of 8'];
   }
   return [
     'What should I eat?',
