@@ -57,9 +57,7 @@ export default function ResetPasswordScreen() {
         >
           <ArrowLeft color={colors.textPrimary} size={20} />
         </TouchableOpacity>
-        <Text style={[typography.headlineMd, { color: colors.textPrimary }]}>
-          Set new password
-        </Text>
+        <Text style={[typography.headlineMd, { color: colors.textPrimary }]}>Set new password</Text>
       </View>
 
       <GlassCard tier="translucent" title="Choose a strong password">

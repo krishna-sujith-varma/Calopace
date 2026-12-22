@@ -1594,7 +1594,7 @@ export default function OnboardingScreen() {
                   key={doc.id}
                   accessibilityRole="button"
                   accessibilityLabel={`Read ${doc.label}`}
-                  onPress={() => router.push(`/legal/${doc.id}`)}
+                  onPress={() => router.push(`/legal/${doc.id}` as never)}
                 >
                   <Text style={[typography.labelSm, { color: colors.outline }]}>{doc.label}</Text>
                 </TouchableOpacity>

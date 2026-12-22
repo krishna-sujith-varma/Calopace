@@ -61,4 +61,3 @@ Before testing **Forgot password?** on a real phone:
    - **Confirm email**: currently **OFF** on DEV; must be **ON** before production launch.
 6. Go to **Authentication** → **Email Templates** → **Reset Password**:
    - Confirm the email body links to `{{ .ConfirmationURL }}` (Supabase automatically redirects to `calopace://reset-password`).
-

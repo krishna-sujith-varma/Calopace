@@ -30,10 +30,7 @@ import { useAuthStore, type ConsentType } from '@/stores/authStore';
 import { useTheme, type ThemeMode, type VisualEffectsMode } from '@/theme';
 import { BRAND } from '@/brand';
 import { LEGAL_DOC_VERSIONS } from '@/lib/legalDocs';
-import {
-  executeDeleteAccountFlow,
-  exportAndShareUserData,
-} from '@/lib/accountService';
+import { executeDeleteAccountFlow, exportAndShareUserData } from '@/lib/accountService';
 import { supabase } from '@/lib/supabase';
 import { signOutAndClearSession, updateUserConsentInSupabase } from '@/lib/sessionData';
 import { saveAutoCompleteSetsOffline, saveWorkoutUnitOffline } from '@/lib/syncEngine';
@@ -99,12 +96,12 @@ export default function MeScreen() {
   const [deleteConfirmText, setDeleteConfirmText] = React.useState('');
   const [deletingAccount, setDeletingAccount] = React.useState(false);
   const [deleteError, setDeleteError] = React.useState<string | null>(null);
-  const [dietInput, setDietInput] = React.useState(profile?.dietary_style ?? '');
-  const [allergensInput, setAllergensInput] = React.useState(
-    (profile?.allergies ?? []).join(', '),
+  const [dietInput, setDietInput] = React.useState<string>(profile?.diet_type ?? '');
+  const [allergensInput, setAllergensInput] = React.useState<string>(
+    (profile?.allergens ?? []).join(', '),
   );
-  const [cuisinesInput, setCuisinesInput] = React.useState(
-    (profile?.preferred_cuisines ?? []).join(', '),
+  const [cuisinesInput, setCuisinesInput] = React.useState<string>(
+    (profile?.cuisines ?? []).join(', '),
   );
   const [savingPrefs, setSavingPrefs] = React.useState(false);
   const weightUnit = useWorkoutStore((s) => s.weightUnit);
@@ -217,20 +214,20 @@ export default function MeScreen() {
     }
     setSavingPrefs(true);
     try {
-      const allergies = allergensInput
+      const allergens = allergensInput
         .split(',')
-        .map((s) => s.trim())
+        .map((s: string) => s.trim())
         .filter(Boolean);
-      const preferred_cuisines = cuisinesInput
+      const cuisines = cuisinesInput
         .split(',')
-        .map((s) => s.trim())
+        .map((s: string) => s.trim())
         .filter(Boolean);
       const { error } = await supabase
         .from('profiles')
         .update({
-          dietary_style: dietInput.trim() || null,
-          allergies,
-          preferred_cuisines,
+          diet_type: dietInput.trim() || null,
+          allergens,
+          cuisines,
         })
         .eq('id', user.id);
       if (error) {
@@ -239,7 +236,10 @@ export default function MeScreen() {
         Alert.alert('Preferences Saved', 'Your diet, allergens, and cuisines are updated.');
       }
     } catch (err) {
-      Alert.alert('Save Failed', err instanceof Error ? err.message : 'Unable to save preferences.');
+      Alert.alert(
+        'Save Failed',
+        err instanceof Error ? err.message : 'Unable to save preferences.',
+      );
     } finally {
       setSavingPrefs(false);
     }
@@ -825,7 +825,7 @@ export default function MeScreen() {
               idx > 0 && styles.divider,
               idx > 0 && { borderTopColor: colors.divider },
             ]}
-            onPress={() => router.push(`/legal/${doc.id}`)}
+            onPress={() => router.push(`/legal/${doc.id}` as never)}
             activeOpacity={0.7}
             accessibilityRole="button"
             accessibilityLabel={`Open ${doc.label}`}
@@ -891,8 +891,8 @@ export default function MeScreen() {
             <Text style={[typography.headlineMd, { color: colors.error }]}>Delete account?</Text>
             <Text style={[typography.bodySm, { color: colors.textSecondary }]}>
               This permanently removes your account and all health, food, workout, and step data.
-              Type <Text style={{ fontWeight: '700', color: colors.textPrimary }}>DELETE</Text> below
-              to confirm.
+              Type <Text style={{ fontWeight: '700', color: colors.textPrimary }}>DELETE</Text>{' '}
+              below to confirm.
             </Text>
             <TextInput
               value={deleteConfirmText}

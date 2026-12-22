@@ -75,9 +75,11 @@ Invoke-RestMethod "https://calopace-api-dev.<your-subdomain>.workers.dev/health"
 
 - **Local dev (`apps/mobile/.env`):**
   Add this line (replace with your actual URL):
+
   ```
   EXPO_PUBLIC_WORKER_URL=https://calopace-api-dev.<your-subdomain>.workers.dev
   ```
+
   Then restart Metro so Expo picks up the new variable.
 
 - **Expo Dashboard (for EAS builds):**
@@ -111,6 +113,7 @@ pnpm tsx scripts/worker-smoke.ts
 ```
 
 Optional flags:
+
 - `$env:SMOKE_CHECK_CONSENT_WITHDRAWN = "1"` (when the test user has `ai_processing` consent OFF)
 - `$env:SMOKE_CHECK_QUOTA = "1"` (sends requests until 429 is returned)
 

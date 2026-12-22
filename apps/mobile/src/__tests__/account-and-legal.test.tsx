@@ -89,8 +89,8 @@ describe('Account export, delete flow, password validation, worker client & lega
     // Unreachable Worker -> must NOT wipe
     process.env.EXPO_PUBLIC_WORKER_URL = 'https://calopace-api-dev.example.workers.dev';
     const failingFetch = jest
-      .fn<typeof fetch>()
-      .mockRejectedValue(new Error('network offline'));
+      .fn<() => Promise<Response>>()
+      .mockRejectedValue(new Error('network offline')) as unknown as typeof fetch;
     const unreachable = await executeDeleteAccountFlow({
       confirmationText: 'DELETE',
       accessToken: 'tok',
@@ -104,8 +104,10 @@ describe('Account export, delete flow, password validation, worker client & lega
 
     // Worker 200 OK -> wipes SQLite and calls onWipeLocal
     const okFetch = jest
-      .fn<typeof fetch>()
-      .mockResolvedValue(new Response(JSON.stringify({ deleted: true }), { status: 200 }));
+      .fn<() => Promise<Response>>()
+      .mockResolvedValue(
+        new Response(JSON.stringify({ deleted: true }), { status: 200 }),
+      ) as unknown as typeof fetch;
     const success = await executeDeleteAccountFlow({
       confirmationText: 'DELETE',
       accessToken: 'tok',
@@ -134,7 +136,9 @@ describe('Account export, delete flow, password validation, worker client & lega
     const offline = await callWorkerJson({
       path: '/v1/coach',
       body: { message: 'hi' },
-      fetchImpl: jest.fn<typeof fetch>().mockRejectedValue(new Error('offline')),
+      fetchImpl: jest
+        .fn<() => Promise<Response>>()
+        .mockRejectedValue(new Error('offline')) as unknown as typeof fetch,
     });
     expect(offline.ok).toBe(false);
     expect(offline.reason).toBe('unreachable');
@@ -148,7 +152,9 @@ describe('Account export, delete flow, password validation, worker client & lega
       expect(doc.reviewNotice).toContain('NEEDS LEGAL REVIEW');
       expect(doc.sections.length).toBeGreaterThanOrEqual(3);
     }
-    const attrText = LEGAL_DOCS.attributions.sections.map((s) => `${s.heading} ${s.body}`).join(' ');
+    const attrText = LEGAL_DOCS.attributions.sections
+      .map((s) => `${s.heading} ${s.body}`)
+      .join(' ');
     expect(attrText).toContain('USDA');
     expect(attrText).toContain('free-exercise-db');
     expect(attrText).toContain('Open Food Facts');

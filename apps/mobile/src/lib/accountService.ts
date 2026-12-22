@@ -45,7 +45,10 @@ export interface UserDataExportArchive {
 export interface SupabaseTableQueryLike {
   from: (table: string) => {
     select: (cols: string) => {
-      eq: (col: string, val: string) => Promise<{ data: unknown[] | null; error: { message?: string } | null }>;
+      eq: (
+        col: string,
+        val: string,
+      ) => Promise<{ data: unknown[] | null; error: { message?: string } | null }>;
     };
   };
 }

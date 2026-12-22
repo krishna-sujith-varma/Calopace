@@ -36,9 +36,7 @@ export default function ForgotPasswordScreen() {
         );
       }
     } catch (err) {
-      setErrorMessage(
-        err instanceof Error ? err.message : 'Unable to send reset email right now.',
-      );
+      setErrorMessage(err instanceof Error ? err.message : 'Unable to send reset email right now.');
     } finally {
       setSubmitting(false);
     }
@@ -63,7 +61,8 @@ export default function ForgotPasswordScreen() {
 
       <GlassCard tier="translucent" title="Request reset link">
         <Text style={[typography.bodySm, { color: colors.textSecondary }]}>
-          Enter your account email and we’ll send a reset link that opens Calopace (`calopace://reset-password`).
+          Enter your account email and we’ll send a reset link that opens Calopace
+          (`calopace://reset-password`).
         </Text>
         <TextInput
           value={email}

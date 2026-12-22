@@ -69,7 +69,10 @@ export async function callWorkerJson<T = unknown>(options: {
 
     if (!res.ok) {
       const serverMsg =
-        parsed && typeof parsed === 'object' && 'error' in parsed && typeof parsed.error === 'string'
+        parsed &&
+        typeof parsed === 'object' &&
+        'error' in parsed &&
+        typeof parsed.error === 'string'
           ? parsed.error
           : null;
       return {
@@ -133,7 +136,8 @@ export async function requestRemoteAccountDeletion(
           ? 'Account deletion service is not configured yet (EXPO_PUBLIC_WORKER_URL is missing). Your account was NOT deleted.'
           : res.reason === 'unreachable'
             ? 'Could not reach the account deletion service. Your account was NOT deleted. Please check your connection and try again.'
-            : (res.errorMessage ?? 'Could not delete your account right now. Your account was NOT deleted.'),
+            : (res.errorMessage ??
+              'Could not delete your account right now. Your account was NOT deleted.'),
     };
   }
   return { deleted: true, errorMessage: null };

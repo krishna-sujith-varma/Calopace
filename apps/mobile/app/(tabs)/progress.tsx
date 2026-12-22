@@ -1402,7 +1402,7 @@ export default function ProgressScreen() {
                     { color: colors.textPrimary, fontWeight: '700' },
                   ]}
                 >
-                  Workout burn (7d estimate): {activitySummary.weeklyActiveKcal.toLocaleString()}{' '}
+                  Active burn (7d estimate): {activitySummary.weeklyActiveKcal.toLocaleString()}{' '}
                   kcal
                 </Text>
                 <Text style={[typography.labelSm, { color: colors.outline }]}>

@@ -696,8 +696,8 @@ export default function TodayScreen() {
             </Text>
             {!hideCalorieMetrics && stepsSummary.todayEstimatedCalories !== null && (
               <Text style={[typography.labelSm, { color: colors.textSecondary }]} numberOfLines={2}>
-                Steps est.: ~{stepsSummary.todayEstimatedCalories} kcal (separate · logged walks/runs
-                are already counted in steps)
+                Steps est.: ~{stepsSummary.todayEstimatedCalories} kcal (separate · logged
+                walks/runs are already counted in steps)
               </Text>
             )}
           </GlassSurface>
