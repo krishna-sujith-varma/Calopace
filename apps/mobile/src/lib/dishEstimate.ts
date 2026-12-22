@@ -131,8 +131,8 @@ export function resolveDishEstimateToEngine(estimate: AiDishEstimateResponse): E
   const nutritionParts: RoundedNutrition[] = [];
 
   for (const part of allParts) {
-    const matched =
-      fuzzyMatchFood(part.name, undefined, { verifiedOnly: true }) ?? fuzzyMatchFood(part.name);
+    const matchResult = fuzzyMatchFood(part.name);
+    const matched = matchResult.food;
     if (!matched) {
       resolved.push({
         name: part.name,

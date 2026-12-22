@@ -35,7 +35,7 @@ export function pickMealsWithinRemainingMacros(input: {
     if (Array.from(allergenSet).some((allergen) => allergen && lowerName.includes(allergen))) {
       continue;
     }
-    const grams = food.serving_grams > 0 ? food.serving_grams : 100;
+    const grams = food.serving_size > 0 ? food.serving_size : 100;
     const nutrition = scaleNutrition(toEngineFoodPer100g(food), grams);
     if (nutrition.calories <= 0 || nutrition.calories > maxCal) continue;
     candidates.push({ food, grams, nutrition });
