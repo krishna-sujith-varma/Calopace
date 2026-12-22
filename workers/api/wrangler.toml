@@ -6,7 +6,7 @@ compatibility_flags = ["nodejs_compat"]
 [vars]
 ENVIRONMENT = "development"
 AI_PROVIDER = "mock"
-AI_MODEL = "gemini-1.5-flash"
+AI_MODEL = "gemini-2.5-flash"
 FREE_WEEKLY_PHOTO_SCAN_QUOTA = 3
 FREE_DAILY_COACH_MESSAGE_QUOTA = 5
 MIN_APP_VERSION = "0.1.0"
@@ -17,7 +17,7 @@ name = "calopace-api-dev"
 [env.dev.vars]
 ENVIRONMENT = "dev"
 AI_PROVIDER = "gemini"
-AI_MODEL = "gemini-1.5-flash"
+AI_MODEL = "gemini-2.5-flash"
 FREE_WEEKLY_PHOTO_SCAN_QUOTA = 3
 FREE_DAILY_COACH_MESSAGE_QUOTA = 5
 MIN_APP_VERSION = "0.1.0"
@@ -26,7 +26,7 @@ CORS_ALLOWED_ORIGINS = "https://calopace.app,http://localhost:8081,http://localh
 [env.production.vars]
 ENVIRONMENT = "production"
 AI_PROVIDER = "gemini"
-AI_MODEL = "gemini-1.5-flash"
+AI_MODEL = "gemini-2.5-flash"
 FREE_WEEKLY_PHOTO_SCAN_QUOTA = 3
 FREE_DAILY_COACH_MESSAGE_QUOTA = 5
 MIN_APP_VERSION = "1.0.0"

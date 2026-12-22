@@ -94,3 +94,15 @@
   - Use Supabase **Email + Password** sign-up and sign-in stored via a chunked `expo-secure-store` adapter (`apps/mobile/src/lib/secureStorage.ts`), and remove the `'demo'` / `'demo-user-1'` auth path.
   - **Pending:** Google Sign-In and Apple Sign-In are skipped for now and deferred until OAuth client IDs and Apple Developer credentials are configured.
 - **Consequences:** Real multi-user isolation, persistent encrypted session tokens, and live Supabase RLS enforcement work immediately without OAuth blockers.
+
+---
+
+## ADR-010: Migrate Gemini AI Model from `gemini-1.5-flash` to `gemini-2.5-flash`
+
+- **Status:** Accepted
+- **Context:** `gemini-1.5-flash` is retired/superseded. `AI_API_KEY` is stored strictly as a Cloudflare Worker secret (not present in the local shell environment), so the live `/v1beta/models` listing could not be queried from the agent terminal without exposing the key.
+- **Decision:** Set `AI_MODEL = "gemini-2.5-flash"` in `workers/api/wrangler.toml` (development, `dev`, and `production`). `gemini-2.5-flash` is Google's current low-cost, stable Flash-class successor supporting structured JSON output and multimodal food scanning. (For ultra-low-cost text-only workloads, `gemini-2.5-flash-lite` can be substituted later.)
+- **Owner Verification:** From your own PowerShell terminal, you can list the exact models enabled for your key with:
+  `(Invoke-RestMethod "https://generativelanguage.googleapis.com/v1beta/models?key=$env:AI_API_KEY").models | Select-Object name, displayName`
+- **Consequences:** The Worker uses a supported Flash-class model once redeployed with `npx wrangler deploy --env dev`. The free Gemini key remains strictly development-only.
+
