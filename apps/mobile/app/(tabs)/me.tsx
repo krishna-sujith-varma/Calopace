@@ -2,10 +2,12 @@ import React from 'react';
 import {
   Alert,
   Linking,
+  Modal,
   Platform,
   StyleSheet,
   Switch,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
@@ -27,6 +29,11 @@ import { SegmentedControl } from '@/components/ui/Sheet';
 import { useAuthStore, type ConsentType } from '@/stores/authStore';
 import { useTheme, type ThemeMode, type VisualEffectsMode } from '@/theme';
 import { BRAND } from '@/brand';
+import { LEGAL_DOC_VERSIONS } from '@/lib/legalDocs';
+import {
+  executeDeleteAccountFlow,
+  exportAndShareUserData,
+} from '@/lib/accountService';
 import { supabase } from '@/lib/supabase';
 import { signOutAndClearSession, updateUserConsentInSupabase } from '@/lib/sessionData';
 import { saveAutoCompleteSetsOffline, saveWorkoutUnitOffline } from '@/lib/syncEngine';
@@ -85,7 +92,21 @@ export default function MeScreen() {
 
   const [useMetric, setUseMetric] = React.useState(true);
   const [indianUnits, setIndianUnits] = React.useState(true);
+  const [notificationsEnabled, setNotificationsEnabled] = React.useState(true);
   const [updatingConsent, setUpdatingConsent] = React.useState<ConsentType | null>(null);
+  const [exportingData, setExportingData] = React.useState(false);
+  const [deleteModalOpen, setDeleteModalOpen] = React.useState(false);
+  const [deleteConfirmText, setDeleteConfirmText] = React.useState('');
+  const [deletingAccount, setDeletingAccount] = React.useState(false);
+  const [deleteError, setDeleteError] = React.useState<string | null>(null);
+  const [dietInput, setDietInput] = React.useState(profile?.dietary_style ?? '');
+  const [allergensInput, setAllergensInput] = React.useState(
+    (profile?.allergies ?? []).join(', '),
+  );
+  const [cuisinesInput, setCuisinesInput] = React.useState(
+    (profile?.preferred_cuisines ?? []).join(', '),
+  );
+  const [savingPrefs, setSavingPrefs] = React.useState(false);
   const weightUnit = useWorkoutStore((s) => s.weightUnit);
   const setWeightUnit = useWorkoutStore((s) => s.setWeightUnit);
   const autoCompleteSets = useWorkoutStore((s) => s.autoCompleteSets);
@@ -98,6 +119,36 @@ export default function MeScreen() {
   const handleToggleConsent = async (consentType: ConsentType, nextVal: boolean) => {
     if (!user?.id) {
       Alert.alert('Sign In Required', 'Please sign in to manage privacy consents.');
+      return;
+    }
+
+    if (consentType === 'health_data' && !nextVal) {
+      Alert.alert(
+        'Withdraw health data consent?',
+        'Without health data consent, new food, workout, weight, and step logs will be paused. You can re-grant anytime or permanently delete your account and data.',
+        [
+          { text: 'Cancel', style: 'cancel' },
+          {
+            text: 'Delete Account & Data',
+            style: 'destructive',
+            onPress: () => setDeleteModalOpen(true),
+          },
+          {
+            text: 'Pause Logging',
+            onPress: () => {
+              setUpdatingConsent(consentType);
+              void updateUserConsentInSupabase(user.id, consentType, false)
+                .catch((err) =>
+                  Alert.alert(
+                    'Consent Update Failed',
+                    err instanceof Error ? err.message : 'Unable to update consent in Supabase.',
+                  ),
+                )
+                .finally(() => setUpdatingConsent(null));
+            },
+          },
+        ],
+      );
       return;
     }
 
@@ -114,10 +165,84 @@ export default function MeScreen() {
     }
   };
 
-  const handleExportData = () => {
-    Alert.alert('Export Health Data', 'Full JSON archive export will be enabled in Batch 4.', [
-      { text: 'OK' },
-    ]);
+  const handleExportData = async () => {
+    if (!user?.id) {
+      Alert.alert('Sign In Required', 'Please sign in to export your data.');
+      return;
+    }
+    setExportingData(true);
+    try {
+      await exportAndShareUserData(user.id);
+    } catch (err) {
+      Alert.alert(
+        'Export Failed',
+        err instanceof Error ? err.message : 'Could not export your data right now.',
+      );
+    } finally {
+      setExportingData(false);
+    }
+  };
+
+  const handleConfirmDeleteAccount = async () => {
+    setDeletingAccount(true);
+    setDeleteError(null);
+    try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      const accessToken = sessionData.session?.access_token ?? null;
+      const res = await executeDeleteAccountFlow({
+        confirmationText: deleteConfirmText,
+        accessToken,
+        onWipeLocal: async () => {
+          await signOutAndClearSession();
+        },
+      });
+      if (!res.deleted) {
+        setDeleteError(res.errorMessage ?? 'Could not delete account.');
+        return;
+      }
+      setDeleteModalOpen(false);
+      setDeleteConfirmText('');
+      router.replace('/onboarding');
+    } catch (err) {
+      setDeleteError(err instanceof Error ? err.message : 'Could not delete account.');
+    } finally {
+      setDeletingAccount(false);
+    }
+  };
+
+  const handleSaveFoodPreferences = async () => {
+    if (!user?.id) {
+      Alert.alert('Sign In Required', 'Please sign in to save food preferences.');
+      return;
+    }
+    setSavingPrefs(true);
+    try {
+      const allergies = allergensInput
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean);
+      const preferred_cuisines = cuisinesInput
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean);
+      const { error } = await supabase
+        .from('profiles')
+        .update({
+          dietary_style: dietInput.trim() || null,
+          allergies,
+          preferred_cuisines,
+        })
+        .eq('id', user.id);
+      if (error) {
+        Alert.alert('Save Failed', error.message);
+      } else {
+        Alert.alert('Preferences Saved', 'Your diet, allergens, and cuisines are updated.');
+      }
+    } catch (err) {
+      Alert.alert('Save Failed', err instanceof Error ? err.message : 'Unable to save preferences.');
+    } finally {
+      setSavingPrefs(false);
+    }
   };
 
   const handleReportProblem = async () => {
@@ -483,6 +608,10 @@ export default function MeScreen() {
               <Text style={[typography.bodySm, { color: colors.textMuted, marginTop: 2 }]}>
                 {item.desc}
               </Text>
+              <Text style={[typography.labelSm, { color: colors.outline, marginTop: 2 }]}>
+                Version {LEGAL_DOC_VERSIONS.privacy} ·{' '}
+                {consents[item.key] ? 'Granted' : 'Withdrawn'}
+              </Text>
             </View>
             <Switch
               value={consents[item.key]}
@@ -515,13 +644,46 @@ export default function MeScreen() {
 
         <TouchableOpacity
           style={[styles.actionRow, styles.divider, { borderTopColor: colors.divider }]}
-          onPress={handleExportData}
+          onPress={() => void handleExportData()}
+          disabled={exportingData}
           activeOpacity={0.7}
+          accessibilityRole="button"
+          accessibilityLabel="Export personal data JSON"
         >
           <Text style={[typography.bodyMd, { color: colors.textPrimary }]}>
-            Export Personal Data (JSON)
+            {exportingData ? 'Preparing export...' : 'Export Personal Data (JSON)'}
           </Text>
           <ChevronRight color={colors.outline} size={16} />
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[styles.actionRow, styles.divider, { borderTopColor: colors.divider }]}
+          onPress={() => router.push('/reset-password')}
+          activeOpacity={0.7}
+          accessibilityRole="button"
+          accessibilityLabel="Change password"
+        >
+          <Text style={[typography.bodyMd, { color: colors.textPrimary, flex: 1 }]}>
+            Change Password
+          </Text>
+          <ChevronRight color={colors.outline} size={16} />
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[styles.actionRow, styles.divider, { borderTopColor: colors.divider }]}
+          onPress={() => {
+            setDeleteConfirmText('');
+            setDeleteError(null);
+            setDeleteModalOpen(true);
+          }}
+          activeOpacity={0.7}
+          accessibilityRole="button"
+          accessibilityLabel="Delete account"
+        >
+          <Text style={[typography.bodyMd, { color: colors.error, flex: 1, fontWeight: '600' }]}>
+            Delete Account
+          </Text>
+          <ChevronRight color={colors.error} size={16} />
         </TouchableOpacity>
 
         <TouchableOpacity
@@ -560,6 +722,125 @@ export default function MeScreen() {
       </GlassCard>
 
       {/* Sign Out */}
+      {/* Food Preferences & Notifications */}
+      <GlassCard tier="translucent" title="Food Preferences & Notifications">
+        <View style={styles.settingRow}>
+          <View style={styles.settingLabelCol}>
+            <Text style={[typography.labelLg, { color: colors.textPrimary }]}>Notifications</Text>
+            <Text style={[typography.bodySm, { color: colors.textMuted, marginTop: 2 }]}>
+              Rest timer and weigh-in reminders
+            </Text>
+          </View>
+          <Switch
+            value={notificationsEnabled}
+            onValueChange={setNotificationsEnabled}
+            accessibilityLabel="Notifications toggle"
+            trackColor={{ false: colors.surfaceHigh, true: colors.primaryContainer }}
+            thumbColor={notificationsEnabled ? colors.onPrimaryContainer : colors.outline}
+          />
+        </View>
+        <View style={[styles.divider, { borderTopColor: colors.divider, paddingTop: 10, gap: 8 }]}>
+          <TextInput
+            value={dietInput}
+            onChangeText={setDietInput}
+            placeholder="Diet (e.g., vegetarian, eggetarian, omnivore)"
+            placeholderTextColor={colors.outline}
+            accessibilityLabel="Diet preference"
+            style={[
+              styles.prefInput,
+              typography.bodySm,
+              {
+                color: colors.textPrimary,
+                backgroundColor: colors.surfaceHigh,
+                borderColor: colors.glassBorder,
+                borderRadius: radius.md,
+              },
+            ]}
+          />
+          <TextInput
+            value={allergensInput}
+            onChangeText={setAllergensInput}
+            placeholder="Allergens (comma-separated, e.g., peanuts, dairy)"
+            placeholderTextColor={colors.outline}
+            accessibilityLabel="Allergens preference"
+            style={[
+              styles.prefInput,
+              typography.bodySm,
+              {
+                color: colors.textPrimary,
+                backgroundColor: colors.surfaceHigh,
+                borderColor: colors.glassBorder,
+                borderRadius: radius.md,
+              },
+            ]}
+          />
+          <TextInput
+            value={cuisinesInput}
+            onChangeText={setCuisinesInput}
+            placeholder="Cuisines (comma-separated, e.g., Indian, Mediterranean)"
+            placeholderTextColor={colors.outline}
+            accessibilityLabel="Cuisines preference"
+            style={[
+              styles.prefInput,
+              typography.bodySm,
+              {
+                color: colors.textPrimary,
+                backgroundColor: colors.surfaceHigh,
+                borderColor: colors.glassBorder,
+                borderRadius: radius.md,
+              },
+            ]}
+          />
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel="Save food preferences"
+            disabled={savingPrefs}
+            onPress={() => void handleSaveFoodPreferences()}
+            style={[
+              styles.savePrefBtn,
+              { backgroundColor: colors.primary, borderRadius: radius.pill },
+            ]}
+          >
+            <Text style={[typography.labelMd, { color: colors.bgStart, fontWeight: '700' }]}>
+              {savingPrefs ? 'Saving...' : 'Save Preferences'}
+            </Text>
+          </TouchableOpacity>
+        </View>
+      </GlassCard>
+
+      {/* Legal & Attributions */}
+      <GlassCard tier="translucent" title="Legal & Attributions">
+        {(
+          [
+            { id: 'privacy', label: 'Privacy Policy' },
+            { id: 'terms', label: 'Terms of Service' },
+            { id: 'health', label: 'Health Disclaimer' },
+            { id: 'attributions', label: 'Data Sources & Attributions' },
+          ] as const
+        ).map((doc, idx) => (
+          <TouchableOpacity
+            key={doc.id}
+            style={[
+              styles.actionRow,
+              idx > 0 && styles.divider,
+              idx > 0 && { borderTopColor: colors.divider },
+            ]}
+            onPress={() => router.push(`/legal/${doc.id}`)}
+            activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityLabel={`Open ${doc.label}`}
+          >
+            <View style={{ flex: 1 }}>
+              <Text style={[typography.bodyMd, { color: colors.textPrimary }]}>{doc.label}</Text>
+              <Text style={[typography.labelSm, { color: colors.outline }]}>
+                Version {LEGAL_DOC_VERSIONS[doc.id]} (draft)
+              </Text>
+            </View>
+            <ChevronRight color={colors.outline} size={16} />
+          </TouchableOpacity>
+        ))}
+      </GlassCard>
+
       <TouchableOpacity
         style={[
           styles.signOutBtn,
@@ -589,11 +870,111 @@ export default function MeScreen() {
           substitute for medical diagnosis or clinical nutrition prescriptions.
         </Text>
       </View>
+
+      <Modal
+        visible={deleteModalOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setDeleteModalOpen(false)}
+      >
+        <View style={styles.modalBackdrop}>
+          <View
+            style={[
+              styles.modalCard,
+              {
+                backgroundColor: colors.surfaceContainer,
+                borderColor: colors.glassBorder,
+                borderRadius: radius.xl,
+              },
+            ]}
+          >
+            <Text style={[typography.headlineMd, { color: colors.error }]}>Delete account?</Text>
+            <Text style={[typography.bodySm, { color: colors.textSecondary }]}>
+              This permanently removes your account and all health, food, workout, and step data.
+              Type <Text style={{ fontWeight: '700', color: colors.textPrimary }}>DELETE</Text> below
+              to confirm.
+            </Text>
+            <TextInput
+              value={deleteConfirmText}
+              onChangeText={setDeleteConfirmText}
+              autoCapitalize="characters"
+              placeholder="Type DELETE"
+              placeholderTextColor={colors.outline}
+              accessibilityLabel="Confirm DELETE text"
+              style={[
+                styles.prefInput,
+                typography.bodyMd,
+                {
+                  color: colors.textPrimary,
+                  backgroundColor: colors.surfaceHigh,
+                  borderColor: colors.glassBorder,
+                  borderRadius: radius.md,
+                },
+              ]}
+            />
+            {deleteError && (
+              <Text style={[typography.labelSm, { color: colors.error }]}>{deleteError}</Text>
+            )}
+            <View style={styles.modalBtnRow}>
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel="Cancel account deletion"
+                onPress={() => setDeleteModalOpen(false)}
+                style={[
+                  styles.modalBtnSecondary,
+                  { borderColor: colors.glassBorder, borderRadius: radius.pill },
+                ]}
+              >
+                <Text style={[typography.labelMd, { color: colors.textSecondary }]}>Cancel</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel="Confirm permanent account deletion"
+                disabled={deletingAccount || deleteConfirmText.trim() !== 'DELETE'}
+                onPress={() => void handleConfirmDeleteAccount()}
+                style={[
+                  styles.modalBtnDanger,
+                  {
+                    backgroundColor:
+                      deleteConfirmText.trim() === 'DELETE' ? colors.error : colors.surfaceHigh,
+                    borderRadius: radius.pill,
+                  },
+                ]}
+              >
+                <Text
+                  style={[
+                    typography.labelMd,
+                    {
+                      color:
+                        deleteConfirmText.trim() === 'DELETE' ? colors.bgStart : colors.outline,
+                      fontWeight: '700',
+                    },
+                  ]}
+                >
+                  {deletingAccount ? 'Deleting...' : 'Delete'}
+                </Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
+  prefInput: { borderWidth: 1, paddingHorizontal: 12, paddingVertical: 10 },
+  savePrefBtn: { paddingVertical: 10, alignItems: 'center', marginTop: 4 },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.6)',
+    justifyContent: 'center',
+    padding: 20,
+  },
+  modalCard: { borderWidth: 1, padding: 20, gap: 12 },
+  modalBtnRow: { flexDirection: 'row', justifyContent: 'flex-end', gap: 10, marginTop: 4 },
+  modalBtnSecondary: { borderWidth: 1, paddingHorizontal: 16, paddingVertical: 10 },
+  modalBtnDanger: { paddingHorizontal: 18, paddingVertical: 10 },
   profileRow: { flexDirection: 'row', alignItems: 'center', gap: 16 },
   avatarCircle: {
     width: 60,

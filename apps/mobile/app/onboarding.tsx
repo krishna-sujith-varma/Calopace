@@ -1572,6 +1572,34 @@ export default function OnboardingScreen() {
                 />
               </View>
             ))}
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 10 }}>
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel="Forgot password"
+                onPress={() => router.push('/forgot-password')}
+              >
+                <Text style={[typography.labelSm, { color: colors.primary, fontWeight: '600' }]}>
+                  Forgot password?
+                </Text>
+              </TouchableOpacity>
+              {(
+                [
+                  { id: 'privacy', label: 'Privacy Policy' },
+                  { id: 'terms', label: 'Terms' },
+                  { id: 'health', label: 'Health Disclaimer' },
+                  { id: 'attributions', label: 'Data Sources' },
+                ] as const
+              ).map((doc) => (
+                <TouchableOpacity
+                  key={doc.id}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Read ${doc.label}`}
+                  onPress={() => router.push(`/legal/${doc.id}`)}
+                >
+                  <Text style={[typography.labelSm, { color: colors.outline }]}>{doc.label}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
           </GlassCard>
 
           <TouchableOpacity

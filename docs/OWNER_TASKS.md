@@ -46,3 +46,19 @@ Before releasing the Android app to production on Google Play with Health Connec
 - The app shows a clear rationale screen **before** requesting Health Connect permission.
 - On **Android 14 and later**, Health Connect is built into the OS.
 - On **Android 13 and older**, users must install the Health Connect app from the Google Play Store (the app handles this state and offers a link to the Play Store plus manual step entry).
+
+## Password Reset & Auth Deep Links (Supabase Dashboard)
+
+Before testing **Forgot password?** on a real phone:
+
+1. Open your **Supabase Dashboard** → select the **DEV** project (and repeat later for **Production**).
+2. Go to **Authentication** → **URL Configuration**.
+3. Under **Redirect URLs**, click **Add URL** and add:
+   - `calopace://reset-password`
+4. Confirm **Site URL** is set (for development, `calopace://` or your web landing URL).
+5. Go to **Authentication** → **Providers** → **Email**:
+   - **Minimum password length**: set to **`10`** (matches the app rule).
+   - **Confirm email**: currently **OFF** on DEV; must be **ON** before production launch.
+6. Go to **Authentication** → **Email Templates** → **Reset Password**:
+   - Confirm the email body links to `{{ .ConfirmationURL }}` (Supabase automatically redirects to `calopace://reset-password`).
+
