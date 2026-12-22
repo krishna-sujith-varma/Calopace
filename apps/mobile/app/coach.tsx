@@ -26,6 +26,7 @@ import {
 } from '../src/lib/easyLog';
 import { logFoodOffline } from '../src/lib/syncEngine';
 import { supabase } from '../src/lib/supabase';
+import { getWorkerBaseUrl } from '../src/lib/workerClient';
 
 const QUICK_PROMPTS = [
   '2 rotis and a katori dal for dinner',
@@ -82,7 +83,7 @@ export default function CoachScreen() {
     try {
       const { data: sessionData } = await supabase.auth.getSession();
       const accessToken = sessionData.session?.access_token ?? null;
-      const apiBaseUrl = process.env.EXPO_PUBLIC_API_URL ?? null;
+      const apiBaseUrl = getWorkerBaseUrl();
 
       const result = await requestCoachTurn({
         message: clean,

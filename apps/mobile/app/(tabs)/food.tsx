@@ -71,7 +71,13 @@ import {
   toEngineFoodPer100g,
   type FoodCatalogItem,
 } from '../../src/lib/catalog';
-import { extractProposalsLocally, resolveCoachProposals } from '../../src/lib/easyLog';
+import {
+  extractProposalsLocally,
+  requestCoachTurn,
+  resolveCoachProposals,
+} from '../../src/lib/easyLog';
+import { supabase } from '../../src/lib/supabase';
+import { getWorkerBaseUrl } from '../../src/lib/workerClient';
 import { saveFoodPreferences } from '../../src/lib/sessionData';
 import {
   copyYesterdayFoodsOffline,
@@ -491,10 +497,37 @@ export default function FoodScreen() {
     }
   };
 
-  const handleQuickTextLog = () => {
+  const handleQuickTextLog = async () => {
     if (!trimmedQuery) return;
     const proposals = extractProposalsLocally(trimmedQuery);
-    const resolvedCards = resolveCoachProposals(proposals);
+    let resolvedCards = resolveCoachProposals(proposals);
+
+    // If local parser found nothing or only unresolved items, try Worker AI fallback when allowed
+    const hasLocalResolved = resolvedCards.some(
+      (c) => c.type === 'log_food' && c.items.some((i) => i.status === 'resolved'),
+    );
+    if (!hasLocalResolved && consents.ai_processing && getWorkerBaseUrl()) {
+      try {
+        const { data: sessionData } = await supabase.auth.getSession();
+        const aiResult = await requestCoachTurn({
+          message: trimmedQuery,
+          goal: profile?.goal ?? 'maintenance',
+          sensitiveMode,
+          blocked: !allowsCalorieTargets,
+          aiProcessingConsent: consents.ai_processing,
+          accessToken: sessionData.session?.access_token ?? null,
+          apiBaseUrl: getWorkerBaseUrl(),
+        });
+        if (aiResult.cards.length > 0) {
+          resolvedCards = aiResult.cards;
+        } else if (aiResult.reply) {
+          setStatusNotice(aiResult.reply);
+        }
+      } catch {
+        // Offline fallback: stay on local parser result cleanly
+      }
+    }
+
     const addedEntries: TrayItemEntry[] = [];
     const unresolvedQueries: string[] = [];
 
@@ -524,7 +557,7 @@ export default function FoodScreen() {
     if (addedEntries.length === 0) {
       if (unresolvedQueries.length > 0) {
         setStatusNotice(
-          `Couldn't find "${unresolvedQueries[0]}". Create a custom food or build from ingredients.`,
+          `I couldn't find "${unresolvedQueries[0]}". Search, create a custom food, or build from ingredients.`,
         );
       } else {
         setCreateModalMode('custom_food');
@@ -537,7 +570,7 @@ export default function FoodScreen() {
     setSearchQuery('');
     setStatusNotice(
       unresolvedQueries.length > 0
-        ? `Added ${addedEntries.length} item(s). Couldn't find "${unresolvedQueries[0]}".`
+        ? `Added ${addedEntries.length} item(s). I couldn't find "${unresolvedQueries[0]}".`
         : `Prepared ${addedEntries.length} item(s) in Tray for review.`,
     );
   };
@@ -1254,7 +1287,9 @@ export default function FoodScreen() {
       {/* Inline "Quick text log" Action when a sentence is typed */}
       {showSentenceChip && (
         <TouchableOpacity
-          onPress={handleQuickTextLog}
+          onPress={() => {
+            void handleQuickTextLog();
+          }}
           accessibilityRole="button"
           accessibilityLabel="Quick text log"
           style={[

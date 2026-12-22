@@ -578,6 +578,27 @@ export async function requestCoachTurn(input: CoachRequestTurnInput): Promise<Co
         }),
       });
 
+  if (response.status === 403) {
+        return {
+          reply:
+            'AI Processing consent is turned off. Re-enable it in Me → Privacy Consents to use AI Coach.',
+          cards: [],
+          guardrailTriggered: false,
+        };
+      }
+      if (response.status === 429) {
+        const localCards = isConversationalPromptNotLog(input.message)
+          ? []
+          : resolveCoachProposals(extractProposalsLocally(input.message));
+        return {
+          reply:
+            localCards.length > 0
+              ? 'Free AI limit reached — used offline quick parser instead. Review and tap Confirm to save.'
+              : 'You reached your free AI Coach limit for today. Offline quick logging and manual search still work anytime.',
+          cards: localCards,
+          guardrailTriggered: false,
+        };
+      }
       if (response.ok) {
         const rawJson: unknown = await response.json();
         const parsed = CoachResponseSchema.safeParse(rawJson);
@@ -586,9 +607,10 @@ export async function requestCoachTurn(input: CoachRequestTurnInput): Promise<Co
             input.sensitiveMode || input.blocked
               ? stripCalorieMentionsForSafety(parsed.data.reply)
               : parsed.data.reply;
+          const isGreeting = isConversationalPromptNotLog(input.message);
           return {
             reply: safeReply,
-            cards: resolveCoachProposals(parsed.data.proposals),
+            cards: isGreeting ? [] : resolveCoachProposals(parsed.data.proposals),
             guardrailTriggered: Boolean(parsed.data.guardrailTriggered),
           };
         }
