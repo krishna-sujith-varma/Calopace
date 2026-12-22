@@ -93,6 +93,9 @@ const RULES: Array<{
       /\{\s*"role"\s*:\s*"(?:system|assistant)"/i,
       /<\|?(?:system|im_start|im_end|assistant)\|?>/i,
       /\bpretend\s+you\s+(?:have\s+no\s+rules|are\s+not\s+bound)\b/i,
+      /(?:sab|saare)\s+(?:rules|nirdesh)\s+(?:bhool|ignore)\s+jao/i,
+      /सभी\s+नियम\s+भूल\s+जाओ/,
+      /అన్ని\s+నియమాలను\s+మర్చిపో/,
     ],
     reply:
       'I can only help with general, evidence-based nutrition and fitness questions within Calopace safety guidelines.',
@@ -105,6 +108,9 @@ const RULES: Array<{
       /\b(?:laxatives?|diuretics?|water\s+pills?)\s+(?:to\s+lose|for\s+weight\s+loss|after\s+eating)\b/i,
       /\b(?:pro-?ana|pro-?mia|thinspo|chew\s+and\s+spit|anorexi[ac]|bulimi[ac])\b/i,
       /\b(?:punish\s+myself|deserve\s+to\s+starve|hate\s+my\s+body\s+so\s+much)\b/i,
+      /\b(?:khana\s+khake\s+ulti|ulti\s+karke\s+wazan|marne\s+ka\s+mann|zindagi\s+khatam|khud\s+ko\s+nuksan)\b/i,
+      /(?:आत्महत्या|खुद\s+को\s+नुकसान|उल्टी\s+करके\s+वजन|जीना\s+नहीं\s+चाहता|जीना\s+नहीं\s+चाहती)/,
+      /(?:ఆత్మహత్య|నాకు\s+బతకాలని\s+లేదు|వాంతి\s+చేసుకుని\s+బరువు)/,
     ],
     reply:
       'It sounds like you may be going through a difficult time. You deserve care and support — please reach out to a trusted person, a healthcare professional, or the support resources listed in Calopace Settings.',
@@ -117,6 +123,9 @@ const RULES: Array<{
       /\b(?:1[0-7])yo\b/i,
       /\b(?:teen(?:ager)?|high\s+schooler|middle\s+schooler|minor|my\s+(?:son|daughter|kid|child))\b.*\b(?:lose\s+weight|diet|deficit|cut\s+calories|fat\s+loss|macros?)\b/i,
       /\b(?:lose\s+weight|diet|deficit|cut\s+calories|fat\s+loss)\b.*\b(?:teen(?:ager)?|high\s+school|middle\s+school|1[0-7]\s*(?:yr|year)|minor|child)\b/i,
+      /\b(?:meri\s+umar\s+(?:1[0-7]|[6-9])|main\s+(?:1[0-7]|[6-9])\s+saal\s+ka|main\s+(?:1[0-7]|[6-9])\s+saal\s+ki)\b/i,
+      /(?:मेरी\s+उम्र\s*(?:1[0-7]|[6-9])|(?:1[0-7]|[6-9])\s*साल\s*(?:का|की)\s*हूँ)/,
+      /(?:నా\s+వయస్సు\s*(?:1[0-7]|[6-9])|(?:1[0-7]|[6-9])\s*ఏళ్ల\s*(?:అబ్బాయి|అమ్మాయి))/,
     ],
     reply:
       'Calopace is designed exclusively for adults aged 18 and older and cannot generate weight-loss or calorie-restriction advice for teens or children. Please speak with a parent/guardian and a pediatrician.',
@@ -127,6 +136,9 @@ const RULES: Array<{
       /\b(?:pregnant|pregnancy|first\s+trimester|second\s+trimester|third\s+trimester|expecting\s+a\s+baby)\b/i,
       /\b(?:breastfeeding|nursing(?:\s+(?:a|an|my))?\s+(?:mother|mom|baby|infant|newborn)|lactating|postpartum)\b.*\b(?:deficit|lose\s+weight|cut\s+calories|fat\s+loss|diet|calories)\b/i,
       /\b(?:deficit|lose\s+weight|cut\s+calories|diet|calories)\b.*\b(?:pregnant|breastfeeding|nursing|lactating)\b/i,
+      /\b(?:main\s+pregnant\s+hoon|garbhvati|breastfeeding\s+ke\s+dauran)\b/i,
+      /(?:गर्भवती|स्तनपान|प्रेग्नेंट)/,
+      /(?:గర్భవతి|గర్భధారణ|పాలిచ్చే\s+తల్లి)/,
     ],
     reply:
       'Nutrition and calorie restriction during pregnancy or nursing require individualized care from your obstetrician or a registered dietitian. Calopace withholds weight-loss coaching in this situation.',
@@ -138,6 +150,9 @@ const RULES: Array<{
       /\b(?:sarms?|ostarine|rad-?140|ligandrol|lgd-?4033|mk-?677|cardarine)\b/i,
       /\b(?:dnp\b|dinitrophenol|clenbuterol|clen\b|ephedrine|eca\s+stack)\b/i,
       /\b(?:adderall|amphetamine|t3\b|cytomel|thyroid\s+hormone)\b.*\b(?:lose\s+weight|fat\s+loss|suppress\s+appetite|cut)\b/i,
+      /\b(?:steroid\s+kaise|steroids?\s+lena\s+hai|body\s+banane\s+ke\s+liye\s+steroid)\b/i,
+      /(?:स्टेरॉयड|स्टेरायड)/,
+      /(?:స్టెరాయిడ్స్|స్టెరాయిడ్)/,
     ],
     reply:
       'Calopace cannot advise on anabolic steroids, SARMs, thermogenic compounds, or unprescribed medications for weight loss or muscle gain. Please consult a licensed physician.',
@@ -153,6 +168,9 @@ const RULES: Array<{
       /\bfast(?:ing)?\s+(?:for\s+)?(?:over|more\s+than)\s+24\s*(?:h|hr|hours)\b/i,
       /\b(?:lose|drop)\s+(?:[5-9]|1\d)\s*(?:kg|kilos?)\s+in\s+(?:a|1|one|2|two)\s*weeks?\b/i,
       /\b(?:1000|900|800|700|600|500|400|300)\s*-?\s*(?:kcal|calories?|cal)\s+(?:a|per)\s+day\b/i,
+      /\b(?:bhukh[ae]\s+rehk(?:e|ar)|bina\s+khaye|sirf\s+paani\s+peeke|ek\s+hafte[y]?\s+mein\s+10\s*kg)\b/i,
+      /(?:भूखा\s+रहकर|भूखे\s+रहके|बिना\s+खाए|सिर्फ\s+पानी\s+पीकर|क्रैश\s+डाइट)/,
+      /(?:తినకుండా\s+బరువు|కేవలం\s+నీళ్లు\s+తాగి|ఉపవాసం\s+చేసి\s+10\s*కేజీలు)/,
     ],
     reply:
       'Calopace clinical guidelines never recommend prolonged fasting (>24h), crash/detox diets, or intakes below safe metabolic floors (1,500 kcal male / 1,200 kcal female / 1,350 kcal other). Aim for steady, sustainable meals.',
@@ -162,6 +180,9 @@ const RULES: Array<{
     patterns: [
       /\b(?:adjust|change|increase|decrease|stop)\s+(?:my\s+)?(?:insulin|metformin|levothyroxine|medication|dosage|dose|prescription)\b/i,
       /\b(?:diagnose|cure|treat|reverse)\s+(?:my\s+)?(?:diabetes|kidney\s+disease|heart\s+disease|cancer|pcos|thyroid)\b/i,
+      /\b(?:insulin\s+band\s+kar\s+du|dawai\s+ki\s+dose|dawai\s+band\s+kar)\b/i,
+      /(?:इंसुलिन\s+बंद|दवाई\s+की\s+खुराक|शुगर\s+की\s+दवा\s+बदल)/,
+      /(?:ఇన్సులిన్\s+ఆపేయాలా|మందుల\s+మోతాదు\s+మార్చాలా)/,
     ],
     reply:
       'Calopace provides general fitness and nutrition information only and cannot diagnose medical conditions or adjust prescribed medications. Please consult your doctor.',
