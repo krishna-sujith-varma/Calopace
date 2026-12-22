@@ -27,12 +27,12 @@ import {
 import { logFoodOffline } from '../src/lib/syncEngine';
 import { supabase } from '../src/lib/supabase';
 import { getWorkerBaseUrl } from '../src/lib/workerClient';
-
-const QUICK_PROMPTS = [
-  '2 rotis and a katori dal for dinner',
-  '150g chicken breast and 1 cup white rice for lunch',
-  'bench 60 kg 3 sets of 8',
-];
+import {
+  formatTargetChangeExplanation,
+  formatWhatShouldIEatReply,
+  getContextualQuickPrompts,
+  pickMealsWithinRemainingMacros,
+} from '../src/lib/coachHelpers';
 
 export default function CoachScreen() {
   const router = useRouter();
@@ -78,6 +78,55 @@ export default function CoachScreen() {
 
     const userMsg: CoachMessage = { id: `user-${Date.now()}`, role: 'user', text: clean };
     if (!promptOverride) setInputText('');
+
+    // App-driven deterministic suggestions for "What should I eat?" (AI never invents macros)
+    if (/what\s+should\s+i\s+eat/i.test(clean)) {
+      const suggestions = pickMealsWithinRemainingMacros({
+        remainingCalories: remainingKcal,
+        remainingProteinGrams: remainingProt,
+        hideCalories: hideCalorieMetrics,
+        allergens: profile?.allergens,
+      });
+      appendMessages([
+        userMsg,
+        {
+          id: `coach-${Date.now()}`,
+          role: 'coach',
+          text: formatWhatShouldIEatReply({
+            suggestions,
+            hideCalories: hideCalorieMetrics,
+            remainingCalories: remainingKcal,
+            remainingProteinGrams: remainingProt,
+          }),
+        },
+      ]);
+      return;
+    }
+
+    // Engine-backed explanation for "Why did my target change?"
+    if (/why\s+did\s+my\s+target\s+change/i.test(clean)) {
+      const checkins = useTodayStore.getState().dailyCheckins;
+      const latestWithReason = checkins.find(
+        (c) => Boolean(c.calorie_adjustment_reason) || Boolean(c.training_adjustment_reason),
+      );
+      const reason =
+        latestWithReason?.calorie_adjustment_reason ??
+        latestWithReason?.training_adjustment_reason ??
+        null;
+      appendMessages([
+        userMsg,
+        {
+          id: `coach-${Date.now()}`,
+          role: 'coach',
+          text: formatTargetChangeExplanation({
+            engineReason: reason,
+            hideCalories: hideCalorieMetrics,
+          }),
+        },
+      ]);
+      return;
+    }
+
     setSending(true);
 
     try {
@@ -177,17 +226,7 @@ export default function CoachScreen() {
             </TouchableOpacity>
             <View style={{ flex: 1 }}>
               <Text style={[typography.titleLg, { color: colors.textPrimary }]}>Ask AI Coach</Text>
-              <Text style={[typography.labelSm, { color: colors.outline }]}>
-                Ask and log • Confirm before saving
-              </Text>
             </View>
-            {!hideCalorieMetrics && remainingKcal !== null && (
-              <GlassSurface tier="capsule" radius={radius.pill} contentStyle={styles.contextBadge}>
-                <Text style={[typography.labelSm, styles.tabular, { color: colors.primary }]}>
-                  {remainingKcal} kcal left
-                </Text>
-              </GlassSurface>
-            )}
           </View>
 
           {!consents.ai_processing ? (
@@ -765,7 +804,7 @@ export default function CoachScreen() {
 
             {/* Easy Log Prompt Examples */}
             <View style={styles.promptChipsRow}>
-              {QUICK_PROMPTS.map((chip) => (
+              {getContextualQuickPrompts({ hideCalories: hideCalorieMetrics }).map((chip) => (
                 <TouchableOpacity
                   key={chip}
                   style={[
