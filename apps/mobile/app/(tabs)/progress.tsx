@@ -1344,7 +1344,8 @@ export default function ProgressScreen() {
         {!hideWeightAndCalories && stepsOverview.todayEstimatedCalories !== null && (
           <Text style={[typography.labelSm, styles.tabular, { color: colors.textSecondary }]}>
             Steps estimate today: ~{stepsOverview.todayEstimatedCalories.toLocaleString()} kcal
-            (separate estimate · never added to workout calories or eating budget)
+            (separate estimate — not added to workout calories or eating budget. A logged walk or
+            run is already counted in your steps.)
           </Text>
         )}
 
@@ -1401,11 +1402,12 @@ export default function ProgressScreen() {
                     { color: colors.textPrimary, fontWeight: '700' },
                   ]}
                 >
-                  Active burn (7d estimate): {activitySummary.weeklyActiveKcal.toLocaleString()}{' '}
+                  Workout burn (7d estimate): {activitySummary.weeklyActiveKcal.toLocaleString()}{' '}
                   kcal
                 </Text>
                 <Text style={[typography.labelSm, { color: colors.outline }]}>
-                  Labelled estimate (above resting) · never added to eating budget
+                  Shown separately from steps — not added to eating budget. A logged walk or run is
+                  already counted in your steps.
                 </Text>
               </View>
               <TouchableOpacity

@@ -695,8 +695,9 @@ export default function TodayScreen() {
                 : formatLastSyncedLabel(stepsLastSyncedAt)}
             </Text>
             {!hideCalorieMetrics && stepsSummary.todayEstimatedCalories !== null && (
-              <Text style={[typography.labelSm, { color: colors.textSecondary }]} numberOfLines={1}>
-                ~{stepsSummary.todayEstimatedCalories} kcal est. (separate)
+              <Text style={[typography.labelSm, { color: colors.textSecondary }]} numberOfLines={2}>
+                Steps est.: ~{stepsSummary.todayEstimatedCalories} kcal (separate · logged walks/runs
+                are already counted in steps)
               </Text>
             )}
           </GlassSurface>
