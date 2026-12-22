@@ -1,20 +1,25 @@
 /**
  * Worker smoke test script.
  *
- * Reads WORKER_URL and TEST_USER_JWT (and optional SUPABASE_ANON_KEY) from
- * environment variables. NEVER prints tokens, keys, or request bodies.
+ * Reads WORKER_URL and either (TEST_EMAIL + TEST_PASSWORD + SUPABASE_URL + SUPABASE_ANON_KEY)
+ * or TEST_USER_JWT from environment variables. NEVER prints passwords, tokens, keys, or request bodies.
  * Exits non-zero on any failed assertion.
  *
  * Usage (PowerShell):
  *   $env:WORKER_URL = "https://calopace-api-dev.<subdomain>.workers.dev"
- *   $env:TEST_USER_JWT = "<test user JWT>"
+ *   $env:SUPABASE_URL = "https://<project>.supabase.co"
  *   $env:SUPABASE_ANON_KEY = "<public anon key>"
+ *   $env:TEST_EMAIL = "test-user@example.com"
+ *   $env:TEST_PASSWORD = "<test user password>"
  *   pnpm tsx scripts/worker-smoke.ts
  */
 
 const WORKER_URL = (process.env.WORKER_URL ?? '').trim().replace(/\/+$/, '');
-const TEST_USER_JWT = (process.env.TEST_USER_JWT ?? '').trim();
+const SUPABASE_URL = (process.env.SUPABASE_URL ?? '').trim().replace(/\/+$/, '');
 const SUPABASE_ANON_KEY = (process.env.SUPABASE_ANON_KEY ?? '').trim();
+const TEST_EMAIL = (process.env.TEST_EMAIL ?? '').trim();
+const TEST_PASSWORD = process.env.TEST_PASSWORD ?? '';
+let TEST_USER_JWT = (process.env.TEST_USER_JWT ?? '').trim();
 const CHECK_CONSENT_WITHDRAWN = process.env.SMOKE_CHECK_CONSENT_WITHDRAWN === '1';
 const CHECK_QUOTA = process.env.SMOKE_CHECK_QUOTA === '1';
 
@@ -34,7 +39,45 @@ function fail(label: string, detail: string) {
   console.error(`FAIL: ${label} — ${detail}`);
 }
 
+async function signInWithTestCredentials(): Promise<string | null> {
+  if (!TEST_EMAIL || !TEST_PASSWORD) return null;
+  if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
+    fail(
+      'Test user sign-in',
+      'SUPABASE_URL and SUPABASE_ANON_KEY are required when using TEST_EMAIL/TEST_PASSWORD',
+    );
+    return null;
+  }
+  try {
+    const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
+      method: 'POST',
+      headers: {
+        apikey: SUPABASE_ANON_KEY,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ email: TEST_EMAIL, password: TEST_PASSWORD }),
+    });
+    if (!res.ok) {
+      fail('Test user sign-in', `HTTP ${res.status} (credentials not printed)`);
+      return null;
+    }
+    const json = (await res.json()) as { access_token?: string };
+    if (!json.access_token) {
+      fail('Test user sign-in', 'response missing access_token');
+      return null;
+    }
+    pass('Signed in with TEST_EMAIL / TEST_PASSWORD to obtain token');
+    return json.access_token;
+  } catch (err) {
+    fail('Test user sign-in', err instanceof Error ? err.message : 'network error');
+    return null;
+  }
+}
+
 async function run() {
+  if (!TEST_USER_JWT && TEST_EMAIL && TEST_PASSWORD) {
+    TEST_USER_JWT = (await signInWithTestCredentials()) ?? '';
+  }
   // 1. /health -> 200 OK
   try {
     const res = await fetch(`${WORKER_URL}/health`);
