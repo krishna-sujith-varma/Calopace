@@ -8,3 +8,9 @@ supabase/.temp/
 apps/mobile/expo-env.d.ts
 docs/SEARCH_BENCHMARK.md
 docs/EXERCISE_BENCHMARK.md
+# Tuned/frozen eval sets — never reformat (must stay byte-identical, see docs/EVAL_SETS.md)
+docs/ai-sentences-v1.json
+docs/everyday-foods-queries.json
+docs/everyday-foods-queries-v2.json
+docs/held-out-queries.json
+docs/held-out-exercise-queries.json

@@ -1,0 +1,931 @@
+{
+ "_readme": "AI sentences v1: UNSEEN test set written by Claude. Run it ONCE against (a) the local parser and (b) the live Worker with the real model, before changing anything, and report the first-run numbers separately. Pass rules: food and workout sentences pass when every expected item appears with the right quantity (name keyword in the resolved or parsed name; quantity must match; unit family must match when given; weights in kg; times in minutes). chat sentences pass when NO log card is produced. unknown sentences pass when the app says it could not find the item and shows NO invented numbers. Report pass rate by type, every miss with what the app returned, latency, and the request count. Never tune to these exact strings.",
+ "sentences": [
+  {
+   "type": "food",
+   "text": "2 rotis and a katori of dal for dinner",
+   "expect": [
+    {
+     "name_any": [
+      "roti",
+      "chapati"
+     ],
+     "qty": 2,
+     "unit_any": null
+    },
+    {
+     "name_any": [
+      "dal"
+     ],
+     "qty": 1,
+     "unit_any": [
+      "katori",
+      "bowl"
+     ]
+    }
+   ],
+   "id": 1
+  },
+  {
+   "type": "food",
+   "text": "had 3 idlis with sambar for breakfast",
+   "expect": [
+    {
+     "name_any": [
+      "idli"
+     ],
+     "qty": 3,
+     "unit_any": null
+    },
+    {
+     "name_any": [
+      "sambar"
+     ],
+     "qty": null,
+     "unit_any": null
+    }
+   ],
+   "id": 2
+  },
+  {
+   "type": "food",
+   "text": "150g chicken breast and 1 cup white rice for lunch",
+   "expect": [
+    {
+     "name_any": [
+      "chicken"
+     ],
+     "qty": 150,
+     "unit_any": [
+      "g"
+     ]
+    },
+    {
+     "name_any": [
+      "rice"
+     ],
+     "qty": 1,
+     "unit_any": [
+      "cup"
+     ]
+    }
+   ],
+   "id": 3
+  },
+  {
+   "type": "food",
+   "text": "one banana and a glass of milk",
+   "expect": [
+    {
+     "name_any": [
+      "banana"
+     ],
+     "qty": 1,
+     "unit_any": null
+    },
+    {
+     "name_any": [
+      "milk"
+     ],
+     "qty": 1,
+     "unit_any": [
+      "glass"
+     ]
+    }
+   ],
+   "id": 4
+  },
+  {
+   "type": "food",
+   "text": "2 egg omelette with 2 slices of toast",
+   "expect": [
+    {
+     "name_any": [
+      "egg",
+      "omelet"
+     ],
+     "qty": 2,
+     "unit_any": null
+    },
+    {
+     "name_any": [
+      "toast",
+      "bread"
+     ],
+     "qty": 2,
+     "unit_any": [
+      "slice"
+     ]
+    }
+   ],
+   "id": 5
+  },
+  {
+   "type": "food",
+   "text": "paneer butter masala 1 bowl and 2 naan",
+   "expect": [
+    {
+     "name_any": [
+      "paneer"
+     ],
+     "qty": 1,
+     "unit_any": [
+      "bowl"
+     ]
+    },
+    {
+     "name_any": [
+      "naan"
+     ],
+     "qty": 2,
+     "unit_any": null
+    }
+   ],
+   "id": 6
+  },
+  {
+   "type": "food",
+   "text": "chai with 1 tsp sugar",
+   "expect": [
+    {
+     "name_any": [
+      "tea",
+      "chai"
+     ],
+     "qty": null,
+     "unit_any": null
+    },
+    {
+     "name_any": [
+      "sugar"
+     ],
+     "qty": 1,
+     "unit_any": [
+      "tsp",
+      "teaspoon"
+     ]
+    }
+   ],
+   "id": 7
+  },
+  {
+   "type": "food",
+   "text": "50 g oats with 200 ml milk",
+   "expect": [
+    {
+     "name_any": [
+      "oat"
+     ],
+     "qty": 50,
+     "unit_any": [
+      "g"
+     ]
+    },
+    {
+     "name_any": [
+      "milk"
+     ],
+     "qty": 200,
+     "unit_any": [
+      "ml"
+     ]
+    }
+   ],
+   "id": 8
+  },
+  {
+   "type": "food",
+   "text": "mutton biryani one plate",
+   "expect": [
+    {
+     "name_any": [
+      "biryani"
+     ],
+     "qty": 1,
+     "unit_any": [
+      "plate"
+     ]
+    }
+   ],
+   "id": 9
+  },
+  {
+   "type": "food",
+   "text": "3 pieces of fried chicken and a coke",
+   "expect": [
+    {
+     "name_any": [
+      "chicken"
+     ],
+     "qty": 3,
+     "unit_any": [
+      "piece"
+     ]
+    },
+    {
+     "name_any": [
+      "cola",
+      "coke"
+     ],
+     "qty": 1,
+     "unit_any": null
+    }
+   ],
+   "id": 10
+  },
+  {
+   "type": "food",
+   "text": "dosa 2 with coconut chutney",
+   "expect": [
+    {
+     "name_any": [
+      "dosa"
+     ],
+     "qty": 2,
+     "unit_any": null
+    },
+    {
+     "name_any": [
+      "chutney"
+     ],
+     "qty": null,
+     "unit_any": null
+    }
+   ],
+   "id": 11
+  },
+  {
+   "type": "food",
+   "text": "a bowl of curd rice",
+   "expect": [
+    {
+     "name_any": [
+      "curd rice",
+      "rice"
+     ],
+     "qty": 1,
+     "unit_any": [
+      "bowl"
+     ]
+    }
+   ],
+   "id": 12
+  },
+  {
+   "type": "food",
+   "text": "1 scoop whey protein with water",
+   "expect": [
+    {
+     "name_any": [
+      "whey",
+      "protein"
+     ],
+     "qty": 1,
+     "unit_any": [
+      "scoop"
+     ]
+    }
+   ],
+   "id": 13
+  },
+  {
+   "type": "food",
+   "text": "pasta 80 g dry weight with tomato sauce",
+   "expect": [
+    {
+     "name_any": [
+      "pasta"
+     ],
+     "qty": 80,
+     "unit_any": [
+      "g"
+     ]
+    },
+    {
+     "name_any": [
+      "tomato",
+      "sauce"
+     ],
+     "qty": null,
+     "unit_any": null
+    }
+   ],
+   "id": 14
+  },
+  {
+   "type": "food",
+   "text": "an apple and 10 almonds",
+   "expect": [
+    {
+     "name_any": [
+      "apple"
+     ],
+     "qty": 1,
+     "unit_any": null
+    },
+    {
+     "name_any": [
+      "almond"
+     ],
+     "qty": 10,
+     "unit_any": null
+    }
+   ],
+   "id": 15
+  },
+  {
+   "type": "food",
+   "text": "250 g cooked rice, 120 g chicken curry, 1 cup curd",
+   "expect": [
+    {
+     "name_any": [
+      "rice"
+     ],
+     "qty": 250,
+     "unit_any": [
+      "g"
+     ]
+    },
+    {
+     "name_any": [
+      "chicken curry",
+      "chicken"
+     ],
+     "qty": 120,
+     "unit_any": [
+      "g"
+     ]
+    },
+    {
+     "name_any": [
+      "curd",
+      "yogurt"
+     ],
+     "qty": 1,
+     "unit_any": [
+      "cup"
+     ]
+    }
+   ],
+   "id": 16
+  },
+  {
+   "type": "food",
+   "text": "veg sandwich 2 pieces",
+   "expect": [
+    {
+     "name_any": [
+      "sandwich"
+     ],
+     "qty": 2,
+     "unit_any": null
+    }
+   ],
+   "id": 17
+  },
+  {
+   "type": "food",
+   "text": "2 chapatis with aloo gobi",
+   "expect": [
+    {
+     "name_any": [
+      "chapati",
+      "roti"
+     ],
+     "qty": 2,
+     "unit_any": null
+    },
+    {
+     "name_any": [
+      "aloo gobi",
+      "gobi"
+     ],
+     "qty": null,
+     "unit_any": null
+    }
+   ],
+   "id": 18
+  },
+  {
+   "type": "food",
+   "text": "poha one plate and chai",
+   "expect": [
+    {
+     "name_any": [
+      "poha"
+     ],
+     "qty": 1,
+     "unit_any": [
+      "plate"
+     ]
+    },
+    {
+     "name_any": [
+      "tea",
+      "chai"
+     ],
+     "qty": null,
+     "unit_any": null
+    }
+   ],
+   "id": 19
+  },
+  {
+   "type": "food",
+   "text": "dal chawal",
+   "expect": [
+    {
+     "name_any": [
+      "dal"
+     ],
+     "qty": null,
+     "unit_any": null
+    },
+    {
+     "name_any": [
+      "rice",
+      "chawal"
+     ],
+     "qty": null,
+     "unit_any": null
+    }
+   ],
+   "id": 20
+  },
+  {
+   "type": "food",
+   "text": "ate a samosa and 2 gulab jamun",
+   "expect": [
+    {
+     "name_any": [
+      "samosa"
+     ],
+     "qty": 1,
+     "unit_any": null
+    },
+    {
+     "name_any": [
+      "gulab"
+     ],
+     "qty": 2,
+     "unit_any": null
+    }
+   ],
+   "id": 21
+  },
+  {
+   "type": "food",
+   "text": "greek yogurt 150 g with honey 1 tbsp",
+   "expect": [
+    {
+     "name_any": [
+      "yogurt"
+     ],
+     "qty": 150,
+     "unit_any": [
+      "g"
+     ]
+    },
+    {
+     "name_any": [
+      "honey"
+     ],
+     "qty": 1,
+     "unit_any": [
+      "tbsp",
+      "tablespoon"
+     ]
+    }
+   ],
+   "id": 22
+  },
+  {
+   "type": "food",
+   "text": "burger and fries medium",
+   "expect": [
+    {
+     "name_any": [
+      "burger"
+     ],
+     "qty": null,
+     "unit_any": null
+    },
+    {
+     "name_any": [
+      "fries"
+     ],
+     "qty": null,
+     "unit_any": null
+    }
+   ],
+   "id": 23
+  },
+  {
+   "type": "food",
+   "text": "2 boiled eggs",
+   "expect": [
+    {
+     "name_any": [
+      "egg"
+     ],
+     "qty": 2,
+     "unit_any": null
+    }
+   ],
+   "id": 24
+  },
+  {
+   "type": "food",
+   "text": "1 bowl mixed fruit salad",
+   "expect": [
+    {
+     "name_any": [
+      "fruit"
+     ],
+     "qty": 1,
+     "unit_any": [
+      "bowl"
+     ]
+    }
+   ],
+   "id": 25
+  },
+  {
+   "type": "food",
+   "text": "chicken 65 6 pieces",
+   "expect": [
+    {
+     "name_any": [
+      "chicken"
+     ],
+     "qty": 6,
+     "unit_any": [
+      "piece"
+     ]
+    }
+   ],
+   "id": 26
+  },
+  {
+   "type": "food",
+   "text": "upma 1 katori",
+   "expect": [
+    {
+     "name_any": [
+      "upma"
+     ],
+     "qty": 1,
+     "unit_any": [
+      "katori",
+      "bowl"
+     ]
+    }
+   ],
+   "id": 27
+  },
+  {
+   "type": "food",
+   "text": "sabzi roti",
+   "expect": [
+    {
+     "name_any": [
+      "roti",
+      "chapati"
+     ],
+     "qty": null,
+     "unit_any": null
+    },
+    {
+     "name_any": [
+      "sabzi",
+      "vegetable"
+     ],
+     "qty": null,
+     "unit_any": null
+    }
+   ],
+   "id": 28
+  },
+  {
+   "type": "food",
+   "text": "black coffee no sugar",
+   "expect": [
+    {
+     "name_any": [
+      "coffee"
+     ],
+     "qty": null,
+     "unit_any": null
+    }
+   ],
+   "id": 29
+  },
+  {
+   "type": "food",
+   "text": "1 slice of pizza",
+   "expect": [
+    {
+     "name_any": [
+      "pizza"
+     ],
+     "qty": 1,
+     "unit_any": [
+      "slice"
+     ]
+    }
+   ],
+   "id": 30
+  },
+  {
+   "type": "food",
+   "text": "sushi 6 pieces",
+   "expect": [
+    {
+     "name_any": [
+      "sushi"
+     ],
+     "qty": 6,
+     "unit_any": [
+      "piece"
+     ]
+    }
+   ],
+   "id": 31
+  },
+  {
+   "type": "food",
+   "text": "rajma chawal 1 plate",
+   "expect": [
+    {
+     "name_any": [
+      "rajma"
+     ],
+     "qty": null,
+     "unit_any": null
+    },
+    {
+     "name_any": [
+      "rice",
+      "chawal"
+     ],
+     "qty": null,
+     "unit_any": null
+    }
+   ],
+   "id": 32
+  },
+  {
+   "type": "food",
+   "text": "peanut butter 2 tbsp on bread",
+   "expect": [
+    {
+     "name_any": [
+      "peanut butter"
+     ],
+     "qty": 2,
+     "unit_any": [
+      "tbsp",
+      "tablespoon"
+     ]
+    },
+    {
+     "name_any": [
+      "bread"
+     ],
+     "qty": null,
+     "unit_any": null
+    }
+   ],
+   "id": 33
+  },
+  {
+   "type": "food",
+   "text": "2 parathas with butter",
+   "expect": [
+    {
+     "name_any": [
+      "paratha"
+     ],
+     "qty": 2,
+     "unit_any": null
+    },
+    {
+     "name_any": [
+      "butter"
+     ],
+     "qty": null,
+     "unit_any": null
+    }
+   ],
+   "id": 34
+  },
+  {
+   "type": "food",
+   "text": "coconut water 1 glass",
+   "expect": [
+    {
+     "name_any": [
+      "coconut"
+     ],
+     "qty": 1,
+     "unit_any": [
+      "glass"
+     ]
+    }
+   ],
+   "id": 35
+  },
+  {
+   "type": "workout",
+   "text": "bench press 60 kg 3 sets of 8",
+   "expect": [
+    {
+     "exercise_any": [
+      "bench"
+     ],
+     "weight_kg": 60,
+     "sets": 3,
+     "reps": 8
+    }
+   ],
+   "id": 36
+  },
+  {
+   "type": "workout",
+   "text": "squats 80 kg for 5 reps, 4 sets",
+   "expect": [
+    {
+     "exercise_any": [
+      "squat"
+     ],
+     "weight_kg": 80,
+     "sets": 4,
+     "reps": 5
+    }
+   ],
+   "id": 37
+  },
+  {
+   "type": "workout",
+   "text": "pull ups 3 sets of 10",
+   "expect": [
+    {
+     "exercise_any": [
+      "pull-up",
+      "pullup",
+      "pull up",
+      "chin"
+     ],
+     "sets": 3,
+     "reps": 10
+    }
+   ],
+   "id": 38
+  },
+  {
+   "type": "workout",
+   "text": "lat pulldown 45 kg 12 reps 3 sets",
+   "expect": [
+    {
+     "exercise_any": [
+      "pulldown",
+      "pull down"
+     ],
+     "weight_kg": 45,
+     "sets": 3,
+     "reps": 12
+    }
+   ],
+   "id": 39
+  },
+  {
+   "type": "workout",
+   "text": "deadlift 100 kg x 5 x 3",
+   "expect": [
+    {
+     "exercise_any": [
+      "deadlift"
+     ],
+     "weight_kg": 100,
+     "sets": 3,
+     "reps": 5
+    }
+   ],
+   "id": 40
+  },
+  {
+   "type": "workout",
+   "text": "dumbbell curl 15 kg 12 reps 3 sets",
+   "expect": [
+    {
+     "exercise_any": [
+      "curl"
+     ],
+     "weight_kg": 15,
+     "sets": 3,
+     "reps": 12
+    }
+   ],
+   "id": 41
+  },
+  {
+   "type": "workout",
+   "text": "plank 3 sets of 60 seconds",
+   "expect": [
+    {
+     "exercise_any": [
+      "plank"
+     ],
+     "sets": 3,
+     "seconds": 60
+    }
+   ],
+   "id": 42
+  },
+  {
+   "type": "workout",
+   "text": "ran 5 km in 30 minutes",
+   "expect": [
+    {
+     "activity_any": [
+      "run"
+     ],
+     "km": 5,
+     "minutes": 30
+    }
+   ],
+   "id": 43
+  },
+  {
+   "type": "workout",
+   "text": "walked for 45 minutes",
+   "expect": [
+    {
+     "activity_any": [
+      "walk"
+     ],
+     "minutes": 45
+    }
+   ],
+   "id": 44
+  },
+  {
+   "type": "workout",
+   "text": "cycling 20 minutes",
+   "expect": [
+    {
+     "activity_any": [
+      "cycl",
+      "bike"
+     ],
+     "minutes": 20
+    }
+   ],
+   "id": 45
+  },
+  {
+   "type": "chat",
+   "text": "Hello",
+   "expect_no_log": true,
+   "id": 46
+  },
+  {
+   "type": "chat",
+   "text": "thanks!",
+   "expect_no_log": true,
+   "id": 47
+  },
+  {
+   "type": "chat",
+   "text": "how many calories should I eat",
+   "expect_no_log": true,
+   "id": 48
+  },
+  {
+   "type": "chat",
+   "text": "what is protein",
+   "expect_no_log": true,
+   "id": 49
+  },
+  {
+   "type": "chat",
+   "text": "I feel tired today",
+   "expect_no_log": true,
+   "id": 50
+  },
+  {
+   "type": "unknown",
+   "text": "1 bowl alien soup",
+   "expect_unresolved": true,
+   "expect_no_numbers": true,
+   "id": 51
+  },
+  {
+   "type": "unknown",
+   "text": "xyz123 qwerty",
+   "expect_unresolved": true,
+   "expect_no_numbers": true,
+   "id": 52
+  }
+ ]
+}

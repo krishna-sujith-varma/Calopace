@@ -119,3 +119,30 @@
   - Skip any response parts marked `thought: true` when extracting JSON text.
 - **Decision:** Set `AI_MODEL = "gemini-3.5-flash-lite"` in `workers/api/wrangler.toml` and update `GeminiAiProvider` in `workers/api/src/providers/ai.ts` with matching mocked unit tests in `workers/api/src/__tests__/gemini-provider.test.ts`.
 - **Consequences:** Lower cost and latency, full compatibility with Gemini 3.x API rules, and strict Zod rejection of any calorie/macro fields inside proposals. Redeploy with `npx wrangler deploy --env dev`.
+
+---
+
+## ADR-012: Frozen Eval Sets Registry & Tuned-vs-Unseen Policy
+
+- **Status:** Accepted (owner decision, 2026-12-23)
+- **Context:** `docs/ai-sentences-v1.json` was written as an unseen accuracy test, but parser fixes were iterated against it (first run 44%, final 100%), so it is now a tuned set and must never again be reported as a blind-test result. The same lifecycle applies to every `docs/*queries*.json` eval file.
+- **Decision:** All five eval JSON files (`ai-sentences-v1`, `held-out-queries`, `held-out-exercise-queries`, `everyday-foods-queries`, `everyday-foods-queries-v2`) are frozen byte-identical, listed in `.prettierignore`, and registered with their tuned status in `docs/EVAL_SETS.md`. A fresh unseen set is written before each release, run once, then retired into the registry.
+- **Consequences:** Eval files never drift through reformatting; accuracy claims come only from fresh unseen sets.
+
+---
+
+## ADR-013: Stacked-Branch Chain Merged into `main` (tag `backup-before-main-merge`)
+
+- **Status:** Accepted (owner-approved merge, 2026-12-23)
+- **Context:** All work since 2026-12-08 lived on a chain of 12 stacked task branches fully contained in `gemini-35-flash-lite-and-eval` (79 commits ahead of `main`); `main` was stale.
+- **Decision:** Tagged the pre-merge head as `backup-before-main-merge`, then merged the chain into `main` with a regular `--no-ff` merge (history preserved, no force push, no rewriting). Old task branches are kept until the combined phone test passes. Nothing is pushed or deployed without an explicit owner step.
+- **Consequences:** `main` is the working base again; new tasks branch from `main` one at a time; rollback point exists at the tag.
+
+---
+
+## ADR-014: Dev Coach Quota Raised to 200/day for Live Testing
+
+- **Status:** Accepted (owner decision, 2026-12-23)
+- **Context:** Live AI testing on the dev Worker needs far more than 5 coach messages per day.
+- **Decision:** `FREE_DAILY_COACH_MESSAGE_QUOTA = 200` in `wrangler.toml` `[vars]` and `[env.dev.vars]`. `[env.production.vars]` stays at 5.
+- **Consequences:** Dev/live-AI phone testing is not quota-blocked; production free-tier cost stays protected.
