@@ -1,0 +1,5 @@
+# Calopace stores and checks out ALL text files with LF line endings.
+# Prettier (endOfLine: lf) and the repo history are LF; without this file a
+# Windows checkout with core.autocrlf=true converts files to CRLF and breaks
+# `pnpm format:check`. text=auto still keeps binaries untouched.
+* text=auto eol=lf

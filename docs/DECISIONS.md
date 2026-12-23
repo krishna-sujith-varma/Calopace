@@ -146,3 +146,12 @@
 - **Context:** Live AI testing on the dev Worker needs far more than 5 coach messages per day.
 - **Decision:** `FREE_DAILY_COACH_MESSAGE_QUOTA = 200` in `wrangler.toml` `[vars]` and `[env.dev.vars]`. `[env.production.vars]` stays at 5.
 - **Consequences:** Dev/live-AI phone testing is not quota-blocked; production free-tier cost stays protected.
+
+---
+
+## ADR-015: Enforce LF Line Endings via `.gitattributes`
+
+- **Status:** Accepted (2026-12-23)
+- **Context:** The repo content is stored 100% LF and Prettier (`endOfLine: lf`) checks it. This Windows PC has `core.autocrlf=true`, so the `git checkout main` for the 2026-12-23 merge rewrote 207 working-tree files to CRLF and broke `pnpm format:check` on 174 files with zero content changes.
+- **Decision:** Add `.gitattributes` with `* text=auto eol=lf` so every checkout writes LF on all platforms; re-normalize the worktree after the fix.
+- **Consequences:** `pnpm format:check` is stable across fresh checkouts on Windows/macOS/Linux; no more silent CRLF churn.
