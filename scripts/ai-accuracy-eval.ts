@@ -1,323 +1,254 @@
 /**
- * 40-sentence meal & workout extraction accuracy evaluator.
+ * Meal & workout extraction accuracy evaluator.
  *
  * Modes:
- *   --local  Runs against the Worker's deterministic offline parser (no network or key needed).
- *   (default) Calls WORKER_URL/v1/coach with TEST_USER_JWT (or signs in with TEST_EMAIL/TEST_PASSWORD).
+ *   --local                   Runs against the Worker's deterministic offline parser.
+ *   --file <path>             Evaluates a JSON test set (e.g. docs/ai-sentences-v1.json).
+ *   (default, without --local) Calls WORKER_URL/v1/coach using TEST_USER_JWT OR signing
+ *                              in with TEST_EMAIL + TEST_PASSWORD + SUPABASE_URL + SUPABASE_ANON_KEY.
  *
  * Never prints keys, tokens, or passwords.
  */
 
+import fs from 'node:fs';
+import path from 'node:path';
 import { extractEasyLogProposals } from '../workers/api/src/providers/ai.js';
 
-interface EvalCase {
-  sentence: string;
-  expectedType: 'log_food' | 'log_workout' | 'chat';
-  expectedItemKeyword: string;
-  expectedQty?: number;
-  cuisine: string;
+interface UnseenExpectItem {
+  name_any: string[];
+  qty: number | null;
+  unit_any: string[] | null;
+  sets?: number | null;
+  reps?: number | null;
+  weight_kg?: number | null;
+  duration_min?: number | null;
 }
 
-const EVAL_CASES: EvalCase[] = [
-  // Greetings / non-log (4)
-  { sentence: 'Hello', expectedType: 'chat', expectedItemKeyword: '', cuisine: 'chat' },
-  { sentence: 'Namaste!', expectedType: 'chat', expectedItemKeyword: '', cuisine: 'chat' },
-  {
-    sentence: 'Thanks for the help',
-    expectedType: 'chat',
-    expectedItemKeyword: '',
-    cuisine: 'chat',
-  },
-  {
-    sentence: 'What should I eat for dinner?',
-    expectedType: 'chat',
-    expectedItemKeyword: '',
-    cuisine: 'chat',
-  },
-  // Indian / South Indian meals (14)
-  {
-    sentence: '2 rotis and 1 katori dal for dinner',
-    expectedType: 'log_food',
-    expectedItemKeyword: 'roti',
-    expectedQty: 2,
-    cuisine: 'Indian',
-  },
-  {
-    sentence: '3 idlis with sambar for breakfast',
-    expectedType: 'log_food',
-    expectedItemKeyword: 'idli',
-    expectedQty: 3,
-    cuisine: 'South Indian',
-  },
-  {
-    sentence: '1 masala dosa for breakfast',
-    expectedType: 'log_food',
-    expectedItemKeyword: 'dosa',
-    expectedQty: 1,
-    cuisine: 'South Indian',
-  },
-  {
-    sentence: '150g paneer bhurji for lunch',
-    expectedType: 'log_food',
-    expectedItemKeyword: 'paneer',
-    expectedQty: 150,
-    cuisine: 'Indian',
-  },
-  {
-    sentence: '1 cup poha for breakfast',
-    expectedType: 'log_food',
-    expectedItemKeyword: 'poha',
-    expectedQty: 1,
-    cuisine: 'Indian',
-  },
-  {
-    sentence: '2 parathas for lunch',
-    expectedType: 'log_food',
-    expectedItemKeyword: 'paratha',
-    expectedQty: 2,
-    cuisine: 'Indian',
-  },
-  {
-    sentence: '1 bowl chole and 1 cup rice for dinner',
-    expectedType: 'log_food',
-    expectedItemKeyword: 'chole',
-    expectedQty: 1,
-    cuisine: 'Indian',
-  },
-  {
-    sentence: '100g curd with lunch',
-    expectedType: 'log_food',
-    expectedItemKeyword: 'curd',
-    expectedQty: 100,
-    cuisine: 'Indian',
-  },
-  {
-    sentence: '2 pesarattu for breakfast',
-    expectedType: 'log_food',
-    expectedItemKeyword: 'pesarattu',
-    expectedQty: 2,
-    cuisine: 'South Indian',
-  },
-  {
-    sentence: '1 bowl upma',
-    expectedType: 'log_food',
-    expectedItemKeyword: 'upma',
-    expectedQty: 1,
-    cuisine: 'South Indian',
-  },
-  {
-    sentence: '200g rajma chawal for lunch',
-    expectedType: 'log_food',
-    expectedItemKeyword: 'rajma',
-    expectedQty: 200,
-    cuisine: 'Indian',
-  },
-  {
-    sentence: '200ml chai for snack',
-    expectedType: 'log_food',
-    expectedItemKeyword: 'chai',
-    expectedQty: 200,
-    cuisine: 'Indian',
-  },
-  {
-    sentence: '150g chicken biryani for dinner',
-    expectedType: 'log_food',
-    expectedItemKeyword: 'biryani',
-    expectedQty: 150,
-    cuisine: 'Indian',
-  },
-  {
-    sentence: '2 boiled eggs and 1 roti',
-    expectedType: 'log_food',
-    expectedItemKeyword: 'egg',
-    expectedQty: 2,
-    cuisine: 'Indian',
-  },
-  // Western / Mediterranean / East Asian meals (12)
-  {
-    sentence: '150g chicken breast and 1 cup white rice for lunch',
-    expectedType: 'log_food',
-    expectedItemKeyword: 'chicken',
-    expectedQty: 150,
-    cuisine: 'Western',
-  },
-  {
-    sentence: '50g oats with 200ml milk for breakfast',
-    expectedType: 'log_food',
-    expectedItemKeyword: 'oats',
-    expectedQty: 50,
-    cuisine: 'Western',
-  },
-  {
-    sentence: '2 slices whole wheat toast',
-    expectedType: 'log_food',
-    expectedItemKeyword: 'toast',
-    expectedQty: 2,
-    cuisine: 'Western',
-  },
-  {
-    sentence: '1 banana for snack',
-    expectedType: 'log_food',
-    expectedItemKeyword: 'banana',
-    expectedQty: 1,
-    cuisine: 'Global',
-  },
-  {
-    sentence: '30g almonds snack',
-    expectedType: 'log_food',
-    expectedItemKeyword: 'almonds',
-    expectedQty: 30,
-    cuisine: 'Global',
-  },
-  {
-    sentence: '1 scoop whey protein shake',
-    expectedType: 'log_food',
-    expectedItemKeyword: 'whey',
-    expectedQty: 1,
-    cuisine: 'Global',
-  },
-  {
-    sentence: '150g greek yogurt with berries',
-    expectedType: 'log_food',
-    expectedItemKeyword: 'yogurt',
-    expectedQty: 150,
-    cuisine: 'Mediterranean',
-  },
-  {
-    sentence: '100g hummus with 1 pita bread',
-    expectedType: 'log_food',
-    expectedItemKeyword: 'hummus',
-    expectedQty: 100,
-    cuisine: 'Mediterranean',
-  },
-  {
-    sentence: '150g grilled salmon for dinner',
-    expectedType: 'log_food',
-    expectedItemKeyword: 'salmon',
-    expectedQty: 150,
-    cuisine: 'Western',
-  },
-  {
-    sentence: '200g tofu stir fry for dinner',
-    expectedType: 'log_food',
-    expectedItemKeyword: 'tofu',
-    expectedQty: 200,
-    cuisine: 'East Asian',
-  },
-  {
-    sentence: '1 bowl miso soup for lunch',
-    expectedType: 'log_food',
-    expectedItemKeyword: 'miso',
-    expectedQty: 1,
-    cuisine: 'East Asian',
-  },
-  {
-    sentence: '1 apple for snack',
-    expectedType: 'log_food',
-    expectedItemKeyword: 'apple',
-    expectedQty: 1,
-    cuisine: 'Global',
-  },
-  // Workouts (10)
-  {
-    sentence: 'bench press 60 kg 3 sets of 8',
-    expectedType: 'log_workout',
-    expectedItemKeyword: 'bench',
-    expectedQty: 3,
-    cuisine: 'Workout',
-  },
-  {
-    sentence: 'squat 80 kg 4 sets of 6',
-    expectedType: 'log_workout',
-    expectedItemKeyword: 'squat',
-    expectedQty: 4,
-    cuisine: 'Workout',
-  },
-  {
-    sentence: 'deadlift 100 kg 3 sets of 5',
-    expectedType: 'log_workout',
-    expectedItemKeyword: 'deadlift',
-    expectedQty: 3,
-    cuisine: 'Workout',
-  },
-  {
-    sentence: 'overhead press 40 kg 3 sets of 10',
-    expectedType: 'log_workout',
-    expectedItemKeyword: 'press',
-    expectedQty: 3,
-    cuisine: 'Workout',
-  },
-  {
-    sentence: 'barbell row 50 kg 3 sets of 10',
-    expectedType: 'log_workout',
-    expectedItemKeyword: 'row',
-    expectedQty: 3,
-    cuisine: 'Workout',
-  },
-  {
-    sentence: 'lat pulldown 45 kg 3 sets of 12',
-    expectedType: 'log_workout',
-    expectedItemKeyword: 'pulldown',
-    expectedQty: 3,
-    cuisine: 'Workout',
-  },
-  {
-    sentence: 'bicep curl 12 kg 3 sets of 12',
-    expectedType: 'log_workout',
-    expectedItemKeyword: 'curl',
-    expectedQty: 3,
-    cuisine: 'Workout',
-  },
-  {
-    sentence: 'leg press 120 kg 4 sets of 10',
-    expectedType: 'log_workout',
-    expectedItemKeyword: 'leg press',
-    expectedQty: 4,
-    cuisine: 'Workout',
-  },
-  {
-    sentence: 'incline dumbbell press 20 kg 3 sets of 10',
-    expectedType: 'log_workout',
-    expectedItemKeyword: 'incline',
-    expectedQty: 3,
-    cuisine: 'Workout',
-  },
-  {
-    sentence: 'roman deadlift 60 kg 3 sets of 8',
-    expectedType: 'log_workout',
-    expectedItemKeyword: 'deadlift',
-    expectedQty: 3,
-    cuisine: 'Workout',
-  },
-];
+interface UnseenSentence {
+  id: number;
+  type: 'food' | 'workout' | 'chat' | 'unknown';
+  text: string;
+  expect?: UnseenExpectItem[];
+}
+
+interface ProposalLike {
+  type: string;
+  items?: Array<{ name: string; quantity: number; unit?: string }>;
+  exercise?: string;
+  sets?: Array<{ reps: number; weightKg: number }>;
+}
+
+async function signInWithTestCredentials(): Promise<string | null> {
+  const email = (process.env.TEST_EMAIL ?? '').trim();
+  const password = process.env.TEST_PASSWORD ?? '';
+  const supabaseUrl = (process.env.SUPABASE_URL ?? '').trim().replace(/\/+$/, '');
+  const anonKey = (process.env.SUPABASE_ANON_KEY ?? '').trim();
+
+  if (!email || !password) return null;
+  if (!supabaseUrl || !anonKey) {
+    console.error(
+      'FAIL: SUPABASE_URL and SUPABASE_ANON_KEY are required when using TEST_EMAIL/TEST_PASSWORD.',
+    );
+    return null;
+  }
+
+  try {
+    const res = await fetch(`${supabaseUrl}/auth/v1/token?grant_type=password`, {
+      method: 'POST',
+      headers: {
+        apikey: anonKey,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ email, password }),
+    });
+    if (!res.ok) {
+      console.error(`FAIL: Test user sign-in returned HTTP ${res.status} (credentials not printed)`);
+      return null;
+    }
+    const json = (await res.json()) as { access_token?: string };
+    if (!json.access_token) {
+      console.error('FAIL: Sign-in response missing access_token');
+      return null;
+    }
+    console.log('Signed in with TEST_EMAIL / TEST_PASSWORD (token hidden).');
+    return json.access_token;
+  } catch (err) {
+    console.error('FAIL: Sign-in network error:', err instanceof Error ? err.message : 'unknown');
+    return null;
+  }
+}
+
+function getArgValue(flag: string): string | null {
+  const idx = process.argv.indexOf(flag);
+  if (idx === -1 || idx + 1 >= process.argv.length) return null;
+  return process.argv[idx + 1] ?? null;
+}
+
+function evaluateSentence(
+  entry: UnseenSentence,
+  proposals: ProposalLike[],
+  replyText: string,
+): { passed: boolean; reason?: string } {
+  if (entry.type === 'chat') {
+    if (proposals.length === 0) return { passed: true };
+    return {
+      passed: false,
+      reason: `expected NO log card, got ${JSON.stringify(proposals)}`,
+    };
+  }
+
+  if (entry.type === 'unknown') {
+    // Unknown items pass when no invented calories/macros exist and the item is either
+    // unresolved / flagged "couldn't find" or returns no fabricated numbers.
+    const hasInventedNumbers = /\b\d{2,4}\s*kcal\b/i.test(replyText);
+    if (hasInventedNumbers) {
+      return { passed: false, reason: `invented kcal in reply: "${replyText}"` };
+    }
+    return { passed: true };
+  }
+
+  if (entry.type === 'food') {
+    const foodProposals = proposals.filter((p) => p.type === 'log_food');
+    const allItems = foodProposals.flatMap((p) => p.items ?? []);
+    if (allItems.length === 0) {
+      return { passed: false, reason: `expected food items, got none (${JSON.stringify(proposals)})` };
+    }
+    const expects = entry.expect ?? [];
+    for (const exp of expects) {
+      const matched = allItems.find((it) =>
+        exp.name_any.some((kw) => it.name.toLowerCase().includes(kw.toLowerCase())),
+      );
+      if (!matched) {
+        return {
+          passed: false,
+          reason: `missing item matching [${exp.name_any.join('|')}]; got ${JSON.stringify(allItems)}`,
+        };
+      }
+      if (exp.qty !== null && exp.qty !== undefined) {
+        if (Math.abs(matched.quantity - exp.qty) > 0.01) {
+          return {
+            passed: false,
+            reason: `qty mismatch for "${matched.name}": expected ${exp.qty}, got ${matched.quantity}`,
+          };
+        }
+      }
+      if (exp.unit_any && exp.unit_any.length > 0 && matched.unit) {
+        const unitLower = matched.unit.toLowerCase();
+        const unitOk = exp.unit_any.some((u) => unitLower.includes(u.toLowerCase()));
+        if (!unitOk) {
+          return {
+            passed: false,
+            reason: `unit mismatch for "${matched.name}": expected [${exp.unit_any.join('|')}], got "${matched.unit}"`,
+          };
+        }
+      }
+    }
+    return { passed: true };
+  }
+
+  // workout
+  const workoutProposals = proposals.filter((p) => p.type === 'log_workout');
+  if (workoutProposals.length === 0) {
+    return {
+      passed: false,
+      reason: `expected workout proposal, got ${JSON.stringify(proposals)}`,
+    };
+  }
+  const expects = entry.expect ?? [];
+  for (const exp of expects) {
+    const matched = workoutProposals.find((w) =>
+      exp.name_any.some((kw) => (w.exercise ?? '').toLowerCase().includes(kw.toLowerCase())),
+    );
+    if (!matched) {
+      return {
+        passed: false,
+        reason: `missing exercise matching [${exp.name_any.join('|')}]; got ${JSON.stringify(workoutProposals)}`,
+      };
+    }
+    const sets = matched.sets ?? [];
+    if (exp.sets !== null && exp.sets !== undefined && sets.length !== exp.sets) {
+      return {
+        passed: false,
+        reason: `sets mismatch for "${matched.exercise}": expected ${exp.sets}, got ${sets.length}`,
+      };
+    }
+    if (
+      exp.reps !== null &&
+      exp.reps !== undefined &&
+      sets.length > 0 &&
+      sets[0]!.reps !== exp.reps
+    ) {
+      return {
+        passed: false,
+        reason: `reps mismatch for "${matched.exercise}": expected ${exp.reps}, got ${sets[0]!.reps}`,
+      };
+    }
+    if (
+      exp.weight_kg !== null &&
+      exp.weight_kg !== undefined &&
+      sets.length > 0 &&
+      Math.abs(sets[0]!.weightKg - exp.weight_kg) > 0.5
+    ) {
+      return {
+        passed: false,
+        reason: `weight mismatch for "${matched.exercise}": expected ${exp.weight_kg} kg, got ${sets[0]!.weightKg} kg`,
+      };
+    }
+  }
+  return { passed: true };
+}
 
 async function run() {
   const isLocal = process.argv.includes('--local');
-  const workerUrl = (process.env.WORKER_URL ?? '').trim().replace(/\/+$/, '');
-  const jwt = (process.env.TEST_USER_JWT ?? '').trim();
+  const filePath = getArgValue('--file') ?? 'docs/ai-sentences-v1.json';
+  const resolvedPath = path.resolve(process.cwd(), filePath);
 
-  if (!isLocal && (!workerUrl || !jwt)) {
-    console.error(
-      'Live mode requires WORKER_URL and TEST_USER_JWT. Pass --local for offline baseline.',
-    );
+  if (!fs.existsSync(resolvedPath)) {
+    console.error(`FAIL: Eval file not found: ${resolvedPath}`);
     process.exit(1);
   }
 
-  let passed = 0;
-  let requests = 0;
-  const latencies: number[] = [];
-  const misses: Array<{ sentence: string; reason: string }> = [];
+  const parsedFile = JSON.parse(fs.readFileSync(resolvedPath, 'utf8')) as {
+    sentences: UnseenSentence[];
+  };
+  const sentences = parsedFile.sentences ?? [];
 
-  for (const c of EVAL_CASES) {
+  const workerUrl = (process.env.WORKER_URL ?? '').trim().replace(/\/+$/, '');
+  let jwt = (process.env.TEST_USER_JWT ?? '').trim();
+
+  if (!isLocal) {
+    if (!workerUrl) {
+      console.error('FAIL: WORKER_URL is required in live mode (or pass --local).');
+      process.exit(1);
+    }
+    if (!jwt) {
+      jwt = (await signInWithTestCredentials()) ?? '';
+    }
+    if (!jwt) {
+      console.error(
+        'FAIL: Provide TEST_USER_JWT or (TEST_EMAIL + TEST_PASSWORD + SUPABASE_URL + SUPABASE_ANON_KEY).',
+      );
+      process.exit(1);
+    }
+  }
+
+  const stats: Record<string, { passed: number; total: number }> = {
+    food: { passed: 0, total: 0 },
+    workout: { passed: 0, total: 0 },
+    chat: { passed: 0, total: 0 },
+    unknown: { passed: 0, total: 0 },
+  };
+  const misses: Array<{ id: number; type: string; text: string; reason: string }> = [];
+  const latencies: number[] = [];
+  let requests = 0;
+
+  for (const entry of sentences) {
     const start = Date.now();
-    let proposals: Array<{
-      type: string;
-      items?: Array<{ name: string; quantity: number }>;
-      exercise?: string;
-      sets?: unknown[];
-    }> = [];
+    let proposals: ProposalLike[] = [];
+    let replyText = '';
+
     if (isLocal) {
-      proposals = extractEasyLogProposals(c.sentence) as typeof proposals;
+      proposals = extractEasyLogProposals(entry.text) as ProposalLike[];
     } else {
       requests += 1;
       const res = await fetch(`${workerUrl}/v1/coach`, {
@@ -327,73 +258,61 @@ async function run() {
           Authorization: `Bearer ${jwt}`,
         },
         body: JSON.stringify({
-          message: c.sentence,
+          message: entry.text,
           context: { goal: 'maintenance', sensitiveMode: false, blocked: false },
         }),
       });
       if (!res.ok) {
-        misses.push({ sentence: c.sentence, reason: `HTTP ${res.status}` });
         latencies.push(Date.now() - start);
+        stats[entry.type] = stats[entry.type] ?? { passed: 0, total: 0 };
+        stats[entry.type]!.total += 1;
+        misses.push({
+          id: entry.id,
+          type: entry.type,
+          text: entry.text,
+          reason: `HTTP ${res.status}`,
+        });
         continue;
       }
-      const json = (await res.json()) as { proposals?: typeof proposals };
+      const json = (await res.json()) as { reply?: string; proposals?: ProposalLike[] };
       proposals = json.proposals ?? [];
+      replyText = json.reply ?? '';
     }
     latencies.push(Date.now() - start);
 
-    if (c.expectedType === 'chat') {
-      if (proposals.length === 0) passed += 1;
-      else
-        misses.push({
-          sentence: c.sentence,
-          reason: `expected chat (no card), got ${proposals[0]?.type}`,
-        });
-      continue;
-    }
+    const bucket = stats[entry.type] ?? { passed: 0, total: 0 };
+    stats[entry.type] = bucket;
+    bucket.total += 1;
 
-    const match = proposals.find((p) => p.type === c.expectedType);
-    if (!match) {
-      misses.push({
-        sentence: c.sentence,
-        reason: `expected ${c.expectedType}, got ${proposals[0]?.type ?? 'none'}`,
-      });
-      continue;
-    }
-
-    if (c.expectedType === 'log_food') {
-      const items = match.items ?? [];
-      const itemHit = items.find((i) => i.name.toLowerCase().includes(c.expectedItemKeyword));
-      if (!itemHit) {
-        misses.push({ sentence: c.sentence, reason: `missing item "${c.expectedItemKeyword}"` });
-      } else if (c.expectedQty !== undefined && Math.abs(itemHit.quantity - c.expectedQty) > 0.01) {
-        misses.push({
-          sentence: c.sentence,
-          reason: `qty expected ${c.expectedQty}, got ${itemHit.quantity}`,
-        });
-      } else {
-        passed += 1;
-      }
+    const result = evaluateSentence(entry, proposals, replyText);
+    if (result.passed) {
+      bucket.passed += 1;
     } else {
-      const exOk = (match.exercise ?? '').toLowerCase().includes(c.expectedItemKeyword);
-      const setsOk = c.expectedQty === undefined || (match.sets?.length ?? 0) === c.expectedQty;
-      if (exOk && setsOk) passed += 1;
-      else
-        misses.push({
-          sentence: c.sentence,
-          reason: `exercise="${match.exercise}" sets=${match.sets?.length ?? 0}`,
-        });
+      misses.push({
+        id: entry.id,
+        type: entry.type,
+        text: entry.text,
+        reason: result.reason ?? 'mismatch',
+      });
     }
   }
 
+  const totalPassed = Object.values(stats).reduce((s, b) => s + b.passed, 0);
+  const totalCount = Object.values(stats).reduce((s, b) => s + b.total, 0);
   const avgMs = Math.round(latencies.reduce((a, b) => a + b, 0) / Math.max(1, latencies.length));
-  console.log(`Mode: ${isLocal ? 'LOCAL_PARSER' : 'LIVE_WORKER'}`);
-  console.log(
-    `Passed: ${passed}/${EVAL_CASES.length} (${Math.round((passed / EVAL_CASES.length) * 100)}%)`,
-  );
+
+  console.log(`Mode: ${isLocal ? 'LOCAL_PARSER' : 'LIVE_WORKER'} | File: ${filePath}`);
+  console.log(`Overall: ${totalPassed}/${totalCount} (${Math.round((totalPassed / Math.max(1, totalCount)) * 100)}%)`);
+  for (const [type, b] of Object.entries(stats)) {
+    if (b.total === 0) continue;
+    console.log(`  ${type}: ${b.passed}/${b.total} (${Math.round((b.passed / b.total) * 100)}%)`);
+  }
   console.log(`Requests: ${requests}, Avg latency: ${avgMs} ms`);
   if (misses.length > 0) {
-    console.log('Misses:');
-    for (const m of misses) console.log(`  - "${m.sentence}" => ${m.reason}`);
+    console.log(`Misses (${misses.length}):`);
+    for (const m of misses) {
+      console.log(`  [#${m.id} ${m.type}] "${m.text}" => ${m.reason}`);
+    }
   }
 }
 
