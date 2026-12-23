@@ -120,6 +120,7 @@ const GeminiRawPayloadSchema = z.object({
               .array(
                 z.object({
                   text: z.string().optional(),
+                  thought: z.boolean().optional(),
                 }),
               )
               .optional(),
@@ -129,6 +130,32 @@ const GeminiRawPayloadSchema = z.object({
     )
     .optional(),
 });
+
+function isGemini3Model(model: string): boolean {
+  return /^gemini-3/i.test(model.trim());
+}
+
+function buildGeminiGenerationConfig(model: string): Record<string, unknown> {
+  // Gemini 3.x / Flash-Lite ignores custom temperature/topP/topK and rejects
+  // frequencyPenalty/presencePenalty. Use thinkingLevel: 'MINIMAL' for fast JSON extraction.
+  if (isGemini3Model(model)) {
+    return {
+      responseMimeType: 'application/json',
+      thinkingConfig: {
+        thinkingLevel: 'MINIMAL',
+      },
+    };
+  }
+  return {
+    responseMimeType: 'application/json',
+  };
+}
+
+function extractNonThoughtText(payload: z.infer<typeof GeminiRawPayloadSchema>): string {
+  const parts = payload.candidates?.[0]?.content?.parts ?? [];
+  const answerPart = [...parts].reverse().find((p) => !p.thought && typeof p.text === 'string');
+  return answerPart?.text?.trim() ?? '';
+}
 
 /**
  * Strips prompt-injection characters and restricts cuisineHint to short safe labels.
@@ -507,9 +534,7 @@ export class GeminiAiProvider implements AiProvider {
             ],
           },
         ],
-        generationConfig: {
-          responseMimeType: 'application/json',
-        },
+        generationConfig: buildGeminiGenerationConfig(this.model),
       }),
     });
 
@@ -518,7 +543,7 @@ export class GeminiAiProvider implements AiProvider {
     }
 
     const rawPayload = GeminiRawPayloadSchema.parse(await response.json());
-    const text = rawPayload.candidates?.[0]?.content?.parts?.[0]?.text;
+    const text = extractNonThoughtText(rawPayload);
     if (!text) {
       throw new Error('Gemini vision response missing text content');
     }
@@ -565,9 +590,7 @@ export class GeminiAiProvider implements AiProvider {
             parts: [{ text: untrustedWrappedMessage }],
           },
         ],
-        generationConfig: {
-          responseMimeType: 'application/json',
-        },
+        generationConfig: buildGeminiGenerationConfig(this.model),
       }),
     });
 
@@ -576,7 +599,7 @@ export class GeminiAiProvider implements AiProvider {
     }
 
     const rawPayload = GeminiRawPayloadSchema.parse(await response.json());
-    const rawText = rawPayload.candidates?.[0]?.content?.parts?.[0]?.text?.trim() ?? '';
+    const rawText = extractNonThoughtText(rawPayload);
 
     try {
       const cleaned = rawText.replace(/```json|```/g, '').trim();
@@ -602,7 +625,7 @@ export function createAiProvider(env?: {
   AI_API_KEY?: string;
 }): AiProvider {
   if (env?.AI_PROVIDER === 'gemini' && env.AI_API_KEY) {
-    return new GeminiAiProvider(env.AI_API_KEY, env.AI_MODEL || 'gemini-1.5-flash');
+    return new GeminiAiProvider(env.AI_API_KEY, env.AI_MODEL || 'gemini-3.5-flash-lite');
   }
   return new MockAiProvider();
 }

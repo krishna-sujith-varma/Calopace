@@ -105,3 +105,17 @@
 - **Owner Verification:** From your own PowerShell terminal, you can list the exact models enabled for your key with:
   `(Invoke-RestMethod "https://generativelanguage.googleapis.com/v1beta/models?key=$env:AI_API_KEY").models | Select-Object name, displayName`
 - **Consequences:** The Worker uses a supported Flash-class model once redeployed with `npx wrangler deploy --env dev`. The free Gemini key remains strictly development-only.
+
+---
+
+## ADR-011: Upgrade `AI_MODEL` to `gemini-3.5-flash-lite` & Align Gemini 3.x Request Format
+
+- **Status:** Accepted
+- **Context:** `gemini-2.5-flash` is being deprecated and replaced by Google's `gemini-3.5-flash-lite` for low-latency, high-throughput structured JSON extraction.
+- **Gemini 3.x / Flash-Lite Request Format Changes:**
+  - Use `thinkingConfig: { thinkingLevel: 'MINIMAL' }` instead of legacy integer `thinkingBudget` (sending both triggers HTTP 400).
+  - Omit custom `temperature`, `topP`, and `topK` (ignored by `gemini-3.5-flash-lite`) and omit `frequencyPenalty`/`presencePenalty` (rejected with an error).
+  - Keep `systemInstruction`, `responseMimeType: 'application/json'`, and ensure `contents` always ends with `role: 'user'`.
+  - Skip any response parts marked `thought: true` when extracting JSON text.
+- **Decision:** Set `AI_MODEL = "gemini-3.5-flash-lite"` in `workers/api/wrangler.toml` and update `GeminiAiProvider` in `workers/api/src/providers/ai.ts` with matching mocked unit tests in `workers/api/src/__tests__/gemini-provider.test.ts`.
+- **Consequences:** Lower cost and latency, full compatibility with Gemini 3.x API rules, and strict Zod rejection of any calorie/macro fields inside proposals. Redeploy with `npx wrangler deploy --env dev`.
