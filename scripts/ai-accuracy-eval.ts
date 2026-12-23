@@ -62,7 +62,9 @@ async function signInWithTestCredentials(): Promise<string | null> {
       body: JSON.stringify({ email, password }),
     });
     if (!res.ok) {
-      console.error(`FAIL: Test user sign-in returned HTTP ${res.status} (credentials not printed)`);
+      console.error(
+        `FAIL: Test user sign-in returned HTTP ${res.status} (credentials not printed)`,
+      );
       return null;
     }
     const json = (await res.json()) as { access_token?: string };
@@ -111,7 +113,10 @@ function evaluateSentence(
     const foodProposals = proposals.filter((p) => p.type === 'log_food');
     const allItems = foodProposals.flatMap((p) => p.items ?? []);
     if (allItems.length === 0) {
-      return { passed: false, reason: `expected food items, got none (${JSON.stringify(proposals)})` };
+      return {
+        passed: false,
+        reason: `expected food items, got none (${JSON.stringify(proposals)})`,
+      };
     }
     const expects = entry.expect ?? [];
     for (const exp of expects) {
@@ -154,15 +159,24 @@ function evaluateSentence(
       reason: `expected workout proposal, got ${JSON.stringify(proposals)}`,
     };
   }
-  const expects = entry.expect ?? [];
+  const rawExpect = entry.expect as unknown;
+  const expects: UnseenExpectItem[] = Array.isArray(rawExpect)
+    ? rawExpect
+    : rawExpect && typeof rawExpect === 'object'
+      ? [rawExpect as UnseenExpectItem]
+      : [];
   for (const exp of expects) {
-    const matched = workoutProposals.find((w) =>
-      exp.name_any.some((kw) => (w.exercise ?? '').toLowerCase().includes(kw.toLowerCase())),
-    );
+    const keywords = Array.isArray(exp.name_any) ? exp.name_any : [];
+    const matched =
+      keywords.length > 0
+        ? workoutProposals.find((w) =>
+            keywords.some((kw) => (w.exercise ?? '').toLowerCase().includes(kw.toLowerCase())),
+          )
+        : workoutProposals[0];
     if (!matched) {
       return {
         passed: false,
-        reason: `missing exercise matching [${exp.name_any.join('|')}]; got ${JSON.stringify(workoutProposals)}`,
+        reason: `missing exercise matching [${keywords.join('|')}]; got ${JSON.stringify(workoutProposals)}`,
       };
     }
     const sets = matched.sets ?? [];
@@ -302,7 +316,9 @@ async function run() {
   const avgMs = Math.round(latencies.reduce((a, b) => a + b, 0) / Math.max(1, latencies.length));
 
   console.log(`Mode: ${isLocal ? 'LOCAL_PARSER' : 'LIVE_WORKER'} | File: ${filePath}`);
-  console.log(`Overall: ${totalPassed}/${totalCount} (${Math.round((totalPassed / Math.max(1, totalCount)) * 100)}%)`);
+  console.log(
+    `Overall: ${totalPassed}/${totalCount} (${Math.round((totalPassed / Math.max(1, totalCount)) * 100)}%)`,
+  );
   for (const [type, b] of Object.entries(stats)) {
     if (b.total === 0) continue;
     console.log(`  ${type}: ${b.passed}/${b.total} (${Math.round((b.passed / b.total) * 100)}%)`);

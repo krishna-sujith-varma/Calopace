@@ -273,6 +273,67 @@ function tryExtractWorkout(clause: string): CoachLogWorkoutProposal | null {
     };
   }
 
+  // Pattern 1b: "<exercise> <weight> kg [for] <reps> reps[,] <sets> sets"
+  m = trimmed.match(
+    /^([a-z][a-z\s-]{2,50}?)\s+(?:at\s+|with\s+)?(\d+(?:\.\d+)?)\s*kg\s+(?:for\s+)?(\d+)\s*reps?,?\s+(\d+)\s*sets?$/i,
+  );
+  if (m) {
+    const exercise = m[1]!.trim();
+    const weightKg = Number.parseFloat(m[2]!);
+    const reps = Math.min(200, Math.max(1, Number.parseInt(m[3]!, 10)));
+    const setsCount = Math.min(20, Math.max(1, Number.parseInt(m[4]!, 10)));
+    return {
+      type: 'log_workout',
+      exercise,
+      sets: Array.from({ length: setsCount }, () => ({ reps, weightKg })),
+    };
+  }
+
+  // Pattern 1c: "<exercise> <weight> kg x <reps> x <sets>"
+  m = trimmed.match(
+    /^([a-z][a-z\s-]{2,50}?)\s+(?:at\s+|with\s+)?(\d+(?:\.\d+)?)\s*kg\s*[x×]\s*(\d+)\s*[x×]\s*(\d+)$/i,
+  );
+  if (m) {
+    const exercise = m[1]!.trim();
+    const weightKg = Number.parseFloat(m[2]!);
+    const reps = Math.min(200, Math.max(1, Number.parseInt(m[3]!, 10)));
+    const setsCount = Math.min(20, Math.max(1, Number.parseInt(m[4]!, 10)));
+    return {
+      type: 'log_workout',
+      exercise,
+      sets: Array.from({ length: setsCount }, () => ({ reps, weightKg })),
+    };
+  }
+
+  // Pattern 4b: timed sets "<exercise> <sets> sets of <duration> sec/seconds/s"
+  m = trimmed.match(
+    /^([a-z][a-z\s-]{2,50}?)\s+(\d+)\s*sets?\s*(?:of\s*)?(\d+)\s*(?:seconds?|secs?|s)$/i,
+  );
+  if (m) {
+    const exercise = m[1]!.trim();
+    const setsCount = Math.min(20, Math.max(1, Number.parseInt(m[2]!, 10)));
+    const seconds = Math.min(200, Math.max(1, Number.parseInt(m[3]!, 10)));
+    return {
+      type: 'log_workout',
+      exercise,
+      sets: Array.from({ length: setsCount }, () => ({ reps: seconds, weightKg: 0 })),
+    };
+  }
+
+  // Pattern 5: cardio duration "<verb> [distance] [in/for] <N> min/minutes"
+  m = trimmed.match(
+    /^(ran|run|running|jogged|jog|jogging|walked|walk|walking|cycled|cycling|bike|biking|swam|swim|swimming)\b.*?\b(\d+)\s*(?:minutes?|mins?)\b/i,
+  );
+  if (m) {
+    const exercise = m[1]!.toLowerCase();
+    const minutes = Math.min(200, Math.max(1, Number.parseInt(m[2]!, 10)));
+    return {
+      type: 'log_workout',
+      exercise,
+      sets: [{ reps: minutes, weightKg: 0 }],
+    };
+  }
+
   // Pattern 2: "<exercise> <sets> sets of <reps> at <weight> kg" or "<sets>x<reps> <exercise> <weight>kg"
   m = trimmed.match(
     /^([a-z][a-z\s-]{2,50}?)\s+(\d+)\s*(?:sets?\s*(?:of\s*)?|x|×)\s*(\d+)\s*(?:reps?)?\s*(?:at|with|@)\s*(\d+(?:\.\d+)?)\s*kg$/i,
@@ -323,18 +384,20 @@ function tryExtractWorkout(clause: string): CoachLogWorkoutProposal | null {
   return null;
 }
 
-function parseFoodClause(rawClause: string): CoachFoodItem | null {
+function parseFoodClause(rawClause: string, allowBareNoun = false): CoachFoodItem | null {
   const cleaned = rawClause
     .replace(/^(?:i\s+)?(?:had|ate|eat|drank|logged|log|add)\s+/i, '')
     .replace(
       /\b(?:for|at|during|in)\s+(?:my\s+)?(?:breakfast|lunch|dinner|snack|morning|evening)\b/gi,
       '',
     )
+    .replace(/\b(?:dry\s+weight|no\s+sugar|without\s+sugar)\b/gi, '')
+    .replace(/\s+/g, ' ')
     .trim();
 
   if (!cleaned) return null;
 
-  // Handle compact quantity+unit e.g. "150g paneer" or "250ml chaas" or "1.5 katori dal"
+  // Handle compact quantity+unit e.g. "150g paneer" or "250ml chaas"
   const compactMatch = cleaned.match(/^(\d+(?:\.\d+)?)\s*(g|grams?|kg|ml|oz)\s+(?:of\s+)?(.+)$/i);
   if (compactMatch) {
     const qty = Number.parseFloat(compactMatch[1]!);
@@ -342,6 +405,40 @@ function parseFoodClause(rawClause: string): CoachFoodItem | null {
     const name = compactMatch[3]!.trim();
     if (qty > 0 && name) {
       return { name, quantity: qty, unit };
+    }
+  }
+
+  // General trailing quantity + unit pattern: "<food> <qty> <unit>" (e.g. "pasta 80 g", "biryani one plate")
+  const numberWordAlternation = Object.keys(NUMBER_WORDS).join('|');
+  const trailingUnitRe = new RegExp(
+    `^(.+?)\\s+(\\d+(?:\\.\\d+)?|${numberWordAlternation})\\s*([a-zA-Z]+)(?:\\s+(?:on|in)\\s+.+)?$`,
+    'i',
+  );
+  const trailingUnitMatch = cleaned.match(trailingUnitRe);
+  if (trailingUnitMatch) {
+    const name = trailingUnitMatch[1]!.trim();
+    const rawQty = trailingUnitMatch[2]!.toLowerCase();
+    const candidateUnit = trailingUnitMatch[3]!.toLowerCase();
+    const qty = /^\d/.test(rawQty) ? Number.parseFloat(rawQty) : (NUMBER_WORDS[rawQty] ?? 0);
+    if (
+      qty > 0 &&
+      name &&
+      (KNOWN_UNITS.has(candidateUnit) ||
+        /^(?:g|grams?|kg|ml|oz|pieces?|pcs?|plates?|glasses?|tbsp|tsp|cups?|bowls?|katoris?|slices?)$/.test(
+          candidateUnit,
+        ))
+    ) {
+      return { name, quantity: qty, unit: candidateUnit };
+    }
+  }
+
+  // General trailing bare quantity: "<food> <qty>" (e.g. "dosa 2")
+  const trailingBareQtyMatch = cleaned.match(/^([a-zA-Z][a-zA-Z\s'-]+?)\s+(\d+(?:\.\d+)?)$/);
+  if (trailingBareQtyMatch) {
+    const name = trailingBareQtyMatch[1]!.trim();
+    const qty = Number.parseFloat(trailingBareQtyMatch[2]!);
+    if (qty > 0 && name) {
+      return { name, quantity: qty, unit: 'serving' };
     }
   }
 
@@ -357,6 +454,8 @@ function parseFoodClause(rawClause: string): CoachFoodItem | null {
   } else if (firstLower in NUMBER_WORDS) {
     quantity = NUMBER_WORDS[firstLower]!;
     idx = 1;
+  } else if (allowBareNoun) {
+    return { name: cleaned, quantity: 1, unit: 'serving' };
   } else {
     // Require either an explicit quantity or an explicit log verb in sentence
     return null;
@@ -394,28 +493,49 @@ function parseFoodClause(rawClause: string): CoachFoodItem | null {
   return { name, quantity, unit };
 }
 
+const NON_LOG_CHAT_RE =
+  /^(?:hi|hello|hey|yo|namaste|good\s+(?:morning|afternoon|evening|night)|thanks?|thank\s+you|thx|ok(?:ay)?|cool|great|awesome|bye|goodbye|what|how|when|why|where|who|which|should\s+i|can\s+i|could\s+you|would\s+you|help|suggest|recommend|tell\s+me|explain|is\s+it|are\s+there|i\s+feel\b|i'?m\s+feeling\b|i\s+am\s+feeling\b|i\s+am\s+(?:tired|sore|hungry|full|sleepy|stressed|bored|happy|sad|sick|busy)|i'?m\s+(?:tired|sore|hungry|full|sleepy|stressed|bored|happy|sad|sick|busy))/i;
+
 /** Deterministic parser used by MockAiProvider to extract WHAT & HOW MUCH (zero nutrition math). */
 export function extractEasyLogProposals(message: string): CoachProposal[] {
-  const workoutMatch = tryExtractWorkout(message.replace(/^(?:i\s+)?(?:did|logged|log)\s+/i, ''));
+  const trimmed = message.trim();
+  if (!trimmed || NON_LOG_CHAT_RE.test(trimmed) || trimmed.endsWith('?')) {
+    return [];
+  }
+
+  const workoutMatch = tryExtractWorkout(trimmed.replace(/^(?:i\s+)?(?:did|logged|log)\s+/i, ''));
   if (workoutMatch) {
     return [workoutMatch];
   }
 
-  const mealType = detectMealType(message);
-  const body = message
+  const mealType = detectMealType(trimmed);
+  const body = trimmed
     .replace(/^(?:i\s+)?(?:just\s+)?(?:had|ate|drank|logged|log|add)\s+/i, '')
     .replace(/[.;!?]+$/g, '');
 
   const clauses = body
-    .split(/\s*(?:,|&|\band\b|\bwith\b|\+)\s*/i)
+    .split(/\s*(?:,|&|\band\b|\bwith\b|\bon\b|\+)\s*/i)
     .map((c) => c.trim())
     .filter(Boolean);
 
   const items: CoachFoodItem[] = [];
   for (const clause of clauses) {
-    const parsed = parseFoodClause(clause);
+    const parsed = parseFoodClause(clause, false);
     if (parsed) {
       items.push(parsed);
+    }
+  }
+
+  // If the sentence has at least one quantified food item OR is a short 1-3 word meal phrase,
+  // allow bare companion clauses (e.g. "with sambar", "and chai", "dal chawal").
+  const isShortMealPhrase = clauses.length <= 2 && body.split(/\s+/).length <= 5;
+  if (items.length > 0 || isShortMealPhrase) {
+    items.length = 0;
+    for (const clause of clauses) {
+      const parsed = parseFoodClause(clause, true);
+      if (parsed) {
+        items.push(parsed);
+      }
     }
   }
 

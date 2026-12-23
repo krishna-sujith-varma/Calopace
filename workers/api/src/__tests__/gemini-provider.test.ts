@@ -80,32 +80,33 @@ describe('GeminiAiProvider (gemini-3.5-flash-lite request contract)', () => {
   it('rejects strict-schema violations (calories inside proposal) and falls back with empty proposals', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () =>
-        new Response(
-          JSON.stringify({
-            candidates: [
-              {
-                content: {
-                  parts: [
-                    {
-                      text: JSON.stringify({
-                        reply: 'Here you go.',
-                        proposals: [
-                          {
-                            type: 'log_food',
-                            mealType: 'dinner',
-                            items: [{ name: 'roti', quantity: 2, unit: 'piece', calories: 200 }],
-                          },
-                        ],
-                      }),
-                    },
-                  ],
+      vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify({
+              candidates: [
+                {
+                  content: {
+                    parts: [
+                      {
+                        text: JSON.stringify({
+                          reply: 'Here you go.',
+                          proposals: [
+                            {
+                              type: 'log_food',
+                              mealType: 'dinner',
+                              items: [{ name: 'roti', quantity: 2, unit: 'piece', calories: 200 }],
+                            },
+                          ],
+                        }),
+                      },
+                    ],
+                  },
                 },
-              },
-            ],
-          }),
-          { status: 200, headers: { 'Content-Type': 'application/json' } },
-        ),
+              ],
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
+          ),
       ),
     );
 
