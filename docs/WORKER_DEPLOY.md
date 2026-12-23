@@ -6,6 +6,20 @@ This guide walks you step-by-step through deploying `calopace-api-dev` to Cloudf
 
 ---
 
+## 0. What gets deployed (current config, 2026-12-23)
+
+| Setting                              | Value                                                                                                                                                                                                     | Where                       |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
+| Model                                | `gemini-3.5-flash-lite` (Gemini 3.x request format, `thinkingLevel: MINIMAL`)                                                                                                                             | `workers/api/wrangler.toml` |
+| Dev quotas                           | 3 photo scans/week · **200 coach messages/day**                                                                                                                                                           | `[env.dev.vars]`            |
+| Production quotas (not deployed yet) | 3 scans/week · 5 coach messages/day                                                                                                                                                                       | `[env.production.vars]`     |
+| Auth                                 | Supabase JWT verified via **JWKS fetched automatically from `SUPABASE_URL`** — no extra secret needed. `SUPABASE_JWT_SECRET` is only an optional HS256 fallback.                                          | `workers/api/src/index.ts`  |
+| Rate limiting                        | Uses a Cloudflare **Rate Limiting binding** named `RATE_LIMITER` if present; degrades gracefully without it (plain per-window limits remain). Optional: add `[ratelimits]` / binding via dashboard later. | `workers/api/src/index.ts`  |
+
+After deploying, verify the app side with the coach steps in `docs/PHONE_CHECKLIST_COMBINED.md` (section H, steps 101–110).
+
+---
+
 ## 1. Create a free Cloudflare account
 
 1. Go to [dash.cloudflare.com/sign-up](https://dash.cloudflare.com/sign-up).
@@ -103,12 +117,14 @@ Press `Ctrl+C` to stop tailing logs. Logs should only show method, path, status 
 
 ## 7. Run the smoke test
 
-Set environment variables in PowerShell (do NOT commit them):
+Set environment variables in PowerShell (do NOT commit them). The script can sign in a test user by itself with `TEST_EMAIL` / `TEST_PASSWORD`, or you can hand it a `TEST_USER_JWT` instead:
 
 ```powershell
 $env:WORKER_URL = "https://calopace-api-dev.<your-subdomain>.workers.dev"
-$env:TEST_USER_JWT = "<short-lived access token for a test user>"
+$env:SUPABASE_URL = "<your DEV project URL>"
 $env:SUPABASE_ANON_KEY = "<your public anon key>"
+$env:TEST_EMAIL = "<an existing DEV test account email>"
+$env:TEST_PASSWORD = "<that account's password>"
 pnpm tsx scripts/worker-smoke.ts
 ```
 
