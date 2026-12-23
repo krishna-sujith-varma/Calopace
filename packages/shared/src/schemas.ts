@@ -51,7 +51,7 @@ export const FoodLogInputSchema = z.object({
   proteinG: z.number().nonnegative(),
   carbsG: z.number().nonnegative(),
   fatG: z.number().nonnegative(),
-  method: z.enum(['manual', 'barcode', 'photo', 'quick_add']),
+  method: z.enum(['manual', 'barcode', 'photo', 'quick_add', 'ai_coach']),
 });
 
 export type FoodLogInput = z.infer<typeof FoodLogInputSchema>;
@@ -68,6 +68,41 @@ export const StepLogInputSchema = z.object({
   day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   steps: z.number().nonnegative(),
   source: z.enum(['health_connect', 'healthkit', 'manual']),
+});
+
+export const CardioLogInputSchema = z.object({
+  id: z.string().uuid(),
+  day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  activityType: z.enum([
+    'walking',
+    'running',
+    'treadmill',
+    'cycling',
+    'swimming',
+    'rowing',
+    'elliptical',
+    'stair_climber',
+    'jump_rope',
+    'hiking',
+    'hiit',
+    'yoga',
+    'pilates',
+    'dance',
+    'zumba',
+    'martial_arts',
+    'football',
+    'cricket',
+    'badminton',
+    'basketball',
+    'tennis',
+    'sports',
+    'strength',
+    'other',
+  ]),
+  durationMinutes: z.number().int().positive().max(1440),
+  distanceKm: z.number().nonnegative().max(500).nullable().optional(),
+  estimatedCalories: z.number().int().nonnegative().max(10000),
+  notes: z.string().max(400).nullable().optional(),
 });
 
 export type StepLogInput = z.infer<typeof StepLogInputSchema>;

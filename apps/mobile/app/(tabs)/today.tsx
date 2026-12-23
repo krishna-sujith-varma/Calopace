@@ -1,5 +1,14 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Alert } from 'react-native';
+import {
+  Modal,
+  Alert,
+  PixelRatio,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+  useWindowDimensions,
+} from 'react-native';
 import { useRouter } from 'expo-router';
 import {
   Zap,
@@ -10,23 +19,65 @@ import {
   Wheat,
   Droplets,
   Plus,
+  X,
 } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
 import { useTheme } from '../../src/theme';
 import { GlassSurface } from '../../src/components/glass';
 import {
   CalorieArcGauge,
+  CircularAddButton,
   Screen,
-  WeekAdherenceStrip,
   QuickLogModal,
+  SyncStatusPill,
 } from '../../src/components/ui';
+import {
+  computeStepsOverview,
+  evaluateWeighInDue,
+  getStepGoalForActivityLevel,
+  type ActivityLevel,
+} from '@calopace/engine';
+import {
+  ManualStepsModal,
+  StepsRationaleModal,
+  WhyZeroStepsModal,
+} from '../../src/components/StepsModals';
+import {
+  formatLastSyncedLabel,
+  hasStepsReadPermission,
+  openHealthStepsSettings,
+  requestStepsAccess,
+  saveManualSteps,
+  syncLast30DaysSteps,
+} from '../../src/lib/stepsService';
+import { DayHistoryStrip } from '../../src/components/ui/DayHistoryStrip';
+import { DailyCheckinCard } from '../../src/components/ui/DailyCheckinCard';
+import { QuickWeightSheet } from '../../src/components/ui/QuickWeightSheet';
 import { useTodayStore } from '../../src/stores/todayStore';
 import { useAuthStore } from '../../src/stores/authStore';
-import { useWorkoutStore } from '../../src/stores/userActivityStores';
+import { useProgressStore, useWorkoutStore } from '../../src/stores/userActivityStores';
+import { getLocalDayString } from '../../src/lib/syncTypes';
+import {
+  getWeighInReminderLocalMeta,
+  skipWeighInThisCycle,
+  snoozeWeighInReminder,
+} from '../../src/lib/weighInReminders';
+import {
+  getDisplayNameOffline,
+  loadAllUserActivityFromLocalDb,
+  logWaterOffline,
+  logWeightOffline,
+  skipDailyCheckinOffline,
+  submitDailyCheckinOffline,
+  undoDailyCheckinCalorieFlexOffline,
+} from '../../src/lib/syncEngine';
 
 export default function TodayScreen() {
   const router = useRouter();
   const { colors, radius, spacing, typography, reduceMotion } = useTheme();
+  const { width } = useWindowDimensions();
+  const fontScale = PixelRatio.getFontScale();
+  const wrapTilesAtScale = fontScale >= 1.6 && width < 480;
   const {
     caloriesLogged,
     calorieTarget,
@@ -44,14 +95,93 @@ export default function TodayScreen() {
     quickLogOpen,
     setQuickLogOpen,
     logWater,
+    selectedDateKey,
+    dailyCheckins,
   } = useTodayStore();
 
-  const { user, consents, sensitiveMode, allowsCalorieTargets, allowsWeightTargets, streakDays } =
-    useAuthStore();
+  const {
+    user,
+    profile,
+    consents,
+    sensitiveMode,
+    allowsCalorieTargets,
+    allowsWeightTargets,
+    streakDays,
+  } = useAuthStore();
   const { completedSets } = useWorkoutStore();
-  const hideCalorieMetrics = sensitiveMode || !allowsCalorieTargets;
+  const { weightEntries, stepEntries, stepsLastSyncedAt } = useProgressStore();
+  const hideCalorieMetrics = sensitiveMode || !allowsCalorieTargets || calorieTarget === null;
+  const hideWeightMetrics =
+    sensitiveMode || !allowsWeightTargets || Boolean(profile?.eating_disorder_history);
+  const [weightSheetOpen, setWeightSheetOpen] = React.useState(false);
+  const [weighInSkippedDate, setWeighInSkippedDate] = React.useState<string | null>(null);
+  const [weighInSnoozedUntil, setWeighInSnoozedUntil] = React.useState<string | null>(null);
+  const [savedLocalDisplayName, setSavedLocalDisplayName] = React.useState<string | null>(null);
+  const [nutritionSheetMetric, setNutritionSheetMetric] = React.useState<
+    'Calories' | 'Carbs' | 'Fat' | 'Protein' | null
+  >(null);
+  const [stepsRationaleOpen, setStepsRationaleOpen] = React.useState(false);
+  const [whyZeroStepsOpen, setWhyZeroStepsOpen] = React.useState(false);
+  const [manualStepsOpen, setManualStepsOpen] = React.useState(false);
 
-  const displayName = user?.email ? user.email.split('@')[0] || 'Member' : 'Member';
+  const selectedDayCheckin =
+    dailyCheckins.find((entry) => entry.local_date === selectedDateKey) ?? null;
+  const effectiveCalorieTarget =
+    !hideCalorieMetrics && calorieTarget !== null
+      ? selectedDayCheckin &&
+        !selectedDayCheckin.skipped &&
+        !selectedDayCheckin.calorie_flex_undone &&
+        selectedDayCheckin.adjusted_calories !== null
+        ? selectedDayCheckin.adjusted_calories
+        : calorieTarget
+      : null;
+
+  React.useEffect(() => {
+    if (user?.id) {
+      void loadAllUserActivityFromLocalDb(user.id);
+      void getDisplayNameOffline(user.id).then((name) => setSavedLocalDisplayName(name));
+      void getWeighInReminderLocalMeta(user.id).then((meta) => {
+        setWeighInSkippedDate(meta.skippedForDate);
+        setWeighInSnoozedUntil(meta.snoozedUntilIso);
+      });
+    }
+  }, [user?.id]);
+
+  const nowDate = new Date();
+  const currentTimeHhMm = `${String(nowDate.getHours()).padStart(2, '0')}:${String(nowDate.getMinutes()).padStart(2, '0')}`;
+  const todayLocalKey = getLocalDayString(nowDate);
+  const weighInDue = evaluateWeighInDue({
+    frequency: profile?.weigh_in_frequency ?? 'weekly',
+    weighInDay: profile?.weigh_in_day ?? 1,
+    weighInTime: profile?.weigh_in_time ?? '07:30',
+    currentLocalDate: todayLocalKey,
+    currentTimeHhMm,
+    loggedWeightDates: weightEntries.map((w) => w.day),
+    allowsWeightTargets: !hideWeightMetrics,
+    sensitiveMode,
+    eatingDisorderHistory: Boolean(profile?.eating_disorder_history),
+    skippedForDate: weighInSkippedDate,
+    snoozedUntilIso: weighInSnoozedUntil,
+    nowIso: nowDate.toISOString(),
+  });
+  const latestLoggedWeightKg =
+    weightEntries.length > 0
+      ? weightEntries[weightEntries.length - 1]!.weightKg
+      : (profile?.weight_kg ?? null);
+
+  const rawChosenName =
+    profile?.display_name?.trim() ||
+    (typeof user?.user_metadata?.display_name === 'string'
+      ? user.user_metadata.display_name.trim()
+      : '') ||
+    (typeof user?.user_metadata?.full_name === 'string'
+      ? user.user_metadata.full_name.trim()
+      : '') ||
+    (savedLocalDisplayName ?? '').trim();
+  const cleanFirstWord = rawChosenName ? rawChosenName.split(/\s+/)[0] || '' : '';
+  const displayName = cleanFirstWord
+    ? cleanFirstWord.charAt(0).toUpperCase() + cleanFirstWord.slice(1)
+    : 'Member';
   const initials = displayName.slice(0, 2).toUpperCase() || 'CP';
   const todayLabel = new Date().toLocaleDateString('en-US', {
     weekday: 'long',
@@ -59,18 +189,84 @@ export default function TodayScreen() {
     month: 'short',
   });
 
+  const effectiveStepGoal =
+    stepTarget > 0
+      ? stepTarget
+      : getStepGoalForActivityLevel(profile?.activity_level as ActivityLevel | undefined);
+  const latestWeightForSteps =
+    weightEntries.length > 0
+      ? weightEntries[weightEntries.length - 1]!.weightKg
+      : (profile?.weight_kg ?? null);
+  const stepsSummary = React.useMemo(
+    () =>
+      computeStepsOverview({
+        entries: stepEntries,
+        goal: effectiveStepGoal,
+        referenceDay: selectedDateKey || getLocalDayString(),
+        weightKg: latestWeightForSteps,
+        hideCalories: hideCalorieMetrics,
+      }),
+    [stepEntries, effectiveStepGoal, selectedDateKey, latestWeightForSteps, hideCalorieMetrics],
+  );
+  const displayStepsCount = stepsSummary.todaySource ? stepsSummary.todaySteps : stepCount;
   const stepPercent =
-    stepTarget > 0 ? Math.min(Math.round((stepCount / stepTarget) * 100), 100) : 0;
+    effectiveStepGoal > 0
+      ? Math.min(Math.round((displayStepsCount / effectiveStepGoal) * 100), 100)
+      : 0;
+  const stepsSourceLabel =
+    stepsSummary.todaySource === 'health_connect'
+      ? 'Health Connect'
+      : stepsSummary.todaySource === 'healthkit'
+        ? 'Apple Health'
+        : stepsSummary.todaySource === 'manual'
+          ? 'manual'
+          : null;
+
+  const handleStepsTilePress = async () => {
+    if (!user?.id) return;
+    const granted = await hasStepsReadPermission();
+    if (granted) {
+      setManualStepsOpen(true);
+    } else {
+      setStepsRationaleOpen(true);
+    }
+  };
+
+  const handleConnectSteps = async () => {
+    setStepsRationaleOpen(false);
+    if (!user?.id) return;
+    const perm = await requestStepsAccess();
+    if (perm.granted) {
+      const outcome = await syncLast30DaysSteps({ userId: user.id });
+      if (outcome.status === 'no_data') {
+        setWhyZeroStepsOpen(true);
+      }
+    } else if (perm.status === 'not_installed' || perm.status === 'needs_update') {
+      Alert.alert('Health Connect needed', perm.message, [
+        { text: 'Enter manually', onPress: () => setManualStepsOpen(true) },
+        { text: 'Open Play Store', onPress: () => void openHealthStepsSettings() },
+      ]);
+    } else if (perm.status === 'permission_denied') {
+      Alert.alert('Steps permission denied', perm.message, [
+        { text: 'Enter manually', onPress: () => setManualStepsOpen(true) },
+        { text: 'OK' },
+      ]);
+    } else {
+      setManualStepsOpen(true);
+    }
+  };
   const waterPercent =
     waterTargetMl > 0 ? Math.min(Math.round((waterMl / waterTargetMl) * 100), 100) : 0;
   const carbsPercent =
-    carbsTarget && carbsTarget > 0
+    carbsTarget !== null && carbsTarget > 0
       ? Math.min(Math.round((carbsLogged / carbsTarget) * 100), 100)
       : 0;
   const fatPercent =
-    fatTarget && fatTarget > 0 ? Math.min(Math.round((fatLogged / fatTarget) * 100), 100) : 0;
+    fatTarget !== null && fatTarget > 0
+      ? Math.min(Math.round((fatLogged / fatTarget) * 100), 100)
+      : 0;
   const proteinPercent =
-    proteinTarget && proteinTarget > 0
+    proteinTarget !== null && proteinTarget > 0
       ? Math.min(Math.round((proteinLogged / proteinTarget) * 100), 100)
       : 0;
 
@@ -83,7 +279,11 @@ export default function TodayScreen() {
       return;
     }
     if (!reduceMotion) void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    logWater(250);
+    if (user?.id) {
+      void logWaterOffline(user.id, 250);
+    } else {
+      logWater(250);
+    }
   };
 
   const latestFood = loggedFoods[0] ?? null;
@@ -92,7 +292,7 @@ export default function TodayScreen() {
     <Screen contentContainerStyle={{ paddingBottom: 96 }}>
       {/* Greeting Header */}
       <View style={styles.headerRow}>
-        <View>
+        <View style={styles.headerGreetingCol}>
           <View style={styles.titleRow}>
             <Text style={[typography.headlineLg, { color: colors.textPrimary }]}>
               Hi, {displayName}!
@@ -124,6 +324,9 @@ export default function TodayScreen() {
           <Text style={[typography.bodyMd, { color: colors.textSecondary, marginTop: 2 }]}>
             {todayLabel}
           </Text>
+          <View style={{ marginTop: 6 }}>
+            <SyncStatusPill compact />
+          </View>
         </View>
 
         <TouchableOpacity
@@ -138,7 +341,7 @@ export default function TodayScreen() {
           activeOpacity={0.8}
           onPress={() => router.push('/(tabs)/me')}
           accessibilityRole="button"
-          accessibilityLabel="Open profile settings"
+          accessibilityLabel="Open profile"
         >
           <Text
             style={[typography.labelLg, { color: colors.onPrimaryContainer, fontWeight: '800' }]}
@@ -148,16 +351,116 @@ export default function TodayScreen() {
         </TouchableOpacity>
       </View>
 
-      {/* 7-Day Strip */}
-      <WeekAdherenceStrip />
+      {/* Single 7-Day Interactive History Strip (with Today marked + Calendar jump) */}
+      <DayHistoryStrip />
 
-      {/* Centered 270° Arc Gauge */}
-      <CalorieArcGauge
-        eaten={caloriesLogged}
-        planned={calorieTarget}
-        sensitiveMode={sensitiveMode}
-        allowsCalorieTargets={allowsCalorieTargets}
-      />
+      {/* Daily Check-in Card (only when viewing today!) */}
+      {selectedDateKey === todayLocalKey && (
+        <DailyCheckinCard
+          checkin={selectedDayCheckin}
+          hideCalorieMetrics={hideCalorieMetrics}
+          onSubmit={async (values) => {
+            if (!user?.id) return;
+            await submitDailyCheckinOffline({
+              userId: user.id,
+              localDate: selectedDateKey,
+              ...values,
+            });
+          }}
+          onSkip={async () => {
+            if (!user?.id) return;
+            await skipDailyCheckinOffline(user.id, selectedDateKey);
+          }}
+          onUndoCalorieFlex={async () => {
+            if (!user?.id) return;
+            await undoDailyCheckinCalorieFlexOffline(user.id, selectedDateKey);
+          }}
+          onReviewWeeklyCheckin={() => router.push('/(tabs)/progress')}
+        />
+      )}
+
+      {/* Quiet Log Weight Card when scheduled weigh-in is due/overdue (hidden for blocked/ED) */}
+      {!hideWeightMetrics && weighInDue.showCard && (
+        <GlassSurface tier="translucent" radius={radius.xl} contentStyle={styles.weighInCard}>
+          <View style={styles.weighInTextCol}>
+            <Text style={[typography.titleMd, { color: colors.textPrimary }]}>Log weight</Text>
+            {weighInDue.message ? (
+              <Text style={[typography.bodyMd, { color: colors.textSecondary }]}>
+                {weighInDue.message}
+              </Text>
+            ) : null}
+          </View>
+          <View style={styles.weighInActionsRow}>
+            <TouchableOpacity
+              onPress={() => setWeightSheetOpen(true)}
+              accessibilityRole="button"
+              accessibilityLabel="Open quick weight log"
+              style={[
+                styles.weighInPrimaryBtn,
+                { backgroundColor: colors.primary, borderRadius: radius.pill },
+              ]}
+            >
+              <Text style={[typography.labelMd, { color: colors.onPrimary, fontWeight: '700' }]}>
+                Log weight
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={() => {
+                if (!user?.id) return;
+                void snoozeWeighInReminder(user.id, 3, {
+                  allowsWeightTargets,
+                  sensitiveMode,
+                  eatingDisorderHistory: Boolean(profile?.eating_disorder_history),
+                }).then((untilIso) => setWeighInSnoozedUntil(untilIso));
+              }}
+              accessibilityRole="button"
+              accessibilityLabel="Snooze weigh-in reminder"
+              style={[
+                styles.weighInSecondaryBtn,
+                { borderColor: colors.outlineVariant, borderRadius: radius.pill },
+              ]}
+            >
+              <Text style={[typography.labelMd, { color: colors.textSecondary }]}>Snooze</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={() => {
+                if (!user?.id) return;
+                void skipWeighInThisCycle(user.id, todayLocalKey).then(() =>
+                  setWeighInSkippedDate(todayLocalKey),
+                );
+              }}
+              accessibilityRole="button"
+              accessibilityLabel="Skip weigh-in this time"
+              style={[
+                styles.weighInSecondaryBtn,
+                { borderColor: colors.outlineVariant, borderRadius: radius.pill },
+              ]}
+            >
+              <Text style={[typography.labelMd, { color: colors.textSecondary }]}>
+                Skip this time
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </GlassSurface>
+      )}
+
+      {/* Centered 270° Arc Gauge (tap to see items behind total) */}
+      <TouchableOpacity
+        disabled={hideCalorieMetrics}
+        activeOpacity={hideCalorieMetrics ? 1 : 0.85}
+        accessibilityRole={hideCalorieMetrics ? undefined : 'button'}
+        accessibilityLabel={
+          hideCalorieMetrics ? undefined : 'View logged foods behind calorie total'
+        }
+        onPress={() => setNutritionSheetMetric('Calories')}
+      >
+        <CalorieArcGauge
+          eaten={caloriesLogged}
+          planned={effectiveCalorieTarget}
+          sensitiveMode={sensitiveMode}
+          allowsCalorieTargets={allowsCalorieTargets}
+        />
+      </TouchableOpacity>
 
       {/* 3-Column Macro Glass Tiles (completely omitted when Sensitive Mode or Blocked) */}
       {!hideCalorieMetrics && (
@@ -166,7 +469,10 @@ export default function TodayScreen() {
             {
               label: 'Carbs',
               pct: carbsPercent,
-              val: `${Math.round(carbsLogged)} / ${carbsTarget ?? 0}g`,
+              val:
+                carbsTarget !== null
+                  ? `${Math.round(carbsLogged)} / ${carbsTarget}g`
+                  : `${Math.round(carbsLogged)}g`,
               color: colors.macroCarbs,
               bg: colors.macroCarbsBg,
               icon: <Wheat color={colors.macroCarbs} size={14} />,
@@ -174,7 +480,10 @@ export default function TodayScreen() {
             {
               label: 'Fat',
               pct: fatPercent,
-              val: `${Math.round(fatLogged)} / ${fatTarget ?? 0}g`,
+              val:
+                fatTarget !== null
+                  ? `${Math.round(fatLogged)} / ${fatTarget}g`
+                  : `${Math.round(fatLogged)}g`,
               color: colors.macroFat,
               bg: colors.macroFatBg,
               icon: <Droplets color={colors.macroFat} size={14} />,
@@ -182,47 +491,56 @@ export default function TodayScreen() {
             {
               label: 'Protein',
               pct: proteinPercent,
-              val: `${Math.round(proteinLogged)} / ${proteinTarget ?? 0}g`,
+              val:
+                proteinTarget !== null
+                  ? `${Math.round(proteinLogged)} / ${proteinTarget}g`
+                  : `${Math.round(proteinLogged)}g`,
               color: colors.macroProtein,
               bg: colors.macroProteinBg,
               icon: <Dumbbell color={colors.macroProtein} size={14} />,
             },
           ].map((tile) => (
-            <GlassSurface
+            <TouchableOpacity
               key={tile.label}
-              tier="translucent"
-              radius={radius.xl}
-              style={styles.flex1}
+              activeOpacity={0.85}
+              accessibilityRole="button"
+              accessibilityLabel={`View foods contributing to ${tile.label}`}
+              onPress={() => setNutritionSheetMetric(tile.label as 'Carbs' | 'Fat' | 'Protein')}
+              style={wrapTilesAtScale ? styles.macroTileWrapped : styles.flex1}
             >
-              <View style={styles.macroTileHeader}>
-                <View style={[styles.macroIconBox, { backgroundColor: tile.bg }]}>{tile.icon}</View>
-                <Text
-                  style={[typography.labelMd, { color: colors.textPrimary, fontWeight: '600' }]}
-                >
-                  {tile.label}
-                </Text>
-              </View>
-              <View
-                style={[
-                  styles.macroTrack,
-                  { backgroundColor: colors.surfaceHigh, borderRadius: radius.pill },
-                ]}
-              >
+              <GlassSurface tier="translucent" radius={radius.xl}>
+                <View style={styles.macroTileHeader}>
+                  <View style={[styles.macroIconBox, { backgroundColor: tile.bg }]}>
+                    {tile.icon}
+                  </View>
+                  <Text
+                    style={[typography.labelMd, { color: colors.textPrimary, fontWeight: '600' }]}
+                  >
+                    {tile.label}
+                  </Text>
+                </View>
                 <View
                   style={[
-                    styles.macroFill,
-                    {
-                      width: `${tile.pct}%`,
-                      backgroundColor: tile.color,
-                      borderRadius: radius.pill,
-                    },
+                    styles.macroTrack,
+                    { backgroundColor: colors.surfaceHigh, borderRadius: radius.pill },
                   ]}
-                />
-              </View>
-              <Text style={[typography.labelSm, styles.tabular, { color: colors.textSecondary }]}>
-                {tile.val}
-              </Text>
-            </GlassSurface>
+                >
+                  <View
+                    style={[
+                      styles.macroFill,
+                      {
+                        width: `${tile.pct}%`,
+                        backgroundColor: tile.color,
+                        borderRadius: radius.pill,
+                      },
+                    ]}
+                  />
+                </View>
+                <Text style={[typography.labelSm, styles.tabular, { color: colors.textSecondary }]}>
+                  {tile.val}
+                </Text>
+              </GlassSurface>
+            </TouchableOpacity>
           ))}
         </View>
       )}
@@ -256,11 +574,10 @@ export default function TodayScreen() {
       <View style={{ gap: spacing.sm }}>
         <View style={styles.sectionHeaderRow}>
           <Text style={[typography.titleMd, { color: colors.textPrimary }]}>Today's Meals</Text>
-          <TouchableOpacity onPress={() => router.push('/(tabs)/food')}>
-            <Text style={[typography.labelMd, { color: colors.primary, fontWeight: '600' }]}>
-              Log meal
-            </Text>
-          </TouchableOpacity>
+          <CircularAddButton
+            onPress={() => router.push('/(tabs)/food')}
+            accessibilityLabel="Log meal"
+          />
         </View>
 
         <GlassSurface tier="translucent" radius={radius.xl} contentStyle={styles.comingUpContent}>
@@ -314,48 +631,77 @@ export default function TodayScreen() {
       </View>
 
       {/* Steps & Water Grid */}
-      <View style={[styles.macroTilesRow, { gap: spacing.gutter12 }]}>
-        <GlassSurface tier="translucent" radius={radius.xl} style={styles.flex1}>
-          <View style={styles.halfHeader}>
-            <Text style={[typography.labelMd, { color: colors.textSecondary }]}>Steps</Text>
-            <View
-              style={[
-                styles.pillBadge,
-                { backgroundColor: colors.overlayPill, borderRadius: radius.pill },
-              ]}
-            >
-              <Text style={[typography.labelSm, styles.tabular, { color: colors.primary }]}>
-                {stepPercent}%
+      <View
+        style={[
+          styles.macroTilesRow,
+          wrapTilesAtScale && styles.verticalStack,
+          { gap: spacing.gutter12 },
+        ]}
+      >
+        <TouchableOpacity
+          activeOpacity={0.85}
+          onPress={() => void handleStepsTilePress()}
+          accessibilityRole="button"
+          accessibilityLabel="Steps tile"
+          style={styles.flex1}
+        >
+          <GlassSurface tier="translucent" radius={radius.xl} style={styles.flex1}>
+            <View style={styles.halfHeader}>
+              <Text style={[typography.labelMd, { color: colors.textSecondary }]}>Steps</Text>
+              <View
+                style={[
+                  styles.pillBadge,
+                  { backgroundColor: colors.overlayPill, borderRadius: radius.pill },
+                ]}
+              >
+                <Text style={[typography.labelSm, styles.tabular, { color: colors.primary }]}>
+                  {stepPercent}%
+                </Text>
+              </View>
+            </View>
+            <View style={styles.statLine}>
+              <Text style={[typography.headlineMd, styles.tabular, { color: colors.textPrimary }]}>
+                {displayStepsCount.toLocaleString()}
+              </Text>
+              <Text style={[typography.labelSm, { color: colors.outline }]}>
+                {' '}
+                {effectiveStepGoal > 0 ? `/ ${(effectiveStepGoal / 1000).toFixed(0)}k` : ''}
               </Text>
             </View>
-          </View>
-          <View style={styles.statLine}>
-            <Text style={[typography.headlineMd, styles.tabular, { color: colors.textPrimary }]}>
-              {stepCount.toLocaleString()}
-            </Text>
-            <Text style={[typography.labelSm, { color: colors.outline }]}>
-              {' '}
-              {stepTarget > 0 ? `/ ${(stepTarget / 1000).toFixed(0)}k` : ''}
-            </Text>
-          </View>
-          <View
-            style={[
-              styles.miniTrack,
-              { backgroundColor: colors.surfaceHigh, borderRadius: radius.pill },
-            ]}
-          >
             <View
               style={[
-                styles.miniFill,
-                {
-                  width: `${stepPercent}%`,
-                  backgroundColor: colors.steps,
-                  borderRadius: radius.pill,
-                },
+                styles.miniTrack,
+                { backgroundColor: colors.surfaceHigh, borderRadius: radius.pill },
               ]}
-            />
-          </View>
-        </GlassSurface>
+            >
+              <View
+                style={[
+                  styles.miniFill,
+                  {
+                    width: `${stepPercent}%`,
+                    backgroundColor: colors.steps,
+                    borderRadius: radius.pill,
+                  },
+                ]}
+              />
+            </View>
+            <Text
+              style={[typography.labelSm, { color: colors.outline, marginTop: 4 }]}
+              numberOfLines={1}
+            >
+              {stepsSourceLabel ? `${stepsSourceLabel} · ` : ''}
+              {stepsSummary.streak.currentStreakDays > 0
+                ? `${stepsSummary.streak.currentStreakDays}d streak`
+                : formatLastSyncedLabel(stepsLastSyncedAt)}
+            </Text>
+            {!hideCalorieMetrics && stepsSummary.todayEstimatedCalories !== null && (
+              <Text style={[typography.labelSm, { color: colors.textSecondary }]} numberOfLines={2}>
+                Steps est.: ~{stepsSummary.todayEstimatedCalories} kcal (separate · logged
+                walks/runs are already counted in steps)
+              </Text>
+            )}
+          </GlassSurface>
+        </TouchableOpacity>
 
         <TouchableOpacity activeOpacity={0.85} onPress={handleWaterPress} style={styles.flex1}>
           <GlassSurface tier="translucent" radius={radius.xl} style={styles.flex1}>
@@ -417,7 +763,7 @@ export default function TodayScreen() {
             >
               <Dumbbell color={colors.primary} size={20} />
             </View>
-            <View>
+            <View style={styles.workoutTextCol}>
               <Text style={[typography.titleMd, { color: colors.textPrimary }]}>
                 Strength Training
               </Text>
@@ -470,18 +816,160 @@ export default function TodayScreen() {
         onScanMeal={() => router.push('/(tabs)/food')}
         onSearchFood={() => router.push('/(tabs)/food')}
         onBarcode={() => router.push('/(tabs)/food')}
-        onLogWater={() => logWater(250)}
-        onLogWeight={() => router.push('/(tabs)/progress')}
+        onLogWater={handleWaterPress}
+        onLogWeight={() => {
+          if (!hideWeightMetrics) {
+            setWeightSheetOpen(true);
+          }
+        }}
         onStartWorkout={() => router.push('/(tabs)/train')}
-        allowsWeightTargets={allowsWeightTargets && !sensitiveMode}
+        allowsWeightTargets={!hideWeightMetrics}
+      />
+
+      {!hideWeightMetrics && (
+        <QuickWeightSheet
+          visible={weightSheetOpen}
+          lastWeightKg={latestLoggedWeightKg}
+          defaultUnit={profile?.weight_unit ?? 'kg'}
+          onClose={() => setWeightSheetOpen(false)}
+          onSaveWeightKg={async (weightKg) => {
+            if (!user?.id) return;
+            await logWeightOffline({
+              userId: user.id,
+              weightKg,
+              day: selectedDateKey,
+            });
+          }}
+        />
+      )}
+      {!hideCalorieMetrics && (
+        <Modal
+          visible={nutritionSheetMetric !== null}
+          animationType="slide"
+          transparent
+          onRequestClose={() => setNutritionSheetMetric(null)}
+        >
+          <View
+            style={{
+              flex: 1,
+              justifyContent: 'flex-end',
+              backgroundColor: colors.modalBackdrop,
+            }}
+          >
+            <View
+              style={{
+                backgroundColor: colors.surface,
+                borderTopWidth: 1,
+                borderColor: colors.outlineVariant,
+                borderRadius: radius.xl,
+                padding: 18,
+                gap: 12,
+              }}
+            >
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                <Text style={[typography.titleLg, { color: colors.textPrimary, flex: 1 }]}>
+                  {nutritionSheetMetric ?? 'Calories'} breakdown
+                </Text>
+                <TouchableOpacity
+                  onPress={() => setNutritionSheetMetric(null)}
+                  accessibilityRole="button"
+                  accessibilityLabel="Close nutrition breakdown sheet"
+                  style={{
+                    minWidth: 48,
+                    minHeight: 48,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <X color={colors.textPrimary} size={22} />
+                </TouchableOpacity>
+              </View>
+              {loggedFoods.length === 0 ? (
+                <Text style={[typography.bodySm, { color: colors.textSecondary }]}>
+                  No foods logged yet for this day.
+                </Text>
+              ) : (
+                loggedFoods.map((item) => {
+                  const valueText =
+                    nutritionSheetMetric === 'Protein'
+                      ? `${item.protein} g`
+                      : nutritionSheetMetric === 'Carbs'
+                        ? `${item.carbs} g`
+                        : nutritionSheetMetric === 'Fat'
+                          ? `${item.fat} g`
+                          : `${item.calories} kcal`;
+                  return (
+                    <View
+                      key={item.id}
+                      style={{
+                        flexDirection: 'row',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        backgroundColor: colors.surfaceContainer,
+                        borderRadius: radius.md,
+                        paddingHorizontal: 12,
+                        paddingVertical: 10,
+                      }}
+                    >
+                      <Text style={[typography.bodySm, { color: colors.textPrimary, flex: 1 }]}>
+                        {item.name}
+                      </Text>
+                      <Text
+                        style={[
+                          typography.labelMd,
+                          styles.tabular,
+                          { color: colors.primary, fontWeight: '700' },
+                        ]}
+                      >
+                        {valueText}
+                      </Text>
+                    </View>
+                  );
+                })
+              )}
+            </View>
+          </View>
+        </Modal>
+      )}
+      <StepsRationaleModal
+        visible={stepsRationaleOpen}
+        onContinue={() => void handleConnectSteps()}
+        onClose={() => setStepsRationaleOpen(false)}
+      />
+      <WhyZeroStepsModal
+        visible={whyZeroStepsOpen}
+        onOpenSettings={() => void openHealthStepsSettings()}
+        onClose={() => setWhyZeroStepsOpen(false)}
+      />
+      <ManualStepsModal
+        visible={manualStepsOpen}
+        initialSteps={displayStepsCount}
+        existingSource={stepsSummary.todaySource}
+        onClose={() => setManualStepsOpen(false)}
+        onSave={(steps, confirmOverwrite) => {
+          if (!user?.id) return;
+          void saveManualSteps({
+            userId: user.id,
+            steps,
+            day: selectedDateKey || getLocalDayString(),
+            allowOverwriteMeasured: confirmOverwrite,
+          });
+        }}
       />
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  headerRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: 8,
+  },
+  headerGreetingCol: { flex: 1, minWidth: 160 },
+  titleRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
   streakBadge: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -497,9 +985,17 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  macroTilesRow: { flexDirection: 'row' },
-  flex1: { flex: 1 },
-  macroTileHeader: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8 },
+  macroTilesRow: { flexDirection: 'row', flexWrap: 'wrap' },
+  verticalStack: { flexDirection: 'column' },
+  flex1: { flex: 1, minWidth: 96 },
+  macroTileWrapped: { flexGrow: 1, flexBasis: '46%', minWidth: 140 },
+  macroTileHeader: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 6,
+    marginBottom: 8,
+  },
   macroIconBox: {
     width: 26,
     height: 26,
@@ -515,8 +1011,9 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingVertical: 10,
     paddingHorizontal: 14,
+    gap: 8,
   },
-  coachLeft: { flexDirection: 'row', alignItems: 'center' },
+  coachLeft: { flexDirection: 'row', alignItems: 'center', flex: 1, flexShrink: 1 },
   coachIconCircle: {
     width: 32,
     height: 32,
@@ -526,11 +1023,14 @@ const styles = StyleSheet.create({
   },
   sectionHeaderRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: 8,
   },
   comingUpContent: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
     padding: 12,
@@ -556,21 +1056,31 @@ const styles = StyleSheet.create({
   },
   halfHeader: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: 4,
     marginBottom: 8,
   },
   pillBadge: { paddingHorizontal: 8, paddingVertical: 2 },
-  statLine: { flexDirection: 'row', alignItems: 'baseline', marginBottom: 10 },
+  statLine: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'baseline',
+    marginBottom: 10,
+  },
   miniTrack: { width: '100%', height: 6, overflow: 'hidden' },
   miniFill: { height: '100%' },
   workoutContent: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
     padding: 12,
+    gap: 8,
   },
-  workoutLeft: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  workoutLeft: { flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1, minWidth: 180 },
+  workoutTextCol: { flex: 1, minWidth: 120 },
   workoutThumb: {
     width: 48,
     height: 48,
@@ -591,6 +1101,22 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.4,
     shadowRadius: 14,
     elevation: 8,
+  },
+  weighInCard: { padding: 14, gap: 10 },
+  weighInTextCol: { gap: 4 },
+  weighInActionsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' },
+  weighInPrimaryBtn: {
+    minHeight: 48,
+    paddingHorizontal: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  weighInSecondaryBtn: {
+    minHeight: 48,
+    paddingHorizontal: 12,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   tabular: { fontVariant: ['tabular-nums'] },
 });

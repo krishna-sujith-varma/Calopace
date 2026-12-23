@@ -11,6 +11,7 @@
     "db:seed": "tsx scripts/seed/seed-database.ts",
     "db:backup": "tsx scripts/backup.ts",
     "contrast:check": "tsx scripts/contrast-check.ts",
+    "benchmark:check": "tsx scripts/import/run-search-benchmark.ts && tsx scripts/import/run-exercise-benchmark.ts && tsx scripts/import/eval-everyday-foods.ts --enforce",
     "typecheck": "pnpm -r run typecheck",
     "lint": "eslint .",
     "format": "prettier --write \"**/*.{ts,tsx,json,md}\"",

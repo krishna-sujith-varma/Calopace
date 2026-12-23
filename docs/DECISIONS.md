@@ -94,3 +94,55 @@
   - Use Supabase **Email + Password** sign-up and sign-in stored via a chunked `expo-secure-store` adapter (`apps/mobile/src/lib/secureStorage.ts`), and remove the `'demo'` / `'demo-user-1'` auth path.
   - **Pending:** Google Sign-In and Apple Sign-In are skipped for now and deferred until OAuth client IDs and Apple Developer credentials are configured.
 - **Consequences:** Real multi-user isolation, persistent encrypted session tokens, and live Supabase RLS enforcement work immediately without OAuth blockers.
+
+---
+
+## ADR-010: Migrate Gemini AI Model from `gemini-1.5-flash` to `gemini-2.5-flash`
+
+- **Status:** Accepted
+- **Context:** `gemini-1.5-flash` is retired/superseded. `AI_API_KEY` is stored strictly as a Cloudflare Worker secret (not present in the local shell environment), so the live `/v1beta/models` listing could not be queried from the agent terminal without exposing the key.
+- **Decision:** Set `AI_MODEL = "gemini-2.5-flash"` in `workers/api/wrangler.toml` (development, `dev`, and `production`). `gemini-2.5-flash` is Google's current low-cost, stable Flash-class successor supporting structured JSON output and multimodal food scanning. (For ultra-low-cost text-only workloads, `gemini-2.5-flash-lite` can be substituted later.)
+- **Owner Verification:** From your own PowerShell terminal, you can list the exact models enabled for your key with:
+  `(Invoke-RestMethod "https://generativelanguage.googleapis.com/v1beta/models?key=$env:AI_API_KEY").models | Select-Object name, displayName`
+- **Consequences:** The Worker uses a supported Flash-class model once redeployed with `npx wrangler deploy --env dev`. The free Gemini key remains strictly development-only.
+
+---
+
+## ADR-011: Upgrade `AI_MODEL` to `gemini-3.5-flash-lite` & Align Gemini 3.x Request Format
+
+- **Status:** Accepted
+- **Context:** `gemini-2.5-flash` is being deprecated and replaced by Google's `gemini-3.5-flash-lite` for low-latency, high-throughput structured JSON extraction.
+- **Gemini 3.x / Flash-Lite Request Format Changes:**
+  - Use `thinkingConfig: { thinkingLevel: 'MINIMAL' }` instead of legacy integer `thinkingBudget` (sending both triggers HTTP 400).
+  - Omit custom `temperature`, `topP`, and `topK` (ignored by `gemini-3.5-flash-lite`) and omit `frequencyPenalty`/`presencePenalty` (rejected with an error).
+  - Keep `systemInstruction`, `responseMimeType: 'application/json'`, and ensure `contents` always ends with `role: 'user'`.
+  - Skip any response parts marked `thought: true` when extracting JSON text.
+- **Decision:** Set `AI_MODEL = "gemini-3.5-flash-lite"` in `workers/api/wrangler.toml` and update `GeminiAiProvider` in `workers/api/src/providers/ai.ts` with matching mocked unit tests in `workers/api/src/__tests__/gemini-provider.test.ts`.
+- **Consequences:** Lower cost and latency, full compatibility with Gemini 3.x API rules, and strict Zod rejection of any calorie/macro fields inside proposals. Redeploy with `npx wrangler deploy --env dev`.
+
+---
+
+## ADR-012: Frozen Eval Sets Registry & Tuned-vs-Unseen Policy
+
+- **Status:** Accepted (owner decision, 2026-12-23)
+- **Context:** `docs/ai-sentences-v1.json` was written as an unseen accuracy test, but parser fixes were iterated against it (first run 44%, final 100%), so it is now a tuned set and must never again be reported as a blind-test result. The same lifecycle applies to every `docs/*queries*.json` eval file.
+- **Decision:** All five eval JSON files (`ai-sentences-v1`, `held-out-queries`, `held-out-exercise-queries`, `everyday-foods-queries`, `everyday-foods-queries-v2`) are frozen byte-identical, listed in `.prettierignore`, and registered with their tuned status in `docs/EVAL_SETS.md`. A fresh unseen set is written before each release, run once, then retired into the registry.
+- **Consequences:** Eval files never drift through reformatting; accuracy claims come only from fresh unseen sets.
+
+---
+
+## ADR-013: Stacked-Branch Chain Merged into `main` (tag `backup-before-main-merge`)
+
+- **Status:** Accepted (owner-approved merge, 2026-12-23)
+- **Context:** All work since 2026-12-08 lived on a chain of 12 stacked task branches fully contained in `gemini-35-flash-lite-and-eval` (79 commits ahead of `main`); `main` was stale.
+- **Decision:** Tagged the pre-merge head as `backup-before-main-merge`, then merged the chain into `main` with a regular `--no-ff` merge (history preserved, no force push, no rewriting). Old task branches are kept until the combined phone test passes. Nothing is pushed or deployed without an explicit owner step.
+- **Consequences:** `main` is the working base again; new tasks branch from `main` one at a time; rollback point exists at the tag.
+
+---
+
+## ADR-014: Dev Coach Quota Raised to 200/day for Live Testing
+
+- **Status:** Accepted (owner decision, 2026-12-23)
+- **Context:** Live AI testing on the dev Worker needs far more than 5 coach messages per day.
+- **Decision:** `FREE_DAILY_COACH_MESSAGE_QUOTA = 200` in `wrangler.toml` `[vars]` and `[env.dev.vars]`. `[env.production.vars]` stays at 5.
+- **Consequences:** Dev/live-AI phone testing is not quota-blocked; production free-tier cost stays protected.

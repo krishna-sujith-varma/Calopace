@@ -3,29 +3,34 @@
 This file is for ANY AI coding agent or developer taking over this repo. Read it fully before touching code.
 
 ## What this is
+
 A mobile app (Expo SDK 58, React Native, TypeScript strict, Expo Router) that is an all-in-one fitness app: plan engine
 (calories/macros/workouts), food logging, workout logging, progress, and an AI coach. Backend: Supabase (Postgres, Auth, RLS)
 plus a Cloudflare Worker (Hono) for AI calls. Global audience; the owner is in India.
 **v1 = private per-user features only.** Social feed, groups, trainer profiles, shared plans, DMs, video = v2. Do NOT build them.
 
 ## Read first (in this order)
-1. docs/PROJECT_SPEC.md   2. docs/UX_PLAN.md   3. docs/DECISIONS.md   4. docs/DATA_LICENSES.md
-5. docs/DIETITIAN_REVIEW.md and docs/TRAINER_REVIEW.md   6. docs/AUDIT_REPORT.md and docs/PHASE_REPORT.md
-7. docs/PHONE_CHECKLIST_FOOD.md and docs/PHONE_CHECKLIST_WORKOUT.md   8. seed/original/ (Claude's reference engine and
+
+1. docs/PROJECT_SPEC.md 2. docs/UX_PLAN.md 3. docs/DECISIONS.md 4. docs/DATA_LICENSES.md
+2. docs/DIETITIAN_REVIEW.md and docs/TRAINER_REVIEW.md 6. docs/AUDIT_REPORT.md and docs/PHASE_REPORT.md
+3. docs/PHONE_CHECKLIST_FOOD.md and docs/PHONE_CHECKLIST_WORKOUT.md 8. seed/original/ (Claude's reference engine and
    SQL; NEVER modify; compare against it).
 
 ## Layout
+
 apps/mobile (screens, stores, SQLite offline sync) · packages/engine (SINGLE source of truth for ALL nutrition, targets,
 workout and progression math) · packages/shared (types, zod) · workers/api (Hono Worker, NOT deployed) · db/migrations and
 supabase/migrations (numbered SQL) · scripts (imports, benchmarks) · data (food/exercise/dish data) · config (helplines,
 owner-supplied) · docs.
 
 ## Commands (PowerShell, Windows)
+
 pnpm install · pnpm format:check · pnpm lint · pnpm typecheck · pnpm test · pnpm test:db (live DEV Supabase) ·
 pnpm benchmark:check (food + exercise search) · pnpm contrast:check · in apps/mobile: npx expo-doctor and
 npx expo export --platform android. Dev server: Metro on the LAN (port 8082 if 8081 is busy).
 
 ## Non-negotiable rules
+
 1. **Secrets:** never print, log, commit or paste secrets (.env, .env.local, service-role key, DB password, AI key, tokens).
    Mask if found. Never ask the owner to paste a secret into chat. EXPO_PUBLIC_* values are public by design.
 2. **Math lives in packages/engine only.** The LLM never calculates calories, macros or targets. It only extracts WHAT and HOW
@@ -48,6 +53,7 @@ npx expo export --platform android. Dev server: Metro on the LAN (port 8082 if 8
 9. **Scope:** do not start features outside the approved gate. Ask first.
 
 ## Working agreement
+
 - Non-trivial task: write a short plan, then work in small steps on a branch; commit after each task.
 - Run format, lint, typecheck and all tests before reporting. Report with EVIDENCE: commands and results, what you did NOT verify,
   risks. Then STOP and wait for the owner.
@@ -56,6 +62,7 @@ npx expo export --platform android. Dev server: Metro on the LAN (port 8082 if 8
   docs/DECISIONS.md.
 
 ## Status (2 Dec 2026)
+
 Done: engine + safety rules (55 tests), DEV database with 13 migrations and live RLS/deletion tests, hardened Worker (not
 deployed), real email auth with secure storage, consents, offline SQLite sync, Food screen (one search bar, tray, trust labels,
 quick text log, inline amounts, remembered portions), Workout screen (repeat last, one-tap sets, rest timer, PRs, kg/lb),
@@ -65,11 +72,13 @@ scan; barcode; Health Connect steps; meal-plan generator; export/delete buttons;
 forgot-password; brand/restaurant data; dietitian, trainer and lawyer reviews; clean production Supabase project.
 
 ## Gotchas
+
 Windows + PowerShell. Keep the project OUT of OneDrive. `.ts` files show a video icon in Windows Explorer (harmless).
 minSdkVersion is 26 (Health Connect). EAS variables: `eas env:create` and the `environment` field in eas.json. "Confirm email"
 is OFF on DEV and must be ON in production. Supabase DEV region is ap-northeast-2.
 
 ## Standard procedure for EVERY task (applies to every prompt)
+
 - The owner runs the Metro dev server and tests on a phone. Do NOT start or stop Metro. Prefer JS-only changes that work with a
   Metro reload. No new native modules, no EAS builds, no Worker deploy unless the prompt explicitly says so. If a task seems to
   need a new native module, STOP and tell the owner.
@@ -80,6 +89,6 @@ is OFF on DEV and must be ON in production. Supabase DEV region is ap-northeast-
 - Never open, print or paste .env files or any secret. Do not run destructive commands (rm -rf, git push --force, git reset --hard).
 - If you cannot finish (limit reached, blocked), commit what is done and say exactly what remains.
 - End with this REPORT, then STOP and wait:
-  1) files changed  2) commands run and their results  3) what you did NOT verify  4) risks and decisions made
-  5) the path of the phone checklist you wrote (docs/PHONE_CHECKLIST_<NAME>.md): numbered steps the owner can follow on the phone
+  1. files changed 2) commands run and their results 3) what you did NOT verify 4) risks and decisions made
+  2. the path of the phone checklist you wrote (docs/PHONE_CHECKLIST_<NAME>.md): numbered steps the owner can follow on the phone
      while Metro is running, with the expected result for each step.

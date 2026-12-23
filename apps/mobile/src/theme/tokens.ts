@@ -45,6 +45,7 @@ export interface ThemePalette {
   glassBorderHighlight: string;
   tabBarBackground: string;
   tabBarBorder: string;
+  tabActivePill: string;
   modalBackdrop: string;
   divider: string;
   overlayPill: string;
@@ -130,14 +131,15 @@ export const colors: {
     glassBorderHighlight: 'rgba(203, 233, 253, 0.28)',
     tabBarBackground: 'rgba(6, 8, 14, 0.92)',
     tabBarBorder: 'rgba(203, 233, 253, 0.16)',
+    tabActivePill: '#334155',
     modalBackdrop: 'rgba(6, 8, 14, 0.75)',
     divider: 'rgba(255, 255, 255, 0.08)',
     overlayPill: 'rgba(25, 81, 252, 0.28)',
     tickInactive: '#1E336E',
 
-    primary: '#3781fc',
-    primaryContainer: '#1951fc',
-    onPrimary: '#06080E',
+    primary: '#2563EB',
+    primaryContainer: '#1E40AF',
+    onPrimary: '#FFFFFF',
     onPrimaryContainer: '#FFFFFF',
 
     secondary: '#cbe9fd',
@@ -150,11 +152,11 @@ export const colors: {
     outline: '#94A3B8',
     outlineVariant: '#28334D',
 
-    calories: '#3781fc',
-    water: '#cbe9fd',
-    progress: '#00E676',
-    steps: '#1951fc',
-    stepsNeon: '#cbe9fd',
+    calories: '#2563EB',
+    water: '#93C5FD',
+    progress: '#10B981',
+    steps: '#1D4ED8',
+    stepsNeon: '#93C5FD',
 
     macroProtein: '#C7BFFF',
     macroProteinBg: 'rgba(66, 45, 178, 0.55)',
@@ -170,7 +172,7 @@ export const colors: {
     textInverse: '#06080E',
 
     success: '#00E475',
-    warning: '#3781fc',
+    warning: '#60A5FA',
     error: '#FFB4AB',
     errorContainer: '#93000A',
     errorSubtleBg: 'rgba(147, 0, 10, 0.32)',
@@ -208,6 +210,7 @@ export const colors: {
     glassBorderHighlight: 'rgba(25, 81, 252, 0.28)',
     tabBarBackground: 'rgba(245, 249, 255, 0.94)',
     tabBarBorder: 'rgba(184, 199, 224, 0.65)',
+    tabActivePill: '#D4DDE8',
     modalBackdrop: 'rgba(11, 18, 36, 0.45)',
     divider: 'rgba(11, 18, 36, 0.08)',
     overlayPill: 'rgba(11, 44, 177, 0.12)',

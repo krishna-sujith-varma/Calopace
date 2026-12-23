@@ -22,6 +22,7 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
 
 interface FoodSeed {
   id: string;
+  fdc_id?: number;
   name: string;
   brand?: string;
   calories: number;
@@ -32,56 +33,83 @@ interface FoodSeed {
   serving_size: number;
   serving_unit: string;
   servings?: Array<{ name: string; grams: number }>;
+  cooking_state?: 'cooked' | 'raw' | 'as_is';
   is_verified: boolean;
-  source: 'usda' | 'indb' | 'openfoodfacts' | 'custom';
+  source: 'usda' | 'openfoodfacts' | 'custom';
   barcode?: string | null;
+}
+
+async function upsertInBatches<T extends Record<string, unknown>>(
+  table: string,
+  rows: T[],
+  conflictCol: string,
+  batchSize = 250,
+): Promise<number> {
+  let total = 0;
+  for (let i = 0; i < rows.length; i += batchSize) {
+    const chunk = rows.slice(i, i + batchSize);
+    const { error } = await supabase.from(table).upsert(chunk, { onConflict: conflictCol });
+    if (error) {
+      throw new Error(`Batch upsert failed on ${table} (offset ${i}): ${error.message}`);
+    }
+    total += chunk.length;
+  }
+  return total;
 }
 
 async function seed() {
   console.log('🚀 Starting Calopace Database Seeding...');
   console.log(`📡 Target Supabase URL: ${SUPABASE_URL}`);
 
-  // 1. Seed Exercises
+  // 1. Seed full free-exercise-db exercises (876 public-domain exercises, images stored as URLs)
   const exercisesPath = path.resolve('data/exercises.json');
   if (fs.existsSync(exercisesPath)) {
-    const exercises = JSON.parse(fs.readFileSync(exercisesPath, 'utf8'));
-    console.log(`\n🏋️ Seeding ${exercises.length} exercises...`);
-    const { data, error } = await supabase
-      .from('exercises')
-      .upsert(exercises, { onConflict: 'id' })
-      .select('id');
-    if (error) {
-      console.error('❌ Failed to seed exercises:', error.message);
-    } else {
-      console.log(`✅ Upserted ${data?.length || exercises.length} exercises successfully.`);
-    }
+    const exercises = JSON.parse(fs.readFileSync(exercisesPath, 'utf8')) as Array<
+      Record<string, unknown>
+    >;
+    console.log(`\n🏋️ Seeding ${exercises.length} exercises (batched idempotent upserts)...`);
+    const exCount = await upsertInBatches('exercises', exercises, 'id', 250);
+    console.log(`✅ Upserted ${exCount} exercises successfully.`);
   }
 
-  // 2. Seed Foods (USDA + INDB)
+  // 2. Remove unconfirmed INDB rows and seed USDA SR Legacy + Foundation Foods ONLY
+  const { error: cleanupError } = await supabase.from('foods').delete().eq('source', 'indb');
+  if (cleanupError) {
+    console.warn('⚠️ Note cleaning previous indb rows:', cleanupError.message);
+  }
   const usdaPath = path.resolve('data/foods.usda.json');
-  const indbPath = path.resolve('data/foods.indb.json');
-  const allFoods: FoodSeed[] = [];
-
+  const searchIndexPath = path.resolve('data/search-index.json');
   if (fs.existsSync(usdaPath)) {
-    const usdaFoods = JSON.parse(fs.readFileSync(usdaPath, 'utf8'));
-    allFoods.push(...usdaFoods);
-  }
-  if (fs.existsSync(indbPath)) {
-    const indbFoods = JSON.parse(fs.readFileSync(indbPath, 'utf8'));
-    allFoods.push(...indbFoods);
-  }
-
-  if (allFoods.length > 0) {
-    console.log(`\n🥗 Seeding ${allFoods.length} verified foods (USDA + INDB)...`);
-    const { data, error } = await supabase
-      .from('foods')
-      .upsert(allFoods, { onConflict: 'id' })
-      .select('id');
-    if (error) {
-      console.error('❌ Failed to seed foods:', error.message);
-    } else {
-      console.log(`✅ Upserted ${data?.length || allFoods.length} foods successfully.`);
+    const rawUsdaFoods = JSON.parse(fs.readFileSync(usdaPath, 'utf8')) as FoodSeed[];
+    let allowedIds: Set<string> | null = null;
+    if (fs.existsSync(searchIndexPath)) {
+      const idx = JSON.parse(fs.readFileSync(searchIndexPath, 'utf8')) as {
+        items: Array<{ id: string }>;
+      };
+      allowedIds = new Set(idx.items.map((it) => it.id));
     }
+    const quarantinedIds = allowedIds
+      ? rawUsdaFoods.filter((f) => !allowedIds!.has(f.id)).map((f) => f.id)
+      : [];
+    if (quarantinedIds.length > 0) {
+      await supabase.from('foods').delete().in('id', quarantinedIds);
+      console.log(
+        `🧹 Removed ${quarantinedIds.length} quality-gate-quarantined rows from public.foods.`,
+      );
+    }
+    const usdaFoods = rawUsdaFoods
+      .filter((f) => !allowedIds || allowedIds.has(f.id))
+      .map((f) => ({ ...f, trust_level: 'verified' }));
+    console.log(
+      `\n🥗 Seeding ${usdaFoods.length} quality-gated USDA foods (SR Legacy + Foundation, NO INDB/CoFID/NCCDB)...`,
+    );
+    const foodCount = await upsertInBatches(
+      'foods',
+      usdaFoods as unknown as Array<Record<string, unknown>>,
+      'id',
+      250,
+    );
+    console.log(`✅ Upserted ${foodCount} verified USDA foods successfully.`);
   }
 
   // 3. Seed Remote Config

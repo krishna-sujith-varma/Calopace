@@ -14,6 +14,7 @@ export interface GlassSurfaceProps {
   contentStyle?: StyleProp<ViewStyle>;
   radius?: number;
   highlightTop?: boolean;
+  testID?: string;
 }
 
 /**
@@ -30,6 +31,7 @@ export const GlassSurface: React.FC<GlassSurfaceProps> = ({
   contentStyle,
   radius: customRadius,
   highlightTop = true,
+  testID,
 }) => {
   const { colors, isDark, radius: themeRadius, resolveGlassTier } = useTheme();
   const contextTarget = useBlurTarget();
@@ -54,7 +56,7 @@ export const GlassSurface: React.FC<GlassSurfaceProps> = ({
 
   if (effectiveTier === 'blur' && (isIOS || isAndroid31PlusBlur)) {
     return (
-      <View style={[styles.container, containerBorder, style]}>
+      <View testID={testID} style={[styles.container, containerBorder, style]}>
         <BlurView
           intensity={isIOS ? 55 : 28}
           tint={isDark ? 'dark' : 'light'}
@@ -87,7 +89,7 @@ export const GlassSurface: React.FC<GlassSurfaceProps> = ({
           : { backgroundColor: colors.glassSolid };
 
   return (
-    <View style={[styles.container, containerBorder, tierBackground, style]}>
+    <View testID={testID} style={[styles.container, containerBorder, tierBackground, style]}>
       <View style={[styles.innerContent, contentStyle]}>{children}</View>
     </View>
   );

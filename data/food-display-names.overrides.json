@@ -1,0 +1,3002 @@
+[
+  {
+    "fdc_id": 167719,
+    "display_name": "Chicken (meatless, breaded) • Cooked",
+    "variant_group_key": "chicken-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 167870,
+    "display_name": "Pork (cured, feet) • Cooked",
+    "variant_group_key": "pork-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 167873,
+    "display_name": "Pork (cured, ham) • Cooked",
+    "variant_group_key": "pork-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 167903,
+    "display_name": "Pork (fresh, ground) • Cooked",
+    "variant_group_key": "pork-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 167914,
+    "display_name": "Pork (cured, bacon) • Cooked",
+    "variant_group_key": "pork-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 168016,
+    "display_name": "Sweet Potato puffs (frozen) • Cooked",
+    "variant_group_key": "sweet-potato-puffs-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 168118,
+    "display_name": "Beef (bologna, reduced sodium) • Cooked",
+    "variant_group_key": "beef-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 168128,
+    "display_name": "Beans (baked, canned)",
+    "variant_group_key": "beans-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 168221,
+    "display_name": "Pork (fresh, separable fat) • Cooked",
+    "variant_group_key": "pork-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 168234,
+    "display_name": "Pork Loin (Lean, Raw)",
+    "variant_group_key": "pork-loin",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 168277,
+    "display_name": "Pork (cured, bacon) • Cooked",
+    "variant_group_key": "pork-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 168321,
+    "display_name": "Pork (cured, bacon) • Cooked",
+    "variant_group_key": "pork-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 168324,
+    "display_name": "Pork (bacon, rendered fat) • Cooked",
+    "variant_group_key": "pork-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 168411,
+    "display_name": "Edamame (Prepared)",
+    "variant_group_key": "edamame",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 168463,
+    "display_name": "Spinach (Cooked)",
+    "variant_group_key": "spinach-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 168483,
+    "display_name": "Baked Sweet Potato",
+    "variant_group_key": "sweet-potato-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 168484,
+    "display_name": "Sweet potato (cooked, boiled)",
+    "variant_group_key": "sweet-potato-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 168485,
+    "display_name": "Sweet potato (canned, vacuum pack)",
+    "variant_group_key": "sweet-potato-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 168510,
+    "display_name": "Broccoli (cooked, boiled)",
+    "variant_group_key": "broccoli-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 168606,
+    "display_name": "Beef (separable fat, cooked)",
+    "variant_group_key": "beef-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 168787,
+    "display_name": "Egg custards (dry mix, prepared with 2% milk)",
+    "variant_group_key": "egg-custards-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 168880,
+    "display_name": "Rice (white, medium-grain) • Cooked",
+    "variant_group_key": "rice-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 168882,
+    "display_name": "Rice (white, short-grain) • Cooked",
+    "variant_group_key": "rice-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 168900,
+    "display_name": "Pasta (gluten-free, corn) • Cooked",
+    "variant_group_key": "pasta-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 168901,
+    "display_name": "Pasta (homemade, made with egg) • Cooked",
+    "variant_group_key": "pasta-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 168902,
+    "display_name": "Pasta (homemade, made without egg) • Cooked",
+    "variant_group_key": "pasta-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 168907,
+    "display_name": "Soba Buckwheat Noodles (Cooked)",
+    "variant_group_key": "soba-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 168909,
+    "display_name": "Noodles (japanese, somen) • Cooked",
+    "variant_group_key": "noodles-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 168914,
+    "display_name": "Rice Noodles (Cooked)",
+    "variant_group_key": "rice-noodles-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 168917,
+    "display_name": "Quinoa (Cooked)",
+    "variant_group_key": "quinoa-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 168928,
+    "display_name": "Pasta (Enriched, Cooked)",
+    "variant_group_key": "pasta-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 168930,
+    "display_name": "Rice (white, medium-grain) • Cooked",
+    "variant_group_key": "rice-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 168932,
+    "display_name": "Rice (white, short-grain) • Cooked",
+    "variant_group_key": "rice-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 168935,
+    "display_name": "White Rice (Long-Grain, Cooked)",
+    "variant_group_key": "white-rice-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 168954,
+    "display_name": "Pasta mix (classic beef) • Cooked",
+    "variant_group_key": "pasta-mix-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 168955,
+    "display_name": "Pasta mix (Italian lasagna) • Cooked",
+    "variant_group_key": "pasta-mix-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 168961,
+    "display_name": "Chicken (thighs, frozen) • Cooked",
+    "variant_group_key": "chicken-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 169065,
+    "display_name": "Beans (chili, barbecue) • Cooked",
+    "variant_group_key": "beans-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 169074,
+    "display_name": "Tomato sauce (canned, no salt added)",
+    "variant_group_key": "tomato-sauce-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 169082,
+    "display_name": "Pork (oriental style, dehydrated) • Cooked",
+    "variant_group_key": "pork-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 169157,
+    "display_name": "Pork (pickled pork hocks) • Cooked",
+    "variant_group_key": "pork-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 169269,
+    "display_name": "Potato salad (home-prepared)",
+    "variant_group_key": "potato-salad-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 169286,
+    "display_name": "Spinach (canned pack)",
+    "variant_group_key": "spinach-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 169305,
+    "display_name": "Sweet potato (canned, mashed)",
+    "variant_group_key": "sweet-potato-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 169339,
+    "display_name": "Carrot (cooked, boiled)",
+    "variant_group_key": "carrot-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 169352,
+    "display_name": "Eggplant (cooked, boiled)",
+    "variant_group_key": "eggplant-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 169392,
+    "display_name": "Broccoli (chinese, cooked)",
+    "variant_group_key": "broccoli-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 169457,
+    "display_name": "Top Sirloin Beef Steak (Cooked)",
+    "variant_group_key": "beef-steak-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 169640,
+    "display_name": "Honey",
+    "variant_group_key": "honey-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 169700,
+    "display_name": "Couscous (Cooked)",
+    "variant_group_key": "couscous-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 169704,
+    "display_name": "Brown Rice (Long-Grain, Cooked)",
+    "variant_group_key": "brown-rice-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 169711,
+    "display_name": "Rice (white, glutinous) • Cooked",
+    "variant_group_key": "rice-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 169713,
+    "display_name": "Rice bran (crude) • Cooked",
+    "variant_group_key": "rice-bran-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 169728,
+    "display_name": "Pasta (fresh-refrigerated, plain) • Cooked",
+    "variant_group_key": "pasta-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 169730,
+    "display_name": "Pasta (fresh-refrigerated, spinach) • Cooked",
+    "variant_group_key": "pasta-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 169732,
+    "display_name": "Noodles (egg, cooked)",
+    "variant_group_key": "noodles-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 169734,
+    "display_name": "Noodles (egg, spinach) • Cooked",
+    "variant_group_key": "noodles-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 169737,
+    "display_name": "Pasta (cooked)",
+    "variant_group_key": "pasta-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 169751,
+    "display_name": "Pasta (cooked)",
+    "variant_group_key": "pasta-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 169756,
+    "display_name": "White Rice (Long-Grain, Raw)",
+    "variant_group_key": "white-rice-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 169885,
+    "display_name": "Beans (liquid from stewed kidney beans) • Cooked",
+    "variant_group_key": "beans-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 169886,
+    "display_name": "Chicken (meatless) • Cooked",
+    "variant_group_key": "chicken-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 169892,
+    "display_name": "Eggplant (pickled) • Cooked",
+    "variant_group_key": "eggplant-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 169904,
+    "display_name": "Eggs (scrambled, frozen mixture) • Cooked",
+    "variant_group_key": "eggs-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 169910,
+    "display_name": "Mango (Fresh)",
+    "variant_group_key": "mango",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 169965,
+    "display_name": "Beans (snap, green) • Cooked",
+    "variant_group_key": "beans-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 169967,
+    "display_name": "Broccoli (Cooked)",
+    "variant_group_key": "broccoli-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 169968,
+    "display_name": "Broccoli (frozen, chopped) • Cooked",
+    "variant_group_key": "broccoli-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 170000,
+    "display_name": "Onions (Raw)",
+    "variant_group_key": "onion",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 170001,
+    "display_name": "Onion (cooked, boiled)",
+    "variant_group_key": "onion-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 170004,
+    "display_name": "Onion (yellow, sauteed) • Cooked",
+    "variant_group_key": "onion-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 170030,
+    "display_name": "Potato (Russet, flesh and skin) • Cooked",
+    "variant_group_key": "potato-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 170033,
+    "display_name": "Potato (baked, flesh)",
+    "variant_group_key": "potato-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 170034,
+    "display_name": "Potato (baked, skin)",
+    "variant_group_key": "potato-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 170036,
+    "display_name": "Potato (hash brown, home-prepared)",
+    "variant_group_key": "potato-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 170047,
+    "display_name": "Potato puffs (frozen) • Cooked",
+    "variant_group_key": "potato-puffs-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 170048,
+    "display_name": "Potato puffs (frozen, oven-heated) • Cooked",
+    "variant_group_key": "potato-puffs-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 170050,
+    "display_name": "Tomato (red, ripe) • Cooked",
+    "variant_group_key": "tomato-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 170052,
+    "display_name": "Tomato (red, ripe) • Cooked",
+    "variant_group_key": "tomato-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 170054,
+    "display_name": "Tomato products (canned, sauce)",
+    "variant_group_key": "tomato-products-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 170056,
+    "display_name": "Tomato products (canned, sauce)",
+    "variant_group_key": "tomato-products-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 170085,
+    "display_name": "Tomato products (canned, sauce)",
+    "variant_group_key": "tomato-products-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 170088,
+    "display_name": "Sweet potato (cooked, candied)",
+    "variant_group_key": "sweet-potato-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 170089,
+    "display_name": "Tomato (red, ripe) • Cooked",
+    "variant_group_key": "tomato-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 170092,
+    "display_name": "Potato pancakes • Cooked",
+    "variant_group_key": "potato-pancakes-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 170093,
+    "display_name": "Potato (baked, flesh and skin)",
+    "variant_group_key": "potato-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 170100,
+    "display_name": "Onion (cooked, boiled)",
+    "variant_group_key": "onion-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 170111,
+    "display_name": "Potato (baked, flesh and skin)",
+    "variant_group_key": "potato-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 170112,
+    "display_name": "Potato (baked, flesh)",
+    "variant_group_key": "potato-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 170113,
+    "display_name": "Potato (baked, skin only)",
+    "variant_group_key": "potato-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 170137,
+    "display_name": "Tomato (red, ripe) • Cooked",
+    "variant_group_key": "tomato-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 170189,
+    "display_name": "Tahini (Sesame Paste)",
+    "variant_group_key": "tahini",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 170198,
+    "display_name": "Beef (cured, breakfast strips) • Cooked",
+    "variant_group_key": "beef-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 170200,
+    "display_name": "Beef (cured, corned beef) • Cooked",
+    "variant_group_key": "beef-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 170202,
+    "display_name": "Beef (cured, luncheon meat) • Cooked",
+    "variant_group_key": "beef-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 170204,
+    "display_name": "Beef (cured, pastrami) • Cooked",
+    "variant_group_key": "beef-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 170253,
+    "display_name": "Potato chips (reduced fat) • Cooked",
+    "variant_group_key": "potato-chips-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 170287,
+    "display_name": "Bulgur (cooked)",
+    "variant_group_key": "bulgur-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 170382,
+    "display_name": "Broccoli raab (cooked)",
+    "variant_group_key": "broccoli-raab-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 170434,
+    "display_name": "Potato (white, flesh and skin) • Cooked",
+    "variant_group_key": "potato-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 170435,
+    "display_name": "Potato (red, flesh and skin) • Cooked",
+    "variant_group_key": "potato-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 170438,
+    "display_name": "Boiled Potato",
+    "variant_group_key": "potato-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 170457,
+    "display_name": "Tomatoes (Fresh)",
+    "variant_group_key": "tomato",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 170494,
+    "display_name": "Spinach souffle • Cooked",
+    "variant_group_key": "spinach-souffle-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 170498,
+    "display_name": "Potato (o'brien, home-prepared)",
+    "variant_group_key": "potato-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 170500,
+    "display_name": "Carrot (dehydrated) • Cooked",
+    "variant_group_key": "carrot-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 170531,
+    "display_name": "Spinach (cooked, boiled)",
+    "variant_group_key": "spinach-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 170567,
+    "display_name": "Almonds (Whole)",
+    "variant_group_key": "almonds",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 170602,
+    "display_name": "Beef (cured, corned beef) • Cooked",
+    "variant_group_key": "beef-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 170604,
+    "display_name": "Beef (cured, dried) • Cooked",
+    "variant_group_key": "beef-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 170607,
+    "display_name": "Beef (chopped, cured) • Cooked",
+    "variant_group_key": "beef-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 171059,
+    "display_name": "Chicken (heart, cooked)",
+    "variant_group_key": "chicken-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 171061,
+    "display_name": "Chicken (liver, cooked)",
+    "variant_group_key": "chicken-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 171077,
+    "display_name": "Chicken Breast (Skinless, Raw)",
+    "variant_group_key": "chicken-breast-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 171082,
+    "display_name": "Turkey (whole, skin) • Cooked",
+    "variant_group_key": "turkey-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 171084,
+    "display_name": "Turkey (whole, giblets) • Cooked",
+    "variant_group_key": "turkey-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 171091,
+    "display_name": "Turkey (whole, dark meat) • Cooked",
+    "variant_group_key": "turkey-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 171099,
+    "display_name": "Chicken (canned, with broth)",
+    "variant_group_key": "chicken-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 171101,
+    "display_name": "Turkey (canned, with broth)",
+    "variant_group_key": "turkey-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 171102,
+    "display_name": "Turkey (diced, light and dark meat) • Cooked",
+    "variant_group_key": "turkey-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 171103,
+    "display_name": "Turkey sticks (breaded, battered) • Cooked",
+    "variant_group_key": "turkey-sticks-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 171110,
+    "display_name": "Chicken (canned, no broth)",
+    "variant_group_key": "chicken-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 171119,
+    "display_name": "Chicken (feet, boiled)",
+    "variant_group_key": "chicken-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 171287,
+    "display_name": "Whole Egg (Fresh, Raw)",
+    "variant_group_key": "egg-whole",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 171314,
+    "display_name": "Ghee / Clarified Butter",
+    "variant_group_key": "ghee",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 171413,
+    "display_name": "Olive Oil",
+    "variant_group_key": "olive-oil",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 171477,
+    "display_name": "Chicken Breast (Skinless, Roasted)",
+    "variant_group_key": "chicken-breast-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 171479,
+    "display_name": "Turkey (whole, meat and skin) • Cooked",
+    "variant_group_key": "turkey-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 171481,
+    "display_name": "Turkey (whole, cooked)",
+    "variant_group_key": "turkey-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 171485,
+    "display_name": "Turkey (heart, cooked)",
+    "variant_group_key": "turkey-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 171487,
+    "display_name": "Turkey (liver, cooked)",
+    "variant_group_key": "turkey-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 171492,
+    "display_name": "Turkey Breast (Roasted)",
+    "variant_group_key": "turkey-breast-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 171499,
+    "display_name": "Turkey (young hen, skin only) • Cooked",
+    "variant_group_key": "turkey-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 171500,
+    "display_name": "Turkey and gravy (frozen) • Cooked",
+    "variant_group_key": "turkey-gravy-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 171506,
+    "display_name": "Turkey (Ground, cooked)",
+    "variant_group_key": "turkey-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 171513,
+    "display_name": "Chicken patty (frozen, cooked)",
+    "variant_group_key": "chicken-patty-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 171524,
+    "display_name": "Chicken (rotisserie, BBQ) • Cooked",
+    "variant_group_key": "chicken-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 171688,
+    "display_name": "Apple (Fresh, With Skin)",
+    "variant_group_key": "apple",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 171705,
+    "display_name": "Avocado (Fresh)",
+    "variant_group_key": "avocado",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 171851,
+    "display_name": "Bread (wheat, sprouted) • Cooked",
+    "variant_group_key": "bread-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 171956,
+    "display_name": "Atlantic Cod (Cooked)",
+    "variant_group_key": "cod-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 172014,
+    "display_name": "Pasta (cooked)",
+    "variant_group_key": "pasta-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 172092,
+    "display_name": "Turkey Pot Pie (frozen entree) • Cooked",
+    "variant_group_key": "turkey-pot-pie-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 172093,
+    "display_name": "Beef Pot Pie (frozen entree, prepared)",
+    "variant_group_key": "beef-pot-pie-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 172100,
+    "display_name": "Pasta with tomato sauce (no meat, canned)",
+    "variant_group_key": "pasta-tomato-sauce-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 172103,
+    "display_name": "Egg rolls (pork, refrigerated) • Cooked",
+    "variant_group_key": "egg-rolls-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 172104,
+    "display_name": "Egg rolls (chicken, refrigerated) • Cooked",
+    "variant_group_key": "egg-rolls-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 172105,
+    "display_name": "Egg rolls (vegetable, frozen) • Cooked",
+    "variant_group_key": "egg-rolls-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 172161,
+    "display_name": "Beef (ground, unspecified fat content) • Cooked",
+    "variant_group_key": "beef-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 172183,
+    "display_name": "Egg White (Raw)",
+    "variant_group_key": "egg-white",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 172185,
+    "display_name": "Egg (whole, cooked)",
+    "variant_group_key": "egg-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 172186,
+    "display_name": "Egg (whole, cooked)",
+    "variant_group_key": "egg-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 172187,
+    "display_name": "Egg (whole, cooked)",
+    "variant_group_key": "egg-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 172200,
+    "display_name": "Cheese sauce (prepared from recipe)",
+    "variant_group_key": "cheese-sauce-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 172223,
+    "display_name": "Fresh Paneer / Queso Fresco Cheese",
+    "variant_group_key": "paneer-fresh-cheese",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 172336,
+    "display_name": "Canola / Vegetable Oil",
+    "variant_group_key": "vegetable-oil",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 172388,
+    "display_name": "Chicken Thigh (Meat Only, Roasted)",
+    "variant_group_key": "chicken-thigh-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 172395,
+    "display_name": "Chicken (roasting, cooked)",
+    "variant_group_key": "chicken-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 172397,
+    "display_name": "Chicken (roasting, giblets) • Cooked",
+    "variant_group_key": "chicken-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 172403,
+    "display_name": "Chicken (stewing, cooked)",
+    "variant_group_key": "chicken-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 172421,
+    "display_name": "Brown Lentils (Cooked)",
+    "variant_group_key": "lentils-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 172431,
+    "display_name": "Peanuts (spanish, oil-roasted)",
+    "variant_group_key": "peanuts-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 172433,
+    "display_name": "Peanuts (valencia, oil-roasted)",
+    "variant_group_key": "peanuts-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 172437,
+    "display_name": "Toor Dal / Pigeon Peas (Cooked)",
+    "variant_group_key": "toor-dal-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 172440,
+    "display_name": "Soybeans (roasted, salted)",
+    "variant_group_key": "soybeans-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 172441,
+    "display_name": "Soybeans (dry roasted)",
+    "variant_group_key": "soybeans-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 172442,
+    "display_name": "Miso Paste",
+    "variant_group_key": "miso",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 172448,
+    "display_name": "Firm Tofu",
+    "variant_group_key": "tofu",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 172451,
+    "display_name": "Tofu (fried)",
+    "variant_group_key": "tofu-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 172469,
+    "display_name": "Peanut Butter (Smooth)",
+    "variant_group_key": "peanut-butter",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 172544,
+    "display_name": "Lamb (ground, cooked)",
+    "variant_group_key": "lamb-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 172674,
+    "display_name": "Bread (egg, toasted)",
+    "variant_group_key": "bread-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 172677,
+    "display_name": "Bread (oat bran, toasted)",
+    "variant_group_key": "bread-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 172679,
+    "display_name": "Bread (oatmeal, toasted)",
+    "variant_group_key": "bread-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 172681,
+    "display_name": "Bread (raisin, toasted)",
+    "variant_group_key": "bread-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 172683,
+    "display_name": "Bread (reduced-calorie, oat bran) • Cooked",
+    "variant_group_key": "bread-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 172685,
+    "display_name": "Bread (rye, toasted)",
+    "variant_group_key": "bread-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 172687,
+    "display_name": "Bread (wheat, toasted)",
+    "variant_group_key": "bread-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 172690,
+    "display_name": "Bread (whole-wheat, prepared from recipe)",
+    "variant_group_key": "bread-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 172693,
+    "display_name": "Bread (stuffing, cornbread) • Cooked",
+    "variant_group_key": "bread-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 172809,
+    "display_name": "Bread (protein, toasted)",
+    "variant_group_key": "bread-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 172849,
+    "display_name": "Turkey (ground, fat free) • Cooked",
+    "variant_group_key": "turkey-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 172934,
+    "display_name": "Pork sausage (link/patty) • Cooked",
+    "variant_group_key": "pork-sausage-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 172941,
+    "display_name": "Turkey breast (sliced, prepackaged) • Cooked",
+    "variant_group_key": "turkey-breast-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 173006,
+    "display_name": "Rice and Wheat cereal bar • Cooked",
+    "variant_group_key": "rice-wheat-cereal-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 173161,
+    "display_name": "Rice crackers • Cooked",
+    "variant_group_key": "rice-crackers-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 173167,
+    "display_name": "Whey Protein Powder",
+    "variant_group_key": "whey-protein",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 173263,
+    "display_name": "Rice (brown, parboiled) • Cooked",
+    "variant_group_key": "rice-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 173331,
+    "display_name": "Chicken pot pie (frozen entree, prepared)",
+    "variant_group_key": "chicken-pot-pie-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 173332,
+    "display_name": "Beef (corned beef hash, with potato) • Cooked",
+    "variant_group_key": "beef-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 173343,
+    "display_name": "Potato salad with egg • Cooked",
+    "variant_group_key": "potato-salad-egg-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 173346,
+    "display_name": "Chicken tenders (breaded, frozen) • Cooked",
+    "variant_group_key": "chicken-tenders-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 173410,
+    "display_name": "Salted Butter",
+    "variant_group_key": "butter",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 173423,
+    "display_name": "Egg (whole, cooked)",
+    "variant_group_key": "egg-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 173424,
+    "display_name": "Boiled Egg (Hard-Cooked)",
+    "variant_group_key": "egg-whole",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 173642,
+    "display_name": "Chicken (stewing, giblets) • Cooked",
+    "variant_group_key": "chicken-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 173721,
+    "display_name": "Salmon nuggets (breaded, frozen) • Cooked",
+    "variant_group_key": "salmon-nuggets-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 173731,
+    "display_name": "Beans (baked, home prepared)",
+    "variant_group_key": "beans-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 173757,
+    "display_name": "Chickpeas / Kabuli Chana (Cooked)",
+    "variant_group_key": "chickpeas-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 173807,
+    "display_name": "Peanuts (spanish, oil-roasted)",
+    "variant_group_key": "peanuts-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 173808,
+    "display_name": "Peanuts (valencia, oil-roasted)",
+    "variant_group_key": "peanuts-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 173809,
+    "display_name": "Peanuts (virginia, oil-roasted)",
+    "variant_group_key": "peanuts-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 173858,
+    "display_name": "Chicken spread • Cooked",
+    "variant_group_key": "chicken-spread-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 173882,
+    "display_name": "Pork sausage (reduced sodium, cooked)",
+    "variant_group_key": "pork-sausage-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 173905,
+    "display_name": "Oatmeal (Cooked With Water)",
+    "variant_group_key": "oats-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 173928,
+    "display_name": "Apple (without skin, cooked)",
+    "variant_group_key": "apple-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 173929,
+    "display_name": "Apple (without skin, cooked)",
+    "variant_group_key": "apple-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 173944,
+    "display_name": "Banana (Fresh)",
+    "variant_group_key": "banana",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 174032,
+    "display_name": "Lean Ground Beef (Cooked)",
+    "variant_group_key": "ground-beef-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 174257,
+    "display_name": "Moong Dal / Mung Beans (Cooked)",
+    "variant_group_key": "moong-dal-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 174261,
+    "display_name": "Peanuts (oil-roasted)",
+    "variant_group_key": "peanuts-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 174262,
+    "display_name": "Peanuts (dry-roasted)",
+    "variant_group_key": "peanuts-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 174264,
+    "display_name": "Peanuts (virginia, oil-roasted)",
+    "variant_group_key": "peanuts-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 174274,
+    "display_name": "Soy flour (full-fat, roasted)",
+    "variant_group_key": "soy-flour-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 174290,
+    "display_name": "Tofu (extra firm, prepared with nigari)",
+    "variant_group_key": "tofu-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 174291,
+    "display_name": "Tofu (hard, prepared with nigari)",
+    "variant_group_key": "tofu-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 174304,
+    "display_name": "Tofu (fried, prepared with calcium sulfate)",
+    "variant_group_key": "tofu-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 174466,
+    "display_name": "Chicken (capons, giblets) • Cooked",
+    "variant_group_key": "chicken-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 174578,
+    "display_name": "Pork sausage (link/patty, cooked)",
+    "variant_group_key": "pork-sausage-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 174608,
+    "display_name": "Chicken breast (roll, oven-roasted)",
+    "variant_group_key": "chicken-breast-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 174613,
+    "display_name": "Turkey (white, rotisserie) • Cooked",
+    "variant_group_key": "turkey-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 174912,
+    "display_name": "Bread (irish soda, prepared from recipe)",
+    "variant_group_key": "bread-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 174915,
+    "display_name": "White Pita Bread",
+    "variant_group_key": "pita-bread",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 174925,
+    "display_name": "Bread (white, toasted)",
+    "variant_group_key": "bread-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 174931,
+    "display_name": "Bread (stuffing, dry mix) • Cooked",
+    "variant_group_key": "bread-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 175044,
+    "display_name": "Bread (rice bran, toasted)",
+    "variant_group_key": "bread-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 175168,
+    "display_name": "Atlantic Salmon (Cooked)",
+    "variant_group_key": "salmon-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 175174,
+    "display_name": "Salmon (sockeye, canned)",
+    "variant_group_key": "salmon-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 175180,
+    "display_name": "Shrimp / Prawns (Cooked)",
+    "variant_group_key": "shrimp-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 175182,
+    "display_name": "Beans (baked, canned)",
+    "variant_group_key": "beans-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 175183,
+    "display_name": "Beans (baked, canned)",
+    "variant_group_key": "beans-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 175184,
+    "display_name": "Beans (baked, canned)",
+    "variant_group_key": "beans-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 175185,
+    "display_name": "Beans (baked, canned)",
+    "variant_group_key": "beans-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 175194,
+    "display_name": "Rajma / Kidney Beans (Cooked)",
+    "variant_group_key": "kidney-beans-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 175239,
+    "display_name": "Black Beans (Cooked)",
+    "variant_group_key": "black-beans-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 321358,
+    "display_name": "Hummus (commercial)",
+    "variant_group_key": "hummus-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 321360,
+    "display_name": "Tomato (grape, raw)",
+    "variant_group_key": "tomato-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 321611,
+    "display_name": "Beans (snap, green)",
+    "variant_group_key": "beans-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 323121,
+    "display_name": "Frankfurter (beef, unheated) • Cooked",
+    "variant_group_key": "frankfurter-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 323294,
+    "display_name": "Almonds (dry roasted)",
+    "variant_group_key": "almonds-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 323505,
+    "display_name": "Kale (raw)",
+    "variant_group_key": "kale-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 323604,
+    "display_name": "Egg (whole, raw)",
+    "variant_group_key": "egg-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 323697,
+    "display_name": "Egg (white, raw)",
+    "variant_group_key": "egg-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 323793,
+    "display_name": "Egg (white, dried)",
+    "variant_group_key": "egg-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 324317,
+    "display_name": "Onion rings (breaded, par fried)",
+    "variant_group_key": "onion-rings-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 324653,
+    "display_name": "Pickles (cucumber, dill or kosher dill)",
+    "variant_group_key": "pickles-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 325036,
+    "display_name": "Parmesan Cheese (Grated)",
+    "variant_group_key": "parmesan",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 325198,
+    "display_name": "Pasteurized process cheese (American)",
+    "variant_group_key": "pasteurized-process-cheese-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 325287,
+    "display_name": "Grapefruit juice (white, canned or bottled)",
+    "variant_group_key": "grapefruit-juice-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 325430,
+    "display_name": "Peaches (yellow, raw)",
+    "variant_group_key": "peaches-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 325524,
+    "display_name": "Seeds (sunflower seed kernels, dry roasted)",
+    "variant_group_key": "seeds-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 325871,
+    "display_name": "White Bread",
+    "variant_group_key": "bread-white",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 326196,
+    "display_name": "Kale (frozen, cooked)",
+    "variant_group_key": "kale-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 326698,
+    "display_name": "Mustard (prepared, yellow)",
+    "variant_group_key": "mustard-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 327046,
+    "display_name": "Kiwifruit (green, raw)",
+    "variant_group_key": "kiwifruit-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 327357,
+    "display_name": "Nectarines (raw)",
+    "variant_group_key": "nectarines-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 328637,
+    "display_name": "Cheddar Cheese",
+    "variant_group_key": "cheddar",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 328841,
+    "display_name": "Cottage cheese (lowfat, 2% milkfat)",
+    "variant_group_key": "cottage-cheese-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 329370,
+    "display_name": "Mozzarella Cheese (Part-Skim)",
+    "variant_group_key": "mozzarella",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 329490,
+    "display_name": "Egg (whole, dried)",
+    "variant_group_key": "egg-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 329596,
+    "display_name": "Egg (yolk, raw)",
+    "variant_group_key": "egg-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 329716,
+    "display_name": "Egg (yolk, dried)",
+    "variant_group_key": "egg-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 330137,
+    "display_name": "Greek Yogurt (Plain, Nonfat)",
+    "variant_group_key": "greek-yogurt",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 330415,
+    "display_name": "Yogurt (Greek, strawberry)",
+    "variant_group_key": "yogurt-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 330458,
+    "display_name": "Coconut oil",
+    "variant_group_key": "coconut-oil-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 331897,
+    "display_name": "Chicken (drumstick, cooked)",
+    "variant_group_key": "chicken-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 331960,
+    "display_name": "Chicken Breast (Skinless, Cooked)",
+    "variant_group_key": "chicken-breast-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 332282,
+    "display_name": "Sauce (pasta, spaghetti/marinara) • Cooked",
+    "variant_group_key": "sauce-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 332397,
+    "display_name": "Ham (sliced, pre-packaged)",
+    "variant_group_key": "ham-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 332791,
+    "display_name": "Olives (green, Manzanilla)",
+    "variant_group_key": "olives-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 333008,
+    "display_name": "Cookies (oatmeal, soft)",
+    "variant_group_key": "cookies-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 333281,
+    "display_name": "Tomato (canned, red)",
+    "variant_group_key": "tomato-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 333374,
+    "display_name": "Haddock (raw)",
+    "variant_group_key": "haddock-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 333476,
+    "display_name": "Pollock (raw)",
+    "variant_group_key": "pollock-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 334194,
+    "display_name": "Canned Tuna in Water",
+    "variant_group_key": "tuna",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 335240,
+    "display_name": "Whole-Wheat Bread",
+    "variant_group_key": "bread-whole-wheat",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 746758,
+    "display_name": "Beef (loin, tenderloin roast) • Cooked",
+    "variant_group_key": "beef-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 746759,
+    "display_name": "Beef (loin, top loin steak, raw)",
+    "variant_group_key": "beef-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 746760,
+    "display_name": "Beef (round, eye of round roast, raw)",
+    "variant_group_key": "beef-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 746761,
+    "display_name": "Beef (round, top round roast, raw)",
+    "variant_group_key": "beef-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 746762,
+    "display_name": "Beef (short loin, porterhouse steak, raw)",
+    "variant_group_key": "beef-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 746763,
+    "display_name": "Beef (short loin, t-bone steak) • Cooked",
+    "variant_group_key": "beef-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 746764,
+    "display_name": "Carrot (frozen)",
+    "variant_group_key": "carrot-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 746765,
+    "display_name": "Dry white cheese (queso seco)",
+    "variant_group_key": "dry-white-cheese-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 746766,
+    "display_name": "Ricotta cheese (whole milk)",
+    "variant_group_key": "ricotta-cheese-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 746767,
+    "display_name": "Swiss cheese",
+    "variant_group_key": "swiss-cheese-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 746768,
+    "display_name": "Figs (dried, uncooked)",
+    "variant_group_key": "figs-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 746769,
+    "display_name": "Lettuce (cos or romaine, raw)",
+    "variant_group_key": "lettuce-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 746770,
+    "display_name": "Cantaloupe melon (raw)",
+    "variant_group_key": "cantaloupe-melon-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 746771,
+    "display_name": "Oranges (raw, navels)",
+    "variant_group_key": "oranges-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 746772,
+    "display_name": "Milk (lowfat, fluid)",
+    "variant_group_key": "milk-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 746773,
+    "display_name": "Pears (raw, bartlett)",
+    "variant_group_key": "pears-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 746776,
+    "display_name": "Milk (nonfat, fluid)",
+    "variant_group_key": "milk-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 746777,
+    "display_name": "Sauce (salsa, ready-to-serve)",
+    "variant_group_key": "sauce-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 746778,
+    "display_name": "Reduced-Fat Milk (2% Fat)",
+    "variant_group_key": "milk-dairy",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 746779,
+    "display_name": "Sausage (breakfast sausage, beef) • Cooked",
+    "variant_group_key": "sausage-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 746780,
+    "display_name": "Sausage (Italian, pork) • Cooked",
+    "variant_group_key": "sausage-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 746781,
+    "display_name": "Sausage (pork, chorizo) • Cooked",
+    "variant_group_key": "sausage-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 746782,
+    "display_name": "Whole Milk (3.25% Fat)",
+    "variant_group_key": "milk-dairy",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 746783,
+    "display_name": "Sausage (turkey, breakfast links, raw)",
+    "variant_group_key": "sausage-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 746784,
+    "display_name": "Sugars (granulated)",
+    "variant_group_key": "sugars-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 746785,
+    "display_name": "Turkey (ground, 93% lean) • Cooked",
+    "variant_group_key": "turkey-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 747430,
+    "display_name": "Beans (Dry, Medium Red)",
+    "variant_group_key": "beans-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 747431,
+    "display_name": "Beans (Dry, Red)",
+    "variant_group_key": "beans-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 747432,
+    "display_name": "Beans (Dry, Flor de Mayo)",
+    "variant_group_key": "beans-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 747433,
+    "display_name": "Beans (Dry, Brown)",
+    "variant_group_key": "beans-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 747434,
+    "display_name": "Beans (Dry, Tan)",
+    "variant_group_key": "beans-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 747435,
+    "display_name": "Beans (Dry, Light Tan)",
+    "variant_group_key": "beans-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 747436,
+    "display_name": "Beans (Dry, Carioca)",
+    "variant_group_key": "beans-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 747437,
+    "display_name": "Beans (Dry, Cranberry)",
+    "variant_group_key": "beans-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 747438,
+    "display_name": "Beans (Dry, Light Red Kidney)",
+    "variant_group_key": "beans-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 747439,
+    "display_name": "Beans (Dry, Pink)",
+    "variant_group_key": "beans-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 747440,
+    "display_name": "Beans (Dry, Dark Red Kidney)",
+    "variant_group_key": "beans-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 747441,
+    "display_name": "Beans (Dry, Navy)",
+    "variant_group_key": "beans-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 747442,
+    "display_name": "Beans (Dry, Small White)",
+    "variant_group_key": "beans-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 747443,
+    "display_name": "Beans (Dry, Small Red)",
+    "variant_group_key": "beans-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 747444,
+    "display_name": "Beans (Dry, Black)",
+    "variant_group_key": "beans-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 747445,
+    "display_name": "Beans (Dry, Pinto)",
+    "variant_group_key": "beans-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 747446,
+    "display_name": "Beans (Dry, Great Northern)",
+    "variant_group_key": "beans-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 747447,
+    "display_name": "Broccoli (raw)",
+    "variant_group_key": "broccoli-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 747997,
+    "display_name": "Eggs (Grade A, Large)",
+    "variant_group_key": "eggs-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 748236,
+    "display_name": "Eggs (Grade A, Large)",
+    "variant_group_key": "eggs-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 748967,
+    "display_name": "Eggs (Grade A, Large)",
+    "variant_group_key": "eggs-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 789828,
+    "display_name": "Butter (stick, unsalted)",
+    "variant_group_key": "butter-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 789890,
+    "display_name": "Flour (wheat, all-purpose)",
+    "variant_group_key": "flour-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 789951,
+    "display_name": "Flour (wheat, all-purpose)",
+    "variant_group_key": "flour-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 790018,
+    "display_name": "Flour (wheat, all-purpose)",
+    "variant_group_key": "flour-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 790085,
+    "display_name": "Flour (whole wheat)",
+    "variant_group_key": "flour-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 790146,
+    "display_name": "Flour (bread, white)",
+    "variant_group_key": "flour-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 790214,
+    "display_name": "Flour (rice, white, raw)",
+    "variant_group_key": "flour-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 790276,
+    "display_name": "Flour (corn, yellow)",
+    "variant_group_key": "flour-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 790508,
+    "display_name": "Butter (stick, salted)",
+    "variant_group_key": "butter-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 790577,
+    "display_name": "Onion (red, raw)",
+    "variant_group_key": "onion-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 790646,
+    "display_name": "Onion (yellow, raw)",
+    "variant_group_key": "onion-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 1104647,
+    "display_name": "Garlic (raw)",
+    "variant_group_key": "garlic-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 1104705,
+    "display_name": "Flour (soy, defatted)",
+    "variant_group_key": "flour-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 1104766,
+    "display_name": "Flour (soy, full-fat)",
+    "variant_group_key": "flour-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 1104812,
+    "display_name": "Flour (rice, brown, raw)",
+    "variant_group_key": "flour-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 1104867,
+    "display_name": "Flour (rice, glutinous, raw)",
+    "variant_group_key": "flour-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 1104913,
+    "display_name": "Flour (pastry, unbleached)",
+    "variant_group_key": "flour-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 1104962,
+    "display_name": "Onion (white, raw)",
+    "variant_group_key": "onion-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 1105073,
+    "display_name": "Banana (overripe, raw)",
+    "variant_group_key": "banana-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 1105314,
+    "display_name": "Banana (ripe and slightly ripe, raw)",
+    "variant_group_key": "banana-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 1750339,
+    "display_name": "Apple (red delicious, with skin, raw)",
+    "variant_group_key": "apple-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 1750340,
+    "display_name": "Apple (fuji, with skin, raw)",
+    "variant_group_key": "apple-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 1750341,
+    "display_name": "Apple (gala, with skin, raw)",
+    "variant_group_key": "apple-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 1750342,
+    "display_name": "Apple (granny smith, with skin, raw)",
+    "variant_group_key": "apple-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 1750343,
+    "display_name": "Apple (honeycrisp, with skin, raw)",
+    "variant_group_key": "apple-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 1999626,
+    "display_name": "Mushroom (lion's mane)",
+    "variant_group_key": "mushroom-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 1999627,
+    "display_name": "Mushroom (oyster)",
+    "variant_group_key": "mushroom-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 1999628,
+    "display_name": "Mushrooms (shiitake)",
+    "variant_group_key": "mushrooms-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 1999629,
+    "display_name": "Mushrooms (white button)",
+    "variant_group_key": "mushrooms-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 1999630,
+    "display_name": "Soy milk (unsweetened, plain)",
+    "variant_group_key": "soy-milk-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 1999631,
+    "display_name": "Almond milk (unsweetened, plain)",
+    "variant_group_key": "almond-milk-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 1999632,
+    "display_name": "Spinach (baby) • Cooked",
+    "variant_group_key": "spinach-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 1999633,
+    "display_name": "Spinach (mature) • Cooked",
+    "variant_group_key": "spinach-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 1999634,
+    "display_name": "Tomato (roma) • Cooked",
+    "variant_group_key": "tomato-cooked-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2003586,
+    "display_name": "Flour (00)",
+    "variant_group_key": "flour-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2003587,
+    "display_name": "Flour (spelt, whole grain)",
+    "variant_group_key": "flour-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2003588,
+    "display_name": "Flour (semolina, coarse and semi-coarse)",
+    "variant_group_key": "flour-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2003589,
+    "display_name": "Flour (semolina, fine)",
+    "variant_group_key": "flour-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2003590,
+    "display_name": "Apple juice (with added vitamin C, shelf stable)",
+    "variant_group_key": "apple-juice-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2003591,
+    "display_name": "Orange juice (no pulp, not fortified)",
+    "variant_group_key": "orange-juice-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2003596,
+    "display_name": "Tomato juice (with added ingredients, shelf stable)",
+    "variant_group_key": "tomato-juice-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2003597,
+    "display_name": "Orange juice (no pulp, not fortified)",
+    "variant_group_key": "orange-juice-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2003598,
+    "display_name": "Mushroom (portabella)",
+    "variant_group_key": "mushroom-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2003599,
+    "display_name": "Mushroom (king oyster)",
+    "variant_group_key": "mushroom-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2003600,
+    "display_name": "Mushroom (enoki)",
+    "variant_group_key": "mushroom-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2003601,
+    "display_name": "Mushroom (crimini)",
+    "variant_group_key": "mushroom-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2003602,
+    "display_name": "Mushroom (maitake)",
+    "variant_group_key": "mushroom-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2003603,
+    "display_name": "Mushroom (beech)",
+    "variant_group_key": "mushroom-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2003604,
+    "display_name": "Mushroom (pioppini)",
+    "variant_group_key": "mushroom-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2257044,
+    "display_name": "Soy milk (sweetened, plain)",
+    "variant_group_key": "soy-milk-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2257045,
+    "display_name": "Almond milk (unsweetened, plain)",
+    "variant_group_key": "almond-milk-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2258586,
+    "display_name": "Carrot (mature, raw)",
+    "variant_group_key": "carrot-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2258587,
+    "display_name": "Carrot (baby, raw)",
+    "variant_group_key": "carrot-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2258590,
+    "display_name": "Peppers (bell, red, raw)",
+    "variant_group_key": "peppers-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2259792,
+    "display_name": "Buttermilk (low fat)",
+    "variant_group_key": "buttermilk-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2259793,
+    "display_name": "Plain Whole-Milk Yogurt / Curd",
+    "variant_group_key": "yogurt-plain",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2259794,
+    "display_name": "Yogurt (Greek, plain)",
+    "variant_group_key": "yogurt-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2259795,
+    "display_name": "Parmesan cheese (grated, refrigerated)",
+    "variant_group_key": "parmesan-cheese-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2259796,
+    "display_name": "Feta cheese (whole milk, crumbled)",
+    "variant_group_key": "feta-cheese-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2261420,
+    "display_name": "Flour (almond)",
+    "variant_group_key": "flour-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2261421,
+    "display_name": "Flour (oat, whole grain, raw)",
+    "variant_group_key": "flour-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2261422,
+    "display_name": "Flour (potato, raw)",
+    "variant_group_key": "flour-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2262072,
+    "display_name": "Peanut butter (creamy)",
+    "variant_group_key": "peanut-butter-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2262073,
+    "display_name": "Sesame butter (creamy)",
+    "variant_group_key": "sesame-butter-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2262074,
+    "display_name": "Almond butter (creamy)",
+    "variant_group_key": "almond-butter-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2262075,
+    "display_name": "Flaxseed (ground)",
+    "variant_group_key": "flaxseed-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2346386,
+    "display_name": "Cream (heavy)",
+    "variant_group_key": "cream-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2346387,
+    "display_name": "Cream (sour, full fat)",
+    "variant_group_key": "cream-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2346388,
+    "display_name": "Iceberg lettuce (raw)",
+    "variant_group_key": "iceberg-lettuce-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2346390,
+    "display_name": "Leaf lettuce (red, raw)",
+    "variant_group_key": "leaf-lettuce-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2346392,
+    "display_name": "Pine nuts (raw)",
+    "variant_group_key": "pine-nuts-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2346396,
+    "display_name": "Rolled Oats (Old-Fashioned, Dry)",
+    "variant_group_key": "oats-dry",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2346397,
+    "display_name": "Steel-Cut Oats (Dry)",
+    "variant_group_key": "oats-dry",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2346398,
+    "display_name": "Pineapple (raw)",
+    "variant_group_key": "pineapple-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2346400,
+    "display_name": "Beans (snap, green, raw)",
+    "variant_group_key": "beans-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2346401,
+    "display_name": "Potato (russet, without skin, raw)",
+    "variant_group_key": "potato-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2346402,
+    "display_name": "Potato (red, without skin, raw)",
+    "variant_group_key": "potato-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2346403,
+    "display_name": "Potato (gold, without skin, raw)",
+    "variant_group_key": "potato-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2346404,
+    "display_name": "Sweet potatoes (orange flesh, without skin, raw)",
+    "variant_group_key": "sweet-potatoes-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2346405,
+    "display_name": "Celery (raw)",
+    "variant_group_key": "celery-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2346406,
+    "display_name": "Cucumber (with peel, raw)",
+    "variant_group_key": "cucumber-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2346407,
+    "display_name": "Cabbage (green, raw)",
+    "variant_group_key": "cabbage-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2346408,
+    "display_name": "Cabbage (red, raw)",
+    "variant_group_key": "cabbage-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2346409,
+    "display_name": "Strawberries (raw)",
+    "variant_group_key": "strawberries-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2346410,
+    "display_name": "Raspberries (raw)",
+    "variant_group_key": "raspberries-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2346411,
+    "display_name": "Blueberries (raw)",
+    "variant_group_key": "blueberries-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2346414,
+    "display_name": "Applesauce (unsweetened, with added vitamin C)",
+    "variant_group_key": "applesauce-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2512371,
+    "display_name": "Flour (amaranth)",
+    "variant_group_key": "flour-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2512372,
+    "display_name": "Flour (quinoa, raw)",
+    "variant_group_key": "flour-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2512373,
+    "display_name": "Flour (sorghum)",
+    "variant_group_key": "flour-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2512374,
+    "display_name": "Flour (buckwheat)",
+    "variant_group_key": "flour-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2512375,
+    "display_name": "Flour (rye)",
+    "variant_group_key": "flour-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2512376,
+    "display_name": "Flour (barley)",
+    "variant_group_key": "flour-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2512377,
+    "display_name": "Flour (cassava)",
+    "variant_group_key": "flour-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2512378,
+    "display_name": "Buckwheat (whole grain)",
+    "variant_group_key": "buckwheat-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2512379,
+    "display_name": "Millet (whole grain)",
+    "variant_group_key": "millet-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2512380,
+    "display_name": "Rice (brown, long grain, raw)",
+    "variant_group_key": "rice-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2512381,
+    "display_name": "Rice (white, long grain, raw)",
+    "variant_group_key": "rice-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2514743,
+    "display_name": "Beef (ground, 90% lean meat / 10% fat, raw)",
+    "variant_group_key": "beef-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2514744,
+    "display_name": "Beef (ground, 80% lean meat / 20% fat, raw)",
+    "variant_group_key": "beef-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2514745,
+    "display_name": "Pork (ground, raw)",
+    "variant_group_key": "pork-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2514746,
+    "display_name": "Chicken (ground, with additives, raw)",
+    "variant_group_key": "chicken-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2514747,
+    "display_name": "Turkey (ground, 93% lean/ 7% fat, raw)",
+    "variant_group_key": "turkey-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2515373,
+    "display_name": "Brazilnuts (raw)",
+    "variant_group_key": "brazilnuts-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2515374,
+    "display_name": "Cashew nuts (raw)",
+    "variant_group_key": "cashew-nuts-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2515376,
+    "display_name": "Peanuts (raw)",
+    "variant_group_key": "peanuts-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2515377,
+    "display_name": "Flour (chestnut)",
+    "variant_group_key": "flour-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2515382,
+    "display_name": "Flour (coconut)",
+    "variant_group_key": "flour-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2644281,
+    "display_name": "Beans (cannellini, dry)",
+    "variant_group_key": "beans-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2644282,
+    "display_name": "Chickpeas (garbanzo beans, bengal gram, raw)",
+    "variant_group_key": "chickpeas-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2644283,
+    "display_name": "Lentils (dry)",
+    "variant_group_key": "lentils-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2644284,
+    "display_name": "Blackeye pea (dry)",
+    "variant_group_key": "blackeye-pea-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2644285,
+    "display_name": "Beans (black, canned)",
+    "variant_group_key": "beans-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2644286,
+    "display_name": "Beans (navy, canned)",
+    "variant_group_key": "beans-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2644287,
+    "display_name": "Beans (cannellini, canned)",
+    "variant_group_key": "beans-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2644288,
+    "display_name": "Chickpeas (garbanzo beans, bengal gram)",
+    "variant_group_key": "chickpeas-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2644289,
+    "display_name": "Beans (kidney, dark red)",
+    "variant_group_key": "beans-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2644290,
+    "display_name": "Beans (kidney, light red)",
+    "variant_group_key": "beans-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2644292,
+    "display_name": "Beans (pinto, canned)",
+    "variant_group_key": "beans-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2644293,
+    "display_name": "Blackeye pea (canned)",
+    "variant_group_key": "blackeye-pea-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2644294,
+    "display_name": "Beans (great northern, canned)",
+    "variant_group_key": "beans-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2646168,
+    "display_name": "Pork (loin, boneless, raw)",
+    "variant_group_key": "pork-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2646169,
+    "display_name": "Pork (loin, tenderloin, raw)",
+    "variant_group_key": "pork-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2646170,
+    "display_name": "Chicken (breast, boneless, raw)",
+    "variant_group_key": "chicken-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2646171,
+    "display_name": "Chicken (thigh, boneless, raw)",
+    "variant_group_key": "chicken-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2646172,
+    "display_name": "Beef (ribeye, steak, raw)",
+    "variant_group_key": "beef-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2646173,
+    "display_name": "Beef (round, top round, raw)",
+    "variant_group_key": "beef-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2646174,
+    "display_name": "Beef (chuck, roast, raw)",
+    "variant_group_key": "beef-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2646175,
+    "display_name": "Beef (flank, steak, raw)",
+    "variant_group_key": "beef-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2647437,
+    "display_name": "Yogurt (plain, nonfat)",
+    "variant_group_key": "yogurt-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2647438,
+    "display_name": "Monterey jack cheese (solid)",
+    "variant_group_key": "monterey-jack-cheese-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2647439,
+    "display_name": "Cheese (pasteurized process cheese food or product, American)",
+    "variant_group_key": "cheese-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2647440,
+    "display_name": "Provolone cheese (sliced)",
+    "variant_group_key": "provolone-cheese-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2647441,
+    "display_name": "Oaxaca cheese (solid)",
+    "variant_group_key": "oaxaca-cheese-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2647442,
+    "display_name": "Queso fresco cheese (solid)",
+    "variant_group_key": "queso-fresco-cheese-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2647443,
+    "display_name": "Cotija cheese (solid)",
+    "variant_group_key": "cotija-cheese-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2685572,
+    "display_name": "Cabbage (bok choy, raw)",
+    "variant_group_key": "cabbage-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2685573,
+    "display_name": "Cauliflower (raw)",
+    "variant_group_key": "cauliflower-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2685574,
+    "display_name": "Collards (raw)",
+    "variant_group_key": "collards-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2685575,
+    "display_name": "Brussels sprouts (raw)",
+    "variant_group_key": "brussels-sprouts-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2685576,
+    "display_name": "Beets (raw)",
+    "variant_group_key": "beets-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2685577,
+    "display_name": "Eggplant (raw)",
+    "variant_group_key": "eggplant-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2685578,
+    "display_name": "Tomato (whole, canned)",
+    "variant_group_key": "tomato-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2685579,
+    "display_name": "Tomato (sauce, canned)",
+    "variant_group_key": "tomato-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2685580,
+    "display_name": "Tomato (paste, canned)",
+    "variant_group_key": "tomato-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2685581,
+    "display_name": "Tomato (crushed, canned)",
+    "variant_group_key": "tomato-as_is",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2685582,
+    "display_name": "Tomato (puree, canned)",
+    "variant_group_key": "tomato-cooked",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2710815,
+    "display_name": "Apricot (with skin, raw)",
+    "variant_group_key": "apricot-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2710816,
+    "display_name": "Honeydew melon (raw)",
+    "variant_group_key": "honeydew-melon-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2710817,
+    "display_name": "Plantain (ripe, raw)",
+    "variant_group_key": "plantain-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2710819,
+    "display_name": "Chia seeds (dry, raw)",
+    "variant_group_key": "chia-seeds-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2710820,
+    "display_name": "Bulgur (dry, raw)",
+    "variant_group_key": "bulgur-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2710821,
+    "display_name": "Wild rice (dry, raw)",
+    "variant_group_key": "wild-rice-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2710822,
+    "display_name": "Arugula (baby, raw)",
+    "variant_group_key": "arugula-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2710823,
+    "display_name": "Asparagus (green, raw)",
+    "variant_group_key": "asparagus-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2710824,
+    "display_name": "Avocado (Hass, peeled, raw)",
+    "variant_group_key": "avocado-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2710825,
+    "display_name": "Rice (black, raw)",
+    "variant_group_key": "rice-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2710827,
+    "display_name": "Einkorn (grain, dry)",
+    "variant_group_key": "einkorn-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2710828,
+    "display_name": "Farro (pearled, dry)",
+    "variant_group_key": "farro-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2710829,
+    "display_name": "Fonio (grain, dry)",
+    "variant_group_key": "fonio-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2710833,
+    "display_name": "Mango (Tommy Atkins, peeled, raw)",
+    "variant_group_key": "mango-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2710834,
+    "display_name": "Mango (Ataulfo, peeled, raw)",
+    "variant_group_key": "mango-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2710838,
+    "display_name": "Rice (red, dry)",
+    "variant_group_key": "rice-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2710843,
+    "display_name": "Plantain (overripe, raw)",
+    "variant_group_key": "plantain-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2727566,
+    "display_name": "Chicken (drumstick, meat and skin, raw)",
+    "variant_group_key": "chicken-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2727567,
+    "display_name": "Chicken (thigh, meat and skin, raw)",
+    "variant_group_key": "chicken-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2727568,
+    "display_name": "Chicken (wing, meat and skin, raw)",
+    "variant_group_key": "chicken-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2727569,
+    "display_name": "Chicken (breast, meat and skin, raw)",
+    "variant_group_key": "chicken-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2727570,
+    "display_name": "Lamb (ground, raw)",
+    "variant_group_key": "lamb-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2727571,
+    "display_name": "Bison (ground, raw)",
+    "variant_group_key": "bison-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2727572,
+    "display_name": "Beef (short loin, NY strip steak, raw)",
+    "variant_group_key": "beef-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2727573,
+    "display_name": "Beef (tenderloin steak, raw)",
+    "variant_group_key": "beef-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2727574,
+    "display_name": "Beef (top sirloin steak, raw)",
+    "variant_group_key": "beef-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2727575,
+    "display_name": "Pork (chop, center cut, raw)",
+    "variant_group_key": "pork-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2727576,
+    "display_name": "Pork (belly, with skin, raw)",
+    "variant_group_key": "pork-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2727580,
+    "display_name": "Rutabaga (peeled, raw)",
+    "variant_group_key": "rutabaga-raw",
+    "common_tier": true
+  },
+  {
+    "fdc_id": 2727581,
+    "display_name": "Blackberries (raw)",
+    "variant_group_key": "blackberries-raw",
+    "common_tier": true
+  }
+]

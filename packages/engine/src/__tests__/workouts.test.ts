@@ -5,9 +5,31 @@ import {
   adaptWeekly,
   nextTarget,
   splitFor,
+  splitTemplatesFor,
+  recommendSplit,
   buildWorkouts,
   buildPlan,
+  buildWarmupSets,
+  check48HourRecovery,
+  computePersonalRecords,
+  computeRestTimerRemainingSec,
+  computeWeeklyMuscleVolume,
+  displayWeightToKg,
+  estimateActivityCaloriesBurned,
+  estimateCardioCaloriesBurned,
+  ACTIVITY_COMPENDIUM_TABLE,
+  CARDIO_PICKER_ACTIVITIES,
+  dbCategoryForCardioActivity,
+  kgToDisplayWeight,
+  rescheduleMissedDay,
+  restTimeForExercise,
+  stepWeightKg,
+  suggestDeload,
+  suggestExerciseSwaps,
+  suggestNextWorkoutType,
+  summarizeWorkoutSessionAndPrs,
   weeklySlope,
+  WEEKLY_SET_TARGETS,
   type WorkoutProfile,
   type Exercise,
 } from '../index';
@@ -217,5 +239,442 @@ describe('Ported Reference Engine Assertions (seed/original/engine.test.ts)', ()
         { min: 8, max: 12 },
       ).suggestedReps,
     ).toBe(10);
+  });
+});
+
+describe('Batch 3B Split Engine & Training Logic', () => {
+  const expandedLib: Exercise[] = [
+    ...lib,
+    mk('bb_bench', 'Barbell Bench Press', 'chest', 'barbell', 'compound'),
+    mk('push_up', 'Push-Up', 'chest', 'body only', 'compound'),
+    mk('bb_squat', 'Barbell Back Squat', 'quadriceps', 'barbell', 'compound'),
+    mk('glute_bridge', 'Glute Bridge', 'glutes', 'body only', 'compound'),
+    mk('calf_raise', 'Standing Calf Raise', 'calves', 'body only', 'isolation'),
+    mk('face_pull', 'Cable Face Pull', 'shoulders', 'cable', 'isolation'),
+  ];
+
+  it('recommendSplit tests every rule combination (days, <40 min, beginner vs intermediate/advanced, bro trade-offs)', () => {
+    const experiences = ['beginner', 'intermediate', 'advanced'] as const;
+    const goals = ['fat_loss', 'maintenance', 'muscle_gain'] as const;
+
+    for (const exp of experiences) {
+      for (const goal of goals) {
+        // 2 days = always full_body
+        expect(recommendSplit(2, 60, exp, goal).recommended).toBe('full_body');
+
+        // Under 40 min = always full_body or upper_lower
+        for (const d of [2, 3, 4, 5, 6]) {
+          const shortRes = recommendSplit(d, 35, exp, goal);
+          expect(['full_body', 'upper_lower']).toContain(shortRes.recommended);
+        }
+
+        // Beginner never recommended bro
+        for (const d of [2, 3, 4, 5, 6]) {
+          const rec = recommendSplit(d, 60, 'beginner', goal);
+          expect(rec.recommended).not.toBe('bro');
+        }
+      }
+    }
+
+    // 3 days: beginner = full_body, intermediate+ = ppl
+    expect(recommendSplit(3, 60, 'beginner', 'muscle_gain').recommended).toBe('full_body');
+    expect(recommendSplit(3, 60, 'intermediate', 'muscle_gain').recommended).toBe('ppl');
+    expect(recommendSplit(3, 60, 'advanced', 'fat_loss').recommended).toBe('ppl');
+
+    // 4 days: upper_lower
+    expect(recommendSplit(4, 60, 'beginner', 'fat_loss').recommended).toBe('upper_lower');
+    expect(recommendSplit(4, 60, 'intermediate', 'muscle_gain').recommended).toBe('upper_lower');
+
+    // 5 days: intermediate+ = ppl_ul with bro in alternatives
+    const fiveInt = recommendSplit(5, 60, 'intermediate', 'muscle_gain');
+    expect(fiveInt.recommended).toBe('ppl_ul');
+    expect(fiveInt.alternatives).toContain('bro');
+
+    // 6 days: intermediate+ = ppl (PPL x2)
+    const sixAdv = recommendSplit(6, 60, 'advanced', 'muscle_gain');
+    expect(sixAdv.recommended).toBe('ppl');
+    expect(splitTemplatesFor('ppl', 6)).toEqual(['push', 'pull', 'legs', 'push', 'pull', 'legs']);
+
+    // Bro option always exposes explicit trade-offs & 5-day body-part schedule
+    const broOpt = fiveInt.options.find((o) => o.id === 'bro');
+    expect(broOpt?.tradeOff).toMatch(/once a week/i);
+    expect(broOpt?.tradeOff).toMatch(/60\+ minutes/i);
+    expect(splitTemplatesFor('bro', 5)).toEqual([
+      'bro_chest',
+      'bro_back',
+      'bro_shoulders',
+      'bro_arms',
+      'bro_legs',
+    ]);
+
+    const broBuilt = buildWorkouts(
+      { ...baseProfile, trainingDaysPerWeek: 5, selectedSplit: 'bro', level: 'intermediate' },
+      expandedLib,
+    );
+    expect(broBuilt).toHaveLength(5);
+  });
+
+  it('weekly muscle sets follow beginner 6-10, intermediate 10-16, advanced 12-20 landmarks', () => {
+    expect(WEEKLY_SET_TARGETS.beginner).toEqual({ min: 6, max: 10 });
+    expect(WEEKLY_SET_TARGETS.intermediate).toEqual({ min: 10, max: 16 });
+    expect(WEEKLY_SET_TARGETS.advanced).toEqual({ min: 12, max: 20 });
+
+    const sets = Array.from({ length: 8 }, () => ({ exerciseId: 'db_bench' }));
+    const begVol = computeWeeklyMuscleVolume(sets, expandedLib, 'beginner');
+    const intVol = computeWeeklyMuscleVolume(sets, expandedLib, 'intermediate');
+
+    expect(begVol[0]).toMatchObject({ muscle: 'chest', sets: 8, status: 'optimal' });
+    expect(intVol[0]).toMatchObject({ muscle: 'chest', sets: 8, status: 'below' });
+  });
+
+  it('caps double progression when set RPE exceeds the RPE cap', () => {
+    const highRpe = nextTarget(
+      'bb_bench',
+      [
+        { setNumber: 1, weightKg: 60, reps: 12, rpe: 9.5 },
+        { setNumber: 2, weightKg: 60, reps: 12, rpe: 10 },
+      ],
+      { min: 8, max: 12 },
+      9.0,
+    );
+    expect(highRpe.rpeCapped).toBe(true);
+    expect(highRpe.suggestedWeightKg).toBe(60);
+
+    const controlled = nextTarget(
+      'bb_bench',
+      [
+        { setNumber: 1, weightKg: 60, reps: 12, rpe: 8 },
+        { setNumber: 2, weightKg: 60, reps: 12, rpe: 8.5 },
+      ],
+      { min: 8, max: 12 },
+      9.0,
+    );
+    expect(controlled.rpeCapped).toBe(false);
+    expect(controlled.suggestedWeightKg).toBe(62.5);
+  });
+
+  it('generates warm-ups, rest durations, 48h recovery blocks, rescheduling, deloads, swaps & PRs', () => {
+    // Warm-up for first compound only
+    const warmups = buildWarmupSets(80, true);
+    expect(warmups).toHaveLength(3);
+    expect(warmups[0]!.weightKg).toBe(40);
+    expect(buildWarmupSets(80, false)).toEqual([]);
+
+    // Rest times by exercise type
+    expect(restTimeForExercise(expandedLib.find((e) => e.id === 'bb_squat')!)).toBe(150);
+    expect(restTimeForExercise(expandedLib.find((e) => e.id === 'db_bench')!)).toBe(120);
+    expect(restTimeForExercise(expandedLib.find((e) => e.id === 'db_curl')!)).toBe(75);
+    expect(restTimeForExercise(expandedLib.find((e) => e.id === 'calf_raise')!)).toBe(60);
+
+    // 48h same-muscle block
+    const nowIso = '2026-12-02T12:00:00.000Z';
+    const recBlocked = check48HourRecovery(
+      ['chest'],
+      [{ muscle: 'chest', trainedAtIso: '2026-12-01T18:00:00.000Z' }],
+      nowIso,
+    );
+    expect(recBlocked.canTrainWithoutWarning).toBe(false);
+    const recOk = check48HourRecovery(
+      ['chest'],
+      [{ muscle: 'chest', trainedAtIso: '2026-11-30T10:00:00.000Z' }],
+      nowIso,
+    );
+    expect(recOk.canTrainWithoutWarning).toBe(true);
+
+    // Reschedule missed day safely avoiding <48h muscle overlap
+    const days = buildWorkouts(
+      {
+        ...baseProfile,
+        trainingDaysPerWeek: 3,
+        level: 'intermediate',
+        equipment: ['dumbbell', 'barbell', 'cable'],
+      },
+      expandedLib,
+    );
+    const resched = rescheduleMissedDay(days, [], ['chest', 'shoulders'], 1);
+    expect(resched?.recommendedDayIndex).toBe(1); // skips push (day 0) because chest was within 48h -> recommends pull
+
+    // Deload triggers on 4-6 weeks OR 2 regression sessions
+    expect(
+      suggestDeload({ weeksSinceDeload: 4, consecutiveRegressionSessions: 0 }).shouldDeload,
+    ).toBe(true);
+    expect(
+      suggestDeload({ weeksSinceDeload: 1, consecutiveRegressionSessions: 2 }).shouldDeload,
+    ).toBe(true);
+    expect(
+      suggestDeload({ weeksSinceDeload: 2, consecutiveRegressionSessions: 0 }).shouldDeload,
+    ).toBe(false);
+
+    // Exercise swap: same muscle, allowed equipment, injury-safe
+    const chestSwap = suggestExerciseSwaps(
+      expandedLib.find((e) => e.id === 'db_bench')!,
+      expandedLib,
+      { equipment: ['dumbbell'], experience: 'beginner', injuries: [] },
+    );
+    expect(chestSwap.map((e) => e.id)).toContain('push_up');
+    expect(chestSwap.map((e) => e.id)).not.toContain('bb_bench'); // barbell not allowed
+
+    // Shoulder injury blocks overhead press swap
+    const shoulderSwap = suggestExerciseSwaps(
+      expandedLib.find((e) => e.id === 'db_lat_raise')!,
+      expandedLib,
+      { equipment: ['dumbbell', 'cable'], experience: 'beginner', injuries: ['shoulder'] },
+    );
+    expect(shoulderSwap.map((e) => e.id)).not.toContain('db_ohp');
+
+    // Personal records
+    const prs = computePersonalRecords([
+      { weightKg: 60, reps: 10 },
+      { weightKg: 70, reps: 5 },
+    ]);
+    expect(prs).toEqual({
+      bestWeightKg: 70,
+      bestRepsAtBestWeight: 5,
+      bestVolumeSetKg: 600,
+      estimated1RmKg: 81.7,
+    });
+
+    // Cardio burn estimates NEVER add to eating budget
+    const runBurn = estimateCardioCaloriesBurned({
+      activityType: 'running',
+      durationMinutes: 30,
+      weightKg: 70,
+      distanceKm: 5,
+    });
+    expect(runBurn.isEstimate).toBe(true);
+    expect(runBurn.addToFoodBudget).toBe(false);
+    expect(runBurn.estimatedCalories).toBeGreaterThan(250);
+  });
+
+  it('converts kg/lb cleanly with plate stepping, suggests least-recently-trained workout, tracks timestamp rest timer, and excludes warm-ups from PRs', () => {
+    // 1. Unit conversion & plate stepping
+    expect(kgToDisplayWeight(100, 'lb')).toBeCloseTo(220.5, 1);
+    expect(displayWeightToKg(220.462, 'lb')).toBeCloseTo(100, 1);
+    expect(stepWeightKg(40, 'kg', 1)).toBe(42.5);
+    expect(stepWeightKg(40, 'kg', -1)).toBe(37.5);
+    const bumpedLbKg = stepWeightKg(45.36, 'lb', 1); // 100 lb -> 105 lb -> ~47.63 kg
+    expect(kgToDisplayWeight(bumpedLbKg, 'lb')).toBeCloseTo(105, 0);
+    // Assisted negative weight
+    expect(stepWeightKg(-20, 'kg', -1, 'assisted')).toBe(-22.5);
+    expect(stepWeightKg(-2.5, 'kg', 1, 'assisted')).toBe(0);
+
+    // 2. History-driven split suggestion (ignores weekday)
+    const suggested = suggestNextWorkoutType('ppl', [
+      { name: 'Push Day', completedAt: '2026-12-02T10:00:00Z', startedAt: '2026-12-02T09:15:00Z' },
+      { name: 'Pull Day', completedAt: '2026-11-28T10:00:00Z', startedAt: '2026-11-28T09:15:00Z' },
+      { name: 'Legs Day', completedAt: '2026-12-01T10:00:00Z', startedAt: '2026-12-01T09:15:00Z' },
+    ]);
+    expect(suggested.suggestedType).toBe('Pull');
+
+    // 3. Rest timer surviving app background / screen-off
+    expect(computeRestTimerRemainingSec(100_000, 55_000)).toBe(45);
+    expect(computeRestTimerRemainingSec(100_000, 105_000)).toBe(0);
+
+    // 4. PR detection excludes warm-up sets even if heavy!
+    const summary = summarizeWorkoutSessionAndPrs({
+      durationSec: 1800,
+      unit: 'kg',
+      priorHistoricalSets: [
+        { exerciseId: 'row', weightKg: 60, reps: 8, isWarmup: false },
+        { exerciseId: 'row', weightKg: 100, reps: 1, isWarmup: true }, // prior warm-up excluded!
+      ],
+      sessionSets: [
+        // Huge warm-up MUST NOT trigger PR or volume
+        { exerciseId: 'row', exerciseName: 'Barbell Row', weightKg: 90, reps: 5, isWarmup: true },
+        // Working set beats 60kg x 8 (e1RM = 62.5*(1+10/30)=83.3 vs prior 76.0)
+        {
+          exerciseId: 'row',
+          exerciseName: 'Barbell Row',
+          weightKg: 62.5,
+          reps: 10,
+          isWarmup: false,
+        },
+        {
+          exerciseId: 'plank',
+          exerciseName: 'Plank',
+          setType: 'timed',
+          weightKg: 0,
+          reps: 65,
+          durationSec: 65,
+          isWarmup: false,
+        },
+      ],
+    });
+    expect(summary.workingSetsCount).toBe(2);
+    expect(summary.warmupSetsCount).toBe(1);
+    expect(summary.totalVolumeKg).toBe(625);
+    expect(summary.prs.some((p) => p.kind === 'heaviest_weight' && p.value === 62.5)).toBe(true);
+    expect(summary.prs.some((p) => p.kind === 'estimated_1rm')).toBe(true);
+    expect(summary.prs.some((p) => p.kind === 'best_duration' && p.value === 65)).toBe(true);
+    expect(summary.prs.some((p) => p.value === 90)).toBe(false);
+  });
+
+  it('PART 1 CALORIES BURNED: verifies 4-tier hierarchy, ACSM sanity vectors, Compendium codes, strength working time, and property invariants', () => {
+    // 1. Sanity vector: running 5 km in 30 min -> 5.0 kcal/kg above resting (ACSM Running)
+    const run60 = estimateActivityCaloriesBurned({
+      activityType: 'running',
+      durationMinutes: 30,
+      weightKg: 60,
+      distanceKm: 5,
+    });
+    const run70 = estimateActivityCaloriesBurned({
+      activityType: 'running',
+      durationMinutes: 30,
+      weightKg: 70,
+      distanceKm: 5,
+    });
+    expect(run60.method).toBe('acsm_running');
+    expect(run60.estimatedCalories).toBe(300);
+    expect(run70.estimatedCalories).toBe(350);
+    expect(run70.minCalories).toBe(298);
+    expect(run70.maxCalories).toBe(403);
+    expect(run70.rangeLabel).toContain('298');
+    expect(run70.rangeLabel).toContain('403');
+    expect(run70.sourceLabel).toMatch(/ACSM running/i);
+    expect(run70.addToFoodBudget).toBe(false);
+
+    // 2. Sanity vector: walking 5 km/h for 60 min at 70 kg -> 175 kcal above resting (ACSM Walking)
+    const walk70 = estimateActivityCaloriesBurned({
+      activityType: 'walking',
+      durationMinutes: 60,
+      weightKg: 70,
+      distanceKm: 5,
+    });
+    expect(walk70.method).toBe('acsm_walking');
+    expect(walk70.estimatedCalories).toBe(175);
+    expect(walk70.sourceLabel).toMatch(/ACSM walking/i);
+
+    // 3. Sanity vector: cycling 16-19 km/h for 30 min at 70 kg -> Compendium 01020 (6.8 METs -> 213 kcal net)
+    const cycle70 = estimateActivityCaloriesBurned({
+      activityType: 'cycling',
+      durationMinutes: 30,
+      weightKg: 70,
+      distanceKm: 9,
+    });
+    expect(cycle70.method).toBe('cycling_speed_band');
+    expect(cycle70.compendiumCode).toBe('01020');
+    expect(cycle70.estimatedCalories).toBe(213);
+
+    // 4. Hierarchy #1: measured active calories from Health Connect / watch overrides formula
+    const measured = estimateActivityCaloriesBurned({
+      activityType: 'running',
+      durationMinutes: 30,
+      weightKg: 70,
+      distanceKm: 5,
+      measuredActiveCalories: 312,
+    });
+    expect(measured.method).toBe('measured');
+    expect(measured.isEstimate).toBe(false);
+    expect(measured.estimatedCalories).toBe(312);
+    expect(measured.sourceLabel).toBe('from your phone or watch');
+    expect(measured.addToFoodBudget).toBe(false);
+
+    // 5. Compendium METs for Cricket (15150), Badminton (15020), Football (15610)
+    const cricket = estimateActivityCaloriesBurned({
+      activityType: 'cricket',
+      durationMinutes: 60,
+      weightKg: 70,
+      intensity: 'moderate',
+    });
+    expect(cricket.compendiumCode).toBe('15150');
+    expect(cricket.estimatedCalories).toBe(279);
+    const badminton = estimateActivityCaloriesBurned({
+      activityType: 'badminton',
+      durationMinutes: 45,
+      weightKg: 70,
+      intensity: 'moderate',
+    });
+    expect(badminton.compendiumCode).toBe('15020');
+    expect(badminton.estimatedCalories).toBe(331);
+    const football = estimateActivityCaloriesBurned({
+      activityType: 'football',
+      durationMinutes: 60,
+      weightKg: 70,
+      intensity: 'moderate',
+    });
+    expect(football.compendiumCode).toBe('15610');
+    expect(football.estimatedCalories).toBe(441);
+
+    // DB mapping compatibility for Postgres CHECK constraint
+    expect(dbCategoryForCardioActivity('cricket')).toBe('sports');
+    expect(dbCategoryForCardioActivity('badminton')).toBe('sports');
+    expect(dbCategoryForCardioActivity('football')).toBe('sports');
+    expect(dbCategoryForCardioActivity('treadmill')).toBe('running');
+    expect(dbCategoryForCardioActivity('pilates')).toBe('yoga');
+    expect(CARDIO_PICKER_ACTIVITIES.length).toBeGreaterThanOrEqual(21);
+
+    // 6. Hierarchy #4: Strength MET applied to working time only (NOT bloated wall-clock stay)
+    const strengthWorking = estimateActivityCaloriesBurned({
+      activityType: 'strength',
+      durationMinutes: 90,
+      weightKg: 70,
+      workingSetsCount: 10,
+      intensity: 'moderate',
+    });
+    expect(strengthWorking.method).toBe('strength_working_time');
+    expect(strengthWorking.compendiumCode).toBe('02052');
+    expect(strengthWorking.workingMinutesUsed).toBeCloseTo(22, 1);
+    expect(strengthWorking.estimatedCalories).toBe(108);
+
+    // 7. Property invariants across all activities, intensities, weights, and durations
+    const weights = [45, 50, 60, 70, 90, 120];
+    const durations = [10, 20, 30, 45, 60, 90];
+    const intensities = ['easy', 'moderate', 'vigorous'] as const;
+    for (const act of Object.keys(ACTIVITY_COMPENDIUM_TABLE) as Array<
+      keyof typeof ACTIVITY_COMPENDIUM_TABLE
+    >) {
+      for (const intensity of intensities) {
+        // Monotonic in weight
+        for (const dur of durations) {
+          let prevKcal = -1;
+          for (const w of weights) {
+            const res = estimateActivityCaloriesBurned({
+              activityType: act,
+              durationMinutes: dur,
+              weightKg: w,
+              intensity,
+            });
+            expect(Number.isFinite(res.estimatedCalories)).toBe(true);
+            expect(res.estimatedCalories).toBeGreaterThanOrEqual(0);
+            expect(res.minCalories).toBeGreaterThanOrEqual(0);
+            expect(res.maxCalories).toBeGreaterThanOrEqual(res.minCalories);
+            expect(res.estimatedCalories).toBeGreaterThanOrEqual(prevKcal);
+            expect(res.addToFoodBudget).toBe(false);
+            prevKcal = res.estimatedCalories;
+          }
+        }
+        // Monotonic in duration
+        let prevDurKcal = -1;
+        for (const dur of durations) {
+          const res = estimateActivityCaloriesBurned({
+            activityType: act,
+            durationMinutes: dur,
+            weightKg: 70,
+            intensity,
+          });
+          expect(res.estimatedCalories).toBeGreaterThanOrEqual(prevDurKcal);
+          prevDurKcal = res.estimatedCalories;
+        }
+      }
+    }
+
+    // Never negative, never NaN for invalid inputs
+    const invalidCases = [
+      { activityType: 'running' as const, durationMinutes: 0, weightKg: 70 },
+      { activityType: 'walking' as const, durationMinutes: -20, weightKg: -50 },
+      { activityType: 'cycling' as const, durationMinutes: Number.NaN, weightKg: Number.NaN },
+      {
+        activityType: 'cricket' as const,
+        durationMinutes: Number.POSITIVE_INFINITY,
+        weightKg: Number.NaN,
+      },
+    ];
+    for (const c of invalidCases) {
+      const res = estimateActivityCaloriesBurned(c);
+      expect(Number.isNaN(res.estimatedCalories)).toBe(false);
+      expect(res.estimatedCalories).toBeGreaterThanOrEqual(0);
+      expect(res.minCalories).toBeGreaterThanOrEqual(0);
+      expect(res.maxCalories).toBeGreaterThanOrEqual(res.minCalories);
+    }
   });
 });
