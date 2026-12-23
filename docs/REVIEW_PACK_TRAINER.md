@@ -38,15 +38,12 @@
 
 **Q4:** Approve warm-up, rest, recovery, rescheduling and deload rules?
 
-## 5. Personal records & 1RM (⚠ one discrepancy to resolve)
+## 5. Personal records & 1RM
 
 - PRs tracked per exercise: heaviest weight, most reps at a given weight, best single-set volume, and estimated 1RM (Epley `w × (1 + reps/30)`).
-- **Rep ranges for Epley differ by context today — please pick one:**
-  - Progress screen (display-only trend): reps **1–10** (`computeEpley1RmStrictKg`, progress.ts)
-  - Session finish summary: reps **1–12** (`summarizeWorkoutSessionAndPrs`, workouts.ts)
-  - `docs/TRAINER_REVIEW.md` says reps ≥ 1.
+- **One rule everywhere since 2026-12-23: sets of 1–10 reps only.** A set above 10 reps still counts towards heaviest-weight, most-reps and volume records, but never produces an estimated 1RM. (Before this the Progress screen used 1–10 while the session summary allowed up to 12 and the records list had no limit; they were unified to the Project Document's rule.)
 
-**Q5:** Which rep range should estimate 1RM everywhere (and should display use the same rule)?
+**Q5:** Do you approve 1–10 as the cut-off for Epley, or would you set a different range? (If you change it, all three places change together.)
 
 ## 6. Units, set types & injury safety
 
