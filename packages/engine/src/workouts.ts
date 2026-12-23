@@ -826,8 +826,11 @@ export function computePersonalRecords(
     const vol = Math.round(s.weightKg * s.reps * 10) / 10;
     if (vol > bestVolumeSetKg) bestVolumeSetKg = vol;
 
-    const e1rm = s.reps === 1 ? s.weightKg : Math.round(s.weightKg * (1 + s.reps / 30) * 10) / 10;
-    if (e1rm > estimated1RmKg) estimated1RmKg = e1rm;
+    // Epley is only valid for 1-10 reps (matches computeEpley1RmStrictKg and the Project Document §5.5).
+    if (s.reps <= 10) {
+      const e1rm = s.reps === 1 ? s.weightKg : Math.round(s.weightKg * (1 + s.reps / 30) * 10) / 10;
+      if (e1rm > estimated1RmKg) estimated1RmKg = e1rm;
+    }
   }
 
   if (bestWeightKg <= 0 && bestVolumeSetKg <= 0) return null;
@@ -1527,8 +1530,11 @@ export interface SessionSummaryAndPrResult {
 
 export function computeEpley1RmKg(weightKg: number, reps: number): number {
   if (!Number.isFinite(weightKg) || weightKg <= 0 || !Number.isFinite(reps) || reps <= 0) return 0;
+  // Epley is only valid for 1-10 reps (Project Document §5.5; same rule as computeEpley1RmStrictKg).
+  // Higher-rep sets return 0 so no estimated-1RM PR is ever claimed from them.
+  if (reps > 10) return 0;
   if (reps === 1) return Math.round(weightKg * 10) / 10;
-  return Math.round(weightKg * (1 + Math.min(reps, 12) / 30) * 10) / 10;
+  return Math.round(weightKg * (1 + reps / 30) * 10) / 10;
 }
 
 /**

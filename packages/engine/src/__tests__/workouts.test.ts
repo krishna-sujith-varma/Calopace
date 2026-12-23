@@ -28,6 +28,7 @@ import {
   suggestExerciseSwaps,
   suggestNextWorkoutType,
   summarizeWorkoutSessionAndPrs,
+  computeEpley1RmKg,
   weeklySlope,
   WEEKLY_SET_TARGETS,
   type WorkoutProfile,
@@ -676,5 +677,58 @@ describe('Batch 3B Split Engine & Training Logic', () => {
       expect(res.minCalories).toBeGreaterThanOrEqual(0);
       expect(res.maxCalories).toBeGreaterThanOrEqual(res.minCalories);
     }
+  });
+});
+
+describe('Epley 1RM strict 1-10 rep rule (Project Document 5.5)', () => {
+  it('computeEpley1RmKg matches Epley for 1-10 reps and returns 0 above 10', () => {
+    expect(computeEpley1RmKg(60, 1)).toBe(60); // single rep = the load itself
+    expect(computeEpley1RmKg(60, 5)).toBe(70); // 60 * (1 + 5/30)
+    expect(computeEpley1RmKg(60, 10)).toBe(80); // 60 * (1 + 10/30)
+    expect(computeEpley1RmKg(60, 11)).toBe(0);
+    expect(computeEpley1RmKg(60, 12)).toBe(0);
+    expect(computeEpley1RmKg(60, 20)).toBe(0);
+    expect(computeEpley1RmKg(0, 5)).toBe(0);
+    expect(computeEpley1RmKg(60, 0)).toBe(0);
+  });
+
+  it('computePersonalRecords keeps weight and volume records from high-rep sets but no 1RM', () => {
+    const prs = computePersonalRecords([
+      { weightKg: 40, reps: 12 },
+      { weightKg: 50, reps: 3 },
+    ]);
+    expect(prs).toEqual({
+      bestWeightKg: 50,
+      bestRepsAtBestWeight: 3,
+      bestVolumeSetKg: 480, // 40 kg x 12 still counts as volume
+      estimated1RmKg: 55, // only 50 * (1 + 3/30); the 12-rep set is excluded
+    });
+  });
+
+  it('computePersonalRecords reports 0 estimated 1RM when every set is above 10 reps', () => {
+    const prs = computePersonalRecords([{ weightKg: 40, reps: 15 }]);
+    expect(prs).not.toBeNull();
+    expect(prs!.estimated1RmKg).toBe(0);
+    expect(prs!.bestVolumeSetKg).toBe(600);
+  });
+
+  it('session summary never claims an estimated-1RM PR from a set above 10 reps', () => {
+    const onlyHighRep = summarizeWorkoutSessionAndPrs({
+      sessionSets: [{ exerciseId: 'ex_row', exerciseName: 'Row', weightKg: 40, reps: 12 }],
+      priorHistoricalSets: [],
+      durationSec: 600,
+    });
+    expect(onlyHighRep.prs.map((p) => p.kind)).not.toContain('estimated_1rm');
+    expect(onlyHighRep.prs.map((p) => p.kind)).toContain('heaviest_weight');
+
+    // A prior 12-rep set no longer sets an inflated 1RM baseline to beat
+    const mixed = summarizeWorkoutSessionAndPrs({
+      sessionSets: [{ exerciseId: 'ex_row', exerciseName: 'Row', weightKg: 50, reps: 5 }],
+      priorHistoricalSets: [{ exerciseId: 'ex_row', weightKg: 40, reps: 12 }],
+      durationSec: 600,
+    });
+    const e1rmPr = mixed.prs.find((p) => p.kind === 'estimated_1rm');
+    expect(e1rmPr).toBeDefined();
+    expect(e1rmPr!.previousBest).toBeNull();
   });
 });

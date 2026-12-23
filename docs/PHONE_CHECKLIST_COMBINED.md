@@ -89,6 +89,7 @@
 51. Every dish shows the badge **`Standard recipe (estimate)`**; verified USDA items show their verified label.
 52. Set diet **Vegetarian** + allergy **Peanuts**. Expected: chicken/meat dishes are filtered out until you tap **Include all foods**, and peanut-containing items show a **`Contains: Peanuts`** warning badge.
 53. Search a nonsense term (`zqwxyztest`). Expected: **Create Custom Food** (name prefilled) and **Quick Add** appear immediately; creating a custom food saves it as **"Personal (only you)"** and it appears in later searches.
+   - **Packaged search check:** on the same **"Can't find it?"** card, tap **Search packaged foods**. Expected: a **"Packaged Foods (N)"** section appears with the Open Food Facts attribution line; any result row shows the **"Package data - check the label"** trust label. Offline or with no match, a friendly message appears (never a crash).
 54. Tap **Create → Create Recipe / Saved Meal** while the Tray is empty. Expected: `"Add items to your Tray first..."` with **Back to Search** — never a name prompt or disabled Save.
 55. Swipe a logged row left to delete, then tap **Undo** in the bottom banner. Expected: the row and daily totals are restored.
 56. Scroll to the bottom of Food and tap **Finish day**. Expected: the day is marked finished (this feeds Progress → Nutrition).
@@ -110,6 +111,9 @@
 64. Turn the screen off for ~10 seconds mid-rest, then wake the phone. Expected: both the rest timer and the elapsed workout timer are accurate (timestamp-driven, no drift).
 65. Let a rest timer finish with notifications permission granted. Expected: a local **"Rest complete"** notification fires.
 66. Tap **Finish**. Expected: a summary with Duration, Working Sets, Total Volume, and any PRs (**Heaviest weight / Most reps @ weight / Est 1RM**). Optionally **Save Routine**, then **Done**.
+
+- **Est 1RM rule check:** an **Est 1RM** line only appears for sets of **10 reps or fewer**. If every set of an exercise was 11+ reps, you should still see Heaviest weight / Most reps for it but **no Est 1RM line**.
+
 67. Start **Empty** and immediately tap **Finish** with 0 sets. Expected: blocked with **"Nothing logged yet"** and buttons **Discard** / **Keep going** — never a fake celebration.
 68. Add 1 exercise, complete 1 set, then **force-close the app** and reopen Train. Expected: the session and the checked set are still there (write-ahead SQLite).
 69. Leave a session idle **> 6 hours** (or hear about it from a previous session) and reopen. Expected: a stale prompt offers **Resume / Finish at last completed set / Discard**, and finishing records duration up to the last completed set.
