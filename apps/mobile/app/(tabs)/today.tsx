@@ -10,7 +10,12 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
-import avatarDefaultImg from '../../assets/stitch/avatar_default.png';
+import {
+  ProfileAvatar,
+  resolveAvatarVariant,
+  type AvatarVariant,
+} from '../../src/components/ui/ProfileAvatar';
+import { getSyncMeta } from '../../src/lib/localDb';
 import mealDalImg from '../../assets/stitch/meal_dal.png';
 import { useRouter } from 'expo-router';
 import {
@@ -122,6 +127,7 @@ export default function TodayScreen() {
   const [weighInSkippedDate, setWeighInSkippedDate] = React.useState<string | null>(null);
   const [weighInSnoozedUntil, setWeighInSnoozedUntil] = React.useState<string | null>(null);
   const [savedLocalDisplayName, setSavedLocalDisplayName] = React.useState<string | null>(null);
+  const [avatarOverride, setAvatarOverride] = React.useState<AvatarVariant | null>(null);
   const [nutritionSheetMetric, setNutritionSheetMetric] = React.useState<
     'Calories' | 'Carbs' | 'Fat' | 'Protein' | null
   >(null);
@@ -145,6 +151,11 @@ export default function TodayScreen() {
     if (user?.id) {
       void loadAllUserActivityFromLocalDb(user.id);
       void getDisplayNameOffline(user.id).then((name) => setSavedLocalDisplayName(name));
+      void getSyncMeta(`avatar_variant_${user.id}`).then((val) => {
+        if (val === 'male' || val === 'female' || val === 'neutral') {
+          setAvatarOverride(val);
+        }
+      });
       void getWeighInReminderLocalMeta(user.id).then((meta) => {
         setWeighInSkippedDate(meta.skippedForDate);
         setWeighInSnoozedUntil(meta.snoozedUntilIso);
@@ -356,24 +367,15 @@ export default function TodayScreen() {
             )}
           </TouchableOpacity>
           <TouchableOpacity
-            style={[
-              styles.avatar,
-              {
-                borderRadius: radius.pill,
-                backgroundColor: colors.secondaryContainer,
-                borderColor: colors.glassBorderHighlight,
-                overflow: 'hidden',
-              },
-            ]}
             activeOpacity={0.8}
             onPress={() => router.push('/(tabs)/me')}
             accessibilityRole="button"
             accessibilityLabel="Open profile"
           >
-            <Image
-              source={avatarDefaultImg}
-              style={{ width: '100%', height: '100%' }}
-              resizeMode="cover"
+            <ProfileAvatar
+              size={44}
+              variant={resolveAvatarVariant(profile?.sex, avatarOverride)}
+              initials={displayName.slice(0, 2).toUpperCase() || 'CP'}
             />
           </TouchableOpacity>
         </View>

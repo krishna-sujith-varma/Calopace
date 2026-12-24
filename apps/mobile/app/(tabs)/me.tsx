@@ -1,7 +1,6 @@
 import React from 'react';
 import {
   Alert,
-  Image,
   Linking,
   Modal,
   Platform,
@@ -12,7 +11,12 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import avatarDefaultImg from '../../assets/stitch/avatar_default.png';
+import {
+  ProfileAvatar,
+  resolveAvatarVariant,
+  type AvatarVariant,
+} from '@/components/ui/ProfileAvatar';
+import { getSyncMeta, setSyncMeta } from '@/lib/localDb';
 import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
 import {
@@ -106,6 +110,23 @@ export default function MeScreen() {
     (profile?.cuisines ?? []).join(', '),
   );
   const [savingPrefs, setSavingPrefs] = React.useState(false);
+  const [avatarOverride, setAvatarOverride] = React.useState<AvatarVariant | null>(null);
+
+  React.useEffect(() => {
+    if (!user?.id) return;
+    void getSyncMeta(`avatar_variant_${user.id}`).then((val) => {
+      if (val === 'male' || val === 'female' || val === 'neutral') {
+        setAvatarOverride(val);
+      }
+    });
+  }, [user?.id]);
+
+  const handleSelectAvatar = (next: AvatarVariant) => {
+    setAvatarOverride(next);
+    if (user?.id) {
+      void setSyncMeta(`avatar_variant_${user.id}`, next);
+    }
+  };
   const weightUnit = useWorkoutStore((s) => s.weightUnit);
   const setWeightUnit = useWorkoutStore((s) => s.setWeightUnit);
   const autoCompleteSets = useWorkoutStore((s) => s.autoCompleteSets);
@@ -275,29 +296,48 @@ export default function MeScreen() {
     <Screen>
       <Text style={[typography.headlineMd, { color: colors.textPrimary }]}>Profile & Settings</Text>
 
-      {/* User Profile Card (Stitch me_settings_paywall/screen.png) */}
+      {/* User Profile Card (natural zero-storage Male/Female/Initials avatar) */}
       <GlassSurface tier="blur" radius={radius.xl} contentStyle={styles.profileRow}>
-        <View
-          style={[
-            styles.avatarCircle,
-            {
-              backgroundColor: colors.secondaryContainer,
-              borderColor: colors.glassBorderHighlight,
-              overflow: 'hidden',
-            },
-          ]}
-        >
-          <Image
-            source={avatarDefaultImg}
-            style={{ width: '100%', height: '100%' }}
-            resizeMode="cover"
-          />
-        </View>
+        <ProfileAvatar
+          size={60}
+          variant={resolveAvatarVariant(profile?.sex, avatarOverride)}
+          initials={initials}
+        />
         <View style={{ flex: 1, gap: 4 }}>
           <Text style={[typography.titleLg, { color: colors.textPrimary }]}>{displayName}</Text>
           <Text style={[typography.bodyMd, { color: colors.textSecondary, marginTop: 2 }]}>
             {email}
           </Text>
+          <View style={{ flexDirection: 'row', gap: 6, marginTop: 4 }}>
+            {(['male', 'female', 'neutral'] as const).map((opt) => {
+              const active = resolveAvatarVariant(profile?.sex, avatarOverride) === opt;
+              return (
+                <TouchableOpacity
+                  key={opt}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Select ${opt} avatar`}
+                  onPress={() => handleSelectAvatar(opt)}
+                  style={{
+                    paddingHorizontal: 10,
+                    paddingVertical: 4,
+                    borderRadius: radius.pill,
+                    borderWidth: 1,
+                    backgroundColor: active ? colors.overlayPill : 'transparent',
+                    borderColor: active ? colors.glassBorderHighlight : colors.divider,
+                  }}
+                >
+                  <Text
+                    style={[
+                      typography.labelSm,
+                      { color: active ? colors.sapphireIce : colors.outline },
+                    ]}
+                  >
+                    {opt === 'male' ? 'Male' : opt === 'female' ? 'Female' : 'Initials'}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
           <SyncStatusPill />
         </View>
       </GlassSurface>
