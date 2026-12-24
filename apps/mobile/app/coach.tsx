@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ArrowLeft, Send, Sparkles, Check, Pencil, X } from 'lucide-react-native';
+import { ArrowLeft, Send, ShieldCheck, Sparkles, Check, Pencil, X } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
 import { useTheme } from '../src/theme';
 import { GlassCard, GlassSurface } from '../src/components/glass';
@@ -213,24 +213,47 @@ export default function CoachScreen() {
         <View
           style={[styles.container, { paddingHorizontal: spacing.md, paddingTop: insets.top + 8 }]}
         >
-          {/* Top Bar */}
-          <View style={styles.topBar}>
+          {/* Top Bar (Stitch 07_ai_coach.html frosted contextual header) */}
+          <View
+            style={[
+              styles.topBar,
+              {
+                borderBottomColor: colors.divider,
+                borderBottomWidth: 1,
+                paddingBottom: 10,
+                marginBottom: 8,
+              },
+            ]}
+          >
             <TouchableOpacity
               onPress={() => router.back()}
               style={[
                 styles.backBtn,
                 {
                   backgroundColor: colors.glassTranslucent,
-                  borderColor: colors.glassBorder,
+                  borderColor: colors.glassBorderHighlight,
                   borderRadius: radius.pill,
                 },
               ]}
               accessibilityLabel="Back"
             >
-              <ArrowLeft color={colors.textPrimary} size={20} />
+              <ArrowLeft color={colors.sapphireIce} size={20} />
             </TouchableOpacity>
             <View style={{ flex: 1 }}>
               <Text style={[typography.titleLg, { color: colors.textPrimary }]}>Ask AI Coach</Text>
+            </View>
+            <View
+              accessibilityElementsHidden
+              style={[
+                styles.shieldBadge,
+                {
+                  backgroundColor: colors.overlayPill,
+                  borderColor: colors.glassBorderHighlight,
+                  borderRadius: radius.pill,
+                },
+              ]}
+            >
+              <ShieldCheck color={colors.sapphireIce} size={16} />
             </View>
           </View>
 
@@ -244,9 +267,18 @@ export default function CoachScreen() {
           ) : null}
 
           {!workerConfigured ? (
-            <Text style={[typography.labelSm, { color: colors.outline }]}>
-              Offline mode: replies come from the on-device assistant, not the live AI coach.
-            </Text>
+            <GlassSurface
+              tier="translucent"
+              radius={radius.lg}
+              contentStyle={{ paddingVertical: 8, paddingHorizontal: 12 }}
+              style={{ marginBottom: 8 }}
+            >
+              <Text
+                style={[typography.labelSm, { color: colors.textSecondary, textAlign: 'center' }]}
+              >
+                Offline mode: replies come from the on-device assistant, not the live AI coach.
+              </Text>
+            </GlassSurface>
           ) : null}
 
           {/* Messages */}
@@ -903,6 +935,13 @@ const styles = StyleSheet.create({
   backBtn: {
     width: 42,
     height: 42,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  shieldBadge: {
+    width: 36,
+    height: 36,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
