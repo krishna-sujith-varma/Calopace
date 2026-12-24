@@ -1,5 +1,6 @@
 import React from 'react';
 import {
+  Image,
   Modal,
   Alert,
   PixelRatio,
@@ -9,6 +10,7 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
+import avatarDefaultImg from '../../assets/stitch/avatar_default.png';
 import { useRouter } from 'expo-router';
 import {
   Zap,
@@ -184,7 +186,6 @@ export default function TodayScreen() {
   const displayName = cleanFirstWord
     ? cleanFirstWord.charAt(0).toUpperCase() + cleanFirstWord.slice(1)
     : 'Member';
-  const initials = displayName.slice(0, 2).toUpperCase() || 'CP';
   const todayLabel = new Date().toLocaleDateString('en-US', {
     weekday: 'long',
     day: 'numeric',
@@ -360,6 +361,7 @@ export default function TodayScreen() {
                 borderRadius: radius.pill,
                 backgroundColor: colors.secondaryContainer,
                 borderColor: colors.glassBorderHighlight,
+                overflow: 'hidden',
               },
             ]}
             activeOpacity={0.8}
@@ -367,11 +369,11 @@ export default function TodayScreen() {
             accessibilityRole="button"
             accessibilityLabel="Open profile"
           >
-            <Text
-              style={[typography.labelLg, { color: colors.onPrimaryContainer, fontWeight: '800' }]}
-            >
-              {initials}
-            </Text>
+            <Image
+              source={avatarDefaultImg}
+              style={{ width: '100%', height: '100%' }}
+              resizeMode="cover"
+            />
           </TouchableOpacity>
         </View>
       </View>

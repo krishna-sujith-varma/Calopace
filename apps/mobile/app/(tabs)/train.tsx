@@ -1,5 +1,7 @@
-﻿import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Modal, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Image, Modal, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import workoutHeroImg from '../../assets/stitch/workout_hero.png';
+import { LinearGradient } from 'expo-linear-gradient';
 import {
   Activity,
   Bookmark,
@@ -8,9 +10,11 @@ import {
   Copy,
   Dumbbell,
   History,
+  Moon,
   MoreHorizontal,
   Play,
   Plus,
+  Sun,
   Timer,
   Trash2,
 } from 'lucide-react-native';
@@ -147,7 +151,7 @@ function formatClockMmSs(totalSec: number): string {
 }
 
 export default function TrainScreen() {
-  const { colors, radius, typography, reduceMotion } = useTheme();
+  const { colors, radius, typography, reduceMotion, isDark, setThemeMode } = useTheme();
   const { user, profile, sensitiveMode, safetyStatus, allowsCalorieTargets } = useAuthStore();
   const hideCalorieMetrics = sensitiveMode || safetyStatus === 'blocked' || !allowsCalorieTargets;
 
@@ -1246,17 +1250,86 @@ export default function TrainScreen() {
 
   return (
     <Screen>
-      {/* Clean Header: Title + Sync Pill (settings live in Me only) */}
-      <View style={styles.topBar}>
-        <View style={{ flex: 1, minWidth: 120 }}>
-          <Text style={[typography.headlineMd, { color: colors.textPrimary }]}>Train</Text>
-          {isLiveSession && (
-            <Text style={[typography.bodySm, { color: colors.outline }]} numberOfLines={1}>
-              {activeSessionName ?? 'Active Session'}
+      {/* Stitch 05_train_active_workout.html: Athletic Hero Banner + Floating Pills */}
+      <View
+        style={{
+          height: 180,
+          borderRadius: radius.xl,
+          overflow: 'hidden',
+          position: 'relative',
+          borderWidth: 1,
+          borderColor: colors.glassBorder,
+        }}
+      >
+        <Image
+          source={workoutHeroImg}
+          resizeMode="cover"
+          style={StyleSheet.absoluteFill}
+        />
+        <LinearGradient
+          colors={['rgba(6,8,14,0.25)', 'rgba(3,25,91,0.45)', colors.bgStart]}
+          style={StyleSheet.absoluteFill}
+        />
+        <View
+          style={{
+            position: 'absolute',
+            top: 12,
+            left: 12,
+            right: 12,
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+          }}
+        >
+          <View
+            style={{
+              paddingHorizontal: 12,
+              paddingVertical: 5,
+              borderRadius: radius.pill,
+              backgroundColor: 'rgba(25,81,252,0.45)',
+              borderWidth: 1,
+              borderColor: 'rgba(203,233,253,0.35)',
+            }}
+          >
+            <Text style={[typography.labelSm, { color: colors.sapphireIce, fontWeight: '700' }]}>
+              {isLiveSession ? 'Active Session' : 'Strength Training'}
             </Text>
-          )}
+          </View>
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel="Toggle light or dark theme"
+            onPress={() => setThemeMode(isDark ? 'light' : 'dark')}
+            style={{
+              width: 36,
+              height: 36,
+              borderRadius: radius.pill,
+              backgroundColor: 'rgba(6,8,14,0.55)',
+              borderWidth: 1,
+              borderColor: 'rgba(203,233,253,0.28)',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            {isDark ? (
+              <Sun color={colors.sapphireIce} size={16} />
+            ) : (
+              <Moon color={colors.sapphireIce} size={16} />
+            )}
+          </TouchableOpacity>
         </View>
-        <SyncStatusPill compact />
+        <View style={{ position: 'absolute', bottom: 14, left: 16, right: 16 }}>
+          <View style={styles.topBar}>
+            <View style={{ flex: 1, minWidth: 120 }}>
+              <Text style={[typography.headlineMd, { color: colors.sapphireIce }]}>Train</Text>
+              {isLiveSession && (
+                <Text style={[typography.bodySm, { color: colors.sapphireIce }]} numberOfLines={1}>
+                  {activeSessionName ?? 'Active Session'}
+                </Text>
+              )}
+            </View>
+            <SyncStatusPill compact />
+          </View>
+        </View>
       </View>
 
       <DayHistoryStrip />
@@ -1276,7 +1349,7 @@ export default function TrainScreen() {
         )}
 
       {isViewingPastDay && (
-        <GlassCard style={styles.sectionCard}>
+        <GlassCard tier="blur" style={styles.sectionCard}>
           <Text style={[typography.titleMd, { color: colors.textPrimary }]}>
             Workouts on {formatFriendlyDayBanner(selectedDateKey)} ({selectedDaySessions.length})
           </Text>

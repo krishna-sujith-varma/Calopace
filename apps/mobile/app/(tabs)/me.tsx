@@ -1,6 +1,7 @@
 import React from 'react';
 import {
   Alert,
+  Image,
   Linking,
   Modal,
   Platform,
@@ -11,6 +12,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import avatarDefaultImg from '../../assets/stitch/avatar_default.png';
 import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
 import {
@@ -112,6 +114,7 @@ export default function MeScreen() {
   const email = user?.email ?? 'Not signed in';
   const displayName = user?.email ? user.email.split('@')[0] || 'Member' : 'Guest';
   const initials = displayName.slice(0, 2).toUpperCase() || 'CP';
+  void initials;
 
   const handleToggleConsent = async (consentType: ConsentType, nextVal: boolean) => {
     if (!user?.id) {
@@ -272,18 +275,23 @@ export default function MeScreen() {
     <Screen>
       <Text style={[typography.headlineMd, { color: colors.textPrimary }]}>Profile & Settings</Text>
 
-      {/* User Profile Card */}
-      <GlassSurface tier="translucent" radius={radius.xl} contentStyle={styles.profileRow}>
+      {/* User Profile Card (Stitch me_settings_paywall/screen.png) */}
+      <GlassSurface tier="blur" radius={radius.xl} contentStyle={styles.profileRow}>
         <View
           style={[
             styles.avatarCircle,
             {
               backgroundColor: colors.secondaryContainer,
               borderColor: colors.glassBorderHighlight,
+              overflow: 'hidden',
             },
           ]}
         >
-          <Text style={[typography.titleLg, { color: colors.onPrimaryContainer }]}>{initials}</Text>
+          <Image
+            source={avatarDefaultImg}
+            style={{ width: '100%', height: '100%' }}
+            resizeMode="cover"
+          />
         </View>
         <View style={{ flex: 1, gap: 4 }}>
           <Text style={[typography.titleLg, { color: colors.textPrimary }]}>{displayName}</Text>
