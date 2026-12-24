@@ -1261,11 +1261,7 @@ export default function TrainScreen() {
           borderColor: colors.glassBorder,
         }}
       >
-        <Image
-          source={workoutHeroImg}
-          resizeMode="cover"
-          style={StyleSheet.absoluteFill}
-        />
+        <Image source={workoutHeroImg} resizeMode="cover" style={StyleSheet.absoluteFill} />
         <LinearGradient
           colors={['rgba(6,8,14,0.25)', 'rgba(3,25,91,0.45)', colors.bgStart]}
           style={StyleSheet.absoluteFill}
@@ -1744,8 +1740,27 @@ export default function TrainScreen() {
       ) : (
         /* ================= START & HISTORY VIEW ================= */
         <View style={styles.stack}>
-          {/* Suggested Workout + 1-Tap Repeat / Preset Starters */}
+          {/* Suggested Workout + Stitch Progress Dial + 1-Tap Repeat / Preset Starters */}
           <GlassCard tier="blur" style={styles.starterCard}>
+            {/* Always-visible Stitch radial tick-mark progress dial (weekly workout goal) */}
+            {(() => {
+              const targetPerWeek = Math.max(1, Math.round(profile?.training_days_per_week ?? 3));
+              const weekAgoMs = Date.now() - 6 * 86_400_000;
+              const workoutsThisWeek = recentSessions.filter((s) => {
+                if (!s.completedAt) return false;
+                const ts = Date.parse(s.startedAt);
+                return Number.isFinite(ts) && ts >= weekAgoMs;
+              }).length;
+              const weeklyPct = Math.min(100, Math.round((workoutsThisWeek / targetPerWeek) * 100));
+              return (
+                <View style={{ alignItems: 'center', marginBottom: 12, gap: 6 }}>
+                  <TickProgressGauge percent={weeklyPct} label="Weekly goal" />
+                  <Text style={[typography.labelSm, styles.tabular, { color: colors.outline }]}>
+                    {workoutsThisWeek} of {targetPerWeek} workouts in the last 7 days
+                  </Text>
+                </View>
+              );
+            })()}
             <View style={styles.suggestionRow}>
               <View style={{ flex: 1 }}>
                 <Text style={[typography.titleMd, { color: colors.textPrimary }]}>

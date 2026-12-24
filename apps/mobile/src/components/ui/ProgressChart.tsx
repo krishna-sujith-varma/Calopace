@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import Svg, { Circle, Line, Path } from 'react-native-svg';
+import Svg, { Circle, Defs, Line, LinearGradient, Path, Stop } from 'react-native-svg';
 import { useTheme } from '../../theme';
 
 export interface ProgressChartPoint {
@@ -28,7 +28,20 @@ function formatAxisNumber(val: number): string {
   return Number.isInteger(val) ? String(val) : (Math.round(val * 10) / 10).toFixed(1);
 }
 
-/** Crisp SVG trend chart with labelled axes, units, optional dashed goal line, and explicit empty state. */
+function buildSmoothPath(coords: ReadonlyArray<{ x: number; y: number }>): string {
+  if (coords.length === 0) return '';
+  if (coords.length === 1) return `M${coords[0]!.x.toFixed(1)} ${coords[0]!.y.toFixed(1)}`;
+  let d = `M${coords[0]!.x.toFixed(1)} ${coords[0]!.y.toFixed(1)}`;
+  for (let i = 1; i < coords.length; i += 1) {
+    const prev = coords[i - 1]!;
+    const curr = coords[i]!;
+    const midX = (prev.x + curr.x) / 2;
+    d += ` C${midX.toFixed(1)} ${prev.y.toFixed(1)}, ${midX.toFixed(1)} ${curr.y.toFixed(1)}, ${curr.x.toFixed(1)} ${curr.y.toFixed(1)}`;
+  }
+  return d;
+}
+
+/** Premium Stitch-style SVG spline chart with glowing gradient area fill, endpoint halo, labelled axes, and explicit empty state. */
 export const ProgressChart: React.FC<ProgressChartProps> = ({
   points,
   secondaryPoints,
@@ -41,6 +54,7 @@ export const ProgressChart: React.FC<ProgressChartProps> = ({
   height = 148,
 }) => {
   const { colors, typography, radius } = useTheme();
+  const gradId = React.useId().replace(/[^a-zA-Z0-9_-]/g, '');
 
   if (!points || points.length === 0) {
     return (
@@ -95,17 +109,23 @@ export const ProgressChart: React.FC<ProgressChartProps> = ({
     });
 
   const primaryCoords = toCoords(points);
-  const primaryPath = primaryCoords
-    .map((p, idx) => `${idx === 0 ? 'M' : 'L'}${p.x.toFixed(1)} ${p.y.toFixed(1)}`)
-    .join(' ');
+  const primaryPath = buildSmoothPath(primaryCoords);
+  const primaryAreaPath =
+    primaryCoords.length > 1
+      ? `${primaryPath} L${primaryCoords[primaryCoords.length - 1]!.x.toFixed(1)} ${plotBottom.toFixed(1)} L${primaryCoords[0]!.x.toFixed(1)} ${plotBottom.toFixed(1)} Z`
+      : '';
 
   const secCoords =
     secondaryPoints && secondaryPoints.length > 0 ? toCoords(secondaryPoints) : null;
-  const secPath = secCoords
-    ? secCoords
-        .map((p, idx) => `${idx === 0 ? 'M' : 'L'}${p.x.toFixed(1)} ${p.y.toFixed(1)}`)
-        .join(' ')
-    : null;
+  const secPath = secCoords ? buildSmoothPath(secCoords) : null;
+  const secAreaPath =
+    secCoords && secCoords.length > 1
+      ? `${secPath} L${secCoords[secCoords.length - 1]!.x.toFixed(1)} ${plotBottom.toFixed(1)} L${secCoords[0]!.x.toFixed(1)} ${plotBottom.toFixed(1)} Z`
+      : '';
+  const activeEndpoint =
+    secCoords && secCoords.length > 0
+      ? secCoords[secCoords.length - 1]!
+      : primaryCoords[primaryCoords.length - 1]!;
 
   const goalY =
     goalValue !== null && Number.isFinite(goalValue)
@@ -132,13 +152,31 @@ export const ProgressChart: React.FC<ProgressChartProps> = ({
       </View>
 
       <Svg width="100%" height={height} viewBox={`0 0 ${w} ${h}`}>
+        <Defs>
+          <LinearGradient id={`area-${gradId}`} x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0%" stopColor={colors.sapphireElectric} stopOpacity="0.38" />
+            <Stop offset="65%" stopColor={colors.sapphireAzure} stopOpacity="0.1" />
+            <Stop offset="100%" stopColor={colors.sapphireDeep} stopOpacity="0" />
+          </LinearGradient>
+        </Defs>
         <Line
           x1={plotLeft}
           y1={plotTop}
           x2={plotRight}
           y2={plotTop}
           stroke={colors.outlineVariant}
+          strokeOpacity={0.3}
           strokeWidth={1}
+        />
+        <Line
+          x1={plotLeft}
+          y1={(plotTop + plotBottom) / 2}
+          x2={plotRight}
+          y2={(plotTop + plotBottom) / 2}
+          stroke={colors.outlineVariant}
+          strokeOpacity={0.18}
+          strokeWidth={1}
+          strokeDasharray="3,5"
         />
         <Line
           x1={plotLeft}
@@ -146,6 +184,7 @@ export const ProgressChart: React.FC<ProgressChartProps> = ({
           x2={plotRight}
           y2={plotBottom}
           stroke={colors.outlineVariant}
+          strokeOpacity={0.3}
           strokeWidth={1}
         />
         {goalY !== null && (
@@ -155,12 +194,14 @@ export const ProgressChart: React.FC<ProgressChartProps> = ({
             x2={plotRight}
             y2={goalY}
             stroke={colors.primary}
+            strokeOpacity={0.75}
             strokeWidth={1.5}
             strokeDasharray="4,4"
           />
         )}
         {secPath ? (
           <>
+            {secAreaPath ? <Path d={secAreaPath} fill={`url(#area-${gradId})`} /> : null}
             {primaryCoords.map((pt, i) => (
               <Circle
                 key={i}
@@ -168,19 +209,51 @@ export const ProgressChart: React.FC<ProgressChartProps> = ({
                 cy={pt.y}
                 r={2.8}
                 fill={colors.outline}
-                fillOpacity={0.75}
+                fillOpacity={0.65}
               />
             ))}
-            <Path d={secPath} stroke={colors.primary} strokeWidth={2.5} fill="none" />
+            <Path
+              d={secPath}
+              stroke={colors.sapphireAzure}
+              strokeWidth={3}
+              strokeLinecap="round"
+              fill="none"
+            />
           </>
         ) : (
           <>
+            {primaryAreaPath ? <Path d={primaryAreaPath} fill={`url(#area-${gradId})`} /> : null}
             {primaryCoords.length > 1 && (
-              <Path d={primaryPath} stroke={colors.primary} strokeWidth={2.5} fill="none" />
+              <Path
+                d={primaryPath}
+                stroke={colors.sapphireAzure}
+                strokeWidth={3}
+                strokeLinecap="round"
+                fill="none"
+              />
             )}
             {primaryCoords.map((pt, i) => (
-              <Circle key={i} cx={pt.x} cy={pt.y} r={3.5} fill={colors.primary} />
+              <Circle
+                key={i}
+                cx={pt.x}
+                cy={pt.y}
+                r={3}
+                fill={colors.sapphireElectric}
+                fillOpacity={0.85}
+              />
             ))}
+          </>
+        )}
+        {activeEndpoint && (
+          <>
+            <Circle
+              cx={activeEndpoint.x}
+              cy={activeEndpoint.y}
+              r={8}
+              fill={colors.sapphireAzure}
+              fillOpacity={0.28}
+            />
+            <Circle cx={activeEndpoint.x} cy={activeEndpoint.y} r={4} fill={colors.sapphireIce} />
           </>
         )}
       </Svg>
