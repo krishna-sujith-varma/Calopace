@@ -72,26 +72,12 @@ export function defaultCuisinesForCountry(countryCode?: string | null): string[]
     deriveCountryCodeFromLocale(
       typeof Intl !== 'undefined' ? Intl.DateTimeFormat().resolvedOptions().locale : undefined,
     );
-  switch (resolved?.toUpperCase()) {
-    case 'IN':
-      return ['north_indian', 'south_indian'];
-    case 'US':
-      return ['american', 'mexican'];
-    case 'MX':
-      return ['mexican'];
-    case 'IT':
-      return ['italian'];
-    case 'JP':
-      return ['japanese'];
-    case 'KR':
-      return ['korean'];
-    case 'TH':
-      return ['thai'];
-    case 'GB':
-      return ['mediterranean', 'north_indian'];
-    default:
-      return [];
+  // Only pre-select regional Indian cuisines for explicit IN locale; never auto-select
+  // American/Mexican or other global cuisines when the phone defaults to en-US.
+  if (resolved?.toUpperCase() === 'IN') {
+    return ['north_indian', 'south_indian'];
   }
+  return [];
 }
 
 interface FoodPreferencesCardProps {

@@ -34,7 +34,8 @@ import {
   type WorkoutSetType,
   type WorkoutSplitId,
 } from '@calopace/engine';
-import { GlassCard } from '@/components/glass';
+import { GlassCard, GlassSurface } from '@/components/glass';
+import { TickProgressGauge } from '@/components/ui/TickProgressGauge';
 import { Screen } from '@/components/ui/Screen';
 import { DayHistoryStrip, formatFriendlyDayBanner } from '@/components/ui/DayHistoryStrip';
 import { SyncStatusPill } from '@/components/ui/SyncStatusPill';
@@ -1264,7 +1265,7 @@ export default function TrainScreen() {
         !todayDailyCheckin.skipped &&
         todayDailyCheckin.training_volume_reduction_percent > 0 &&
         todayDailyCheckin.training_adjustment_reason && (
-          <GlassCard style={styles.sectionCard}>
+          <GlassCard tier="blur" style={styles.sectionCard}>
             <Text style={[typography.labelMd, { color: colors.primary, fontWeight: '700' }]}>
               Today&apos;s check-in ({todayDailyCheckin.training_volume_reduction_percent}% lighter)
             </Text>
@@ -1304,7 +1305,19 @@ export default function TrainScreen() {
       {isLiveSession ? (
         /* ================= ACTIVE WORKOUT VIEW ================= */
         <View style={styles.stack}>
-          <GlassCard style={styles.activeHeaderCard}>
+          <GlassCard tier="blur" style={styles.activeHeaderCard}>
+            {/* Stitch 05_train_active_workout.html sheet handle */}
+            <View style={{ alignItems: 'center', marginBottom: 8 }}>
+              <View
+                accessibilityElementsHidden
+                style={{
+                  width: 40,
+                  height: 4,
+                  borderRadius: 999,
+                  backgroundColor: colors.glassBorderHighlight,
+                }}
+              />
+            </View>
             <View style={styles.activeHeaderRow}>
               <View style={{ flex: 1 }}>
                 <Text style={[typography.titleLg, { color: colors.textPrimary }]}>
@@ -1364,6 +1377,67 @@ export default function TrainScreen() {
                 </Text>
               </TouchableOpacity>
             </View>
+
+            {/* Stitch 05_train_active_workout.html: 4 Glass Stat Pills + Radial Tick Gauge */}
+            {(() => {
+              const totalSets = draftCards.reduce((sum, c) => sum + c.sets.length, 0);
+              const doneSets = draftCards.reduce(
+                (sum, c) => sum + c.sets.filter((s) => s.completed).length,
+                0,
+              );
+              const progressPct = totalSets > 0 ? Math.round((doneSets / totalSets) * 100) : 0;
+              const estMin = Math.max(1, Math.round(elapsedSessionSec / 60));
+              const statItems = [
+                { value: `${estMin}m`, label: 'Time' },
+                { value: `${draftCards.length}`, label: 'Moves' },
+                { value: `${doneSets}/${totalSets}`, label: 'Sets' },
+                ...(hideCalorieMetrics
+                  ? []
+                  : [{ value: `~${Math.round(doneSets * 6)}`, label: 'Kcal est.' }]),
+              ];
+              return (
+                <View style={{ marginTop: 14, gap: 12 }}>
+                  <View style={{ flexDirection: 'row', gap: 8 }}>
+                    {statItems.map((stat) => (
+                      <GlassSurface
+                        key={stat.label}
+                        tier="translucent"
+                        radius={radius.lg}
+                        style={{ flex: 1 }}
+                        contentStyle={{
+                          alignItems: 'center',
+                          paddingVertical: 10,
+                          paddingHorizontal: 4,
+                        }}
+                      >
+                        <Text
+                          style={[
+                            typography.titleMd,
+                            styles.tabular,
+                            {
+                              color:
+                                stat.label === 'Kcal est.'
+                                  ? colors.sapphireIce
+                                  : colors.textPrimary,
+                            },
+                          ]}
+                        >
+                          {stat.value}
+                        </Text>
+                        <Text style={[typography.labelSm, { color: colors.outline }]}>
+                          {stat.label}
+                        </Text>
+                      </GlassSurface>
+                    ))}
+                  </View>
+                  {totalSets > 0 && (
+                    <View style={{ alignItems: 'center' }}>
+                      <TickProgressGauge percent={progressPct} label="Progress" />
+                    </View>
+                  )}
+                </View>
+              );
+            })()}
           </GlassCard>
 
           {/* Sticky Timestamp-Backed Rest Timer Bar */}
@@ -1478,7 +1552,7 @@ export default function TrainScreen() {
           )}
 
           {draftCards.length === 0 ? (
-            <GlassCard style={styles.emptyWorkoutCard}>
+            <GlassCard tier="blur" style={styles.emptyWorkoutCard}>
               <Dumbbell color={colors.primary} size={24} />
               <Text style={[typography.titleMd, { color: colors.textPrimary }]}>
                 No exercises added yet
@@ -1598,7 +1672,7 @@ export default function TrainScreen() {
         /* ================= START & HISTORY VIEW ================= */
         <View style={styles.stack}>
           {/* Suggested Workout + 1-Tap Repeat / Preset Starters */}
-          <GlassCard style={styles.starterCard}>
+          <GlassCard tier="blur" style={styles.starterCard}>
             <View style={styles.suggestionRow}>
               <View style={{ flex: 1 }}>
                 <Text style={[typography.titleMd, { color: colors.textPrimary }]}>
@@ -1799,7 +1873,7 @@ export default function TrainScreen() {
 
           {/* My Routines */}
           {routines.length > 0 && (
-            <GlassCard style={styles.sectionCard}>
+            <GlassCard tier="blur" style={styles.sectionCard}>
               <View style={styles.sectionTitleRow}>
                 <Bookmark color={colors.primary} size={20} />
                 <Text style={[typography.titleMd, { color: colors.textPrimary }]}>My Routines</Text>
@@ -1855,7 +1929,7 @@ export default function TrainScreen() {
               measuredActiveCalories: measuredActiveKcal,
             });
             return (
-              <GlassCard style={styles.sectionCard}>
+              <GlassCard tier="blur" style={styles.sectionCard}>
                 <View style={styles.sectionTitleRow}>
                   <Activity color={colors.primary} size={20} />
                   <Text style={[typography.titleMd, { color: colors.textPrimary, flex: 1 }]}>
@@ -2073,7 +2147,7 @@ export default function TrainScreen() {
           })()}
 
           {/* Workout History */}
-          <GlassCard style={styles.sectionCard}>
+          <GlassCard tier="blur" style={styles.sectionCard}>
             <View style={styles.sectionTitleRow}>
               <History color={colors.primary} size={20} />
               <Text style={[typography.titleMd, { color: colors.textPrimary }]}>

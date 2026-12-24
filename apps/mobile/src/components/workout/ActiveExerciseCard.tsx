@@ -124,7 +124,10 @@ export const ActiveExerciseCard: React.FC<ActiveExerciseCardProps> = ({
     progressionHintKg !== null ? kgToDisplayWeight(progressionHintKg, weightUnit) : null;
 
   return (
-    <GlassCard contentStyle={isNarrow360 ? styles.cardContentNarrow : styles.cardContent}>
+    <GlassCard
+      tier="blur"
+      contentStyle={isNarrow360 ? styles.cardContentNarrow : styles.cardContent}
+    >
       {/* Card Header */}
       <View style={styles.headerRow}>
         <View style={styles.headerLeft}>
