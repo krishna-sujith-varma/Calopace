@@ -89,7 +89,9 @@
 51. Every dish shows the badge **`Standard recipe (estimate)`**; verified USDA items show their verified label.
 52. Set diet **Vegetarian** + allergy **Peanuts**. Expected: chicken/meat dishes are filtered out until you tap **Include all foods**, and peanut-containing items show a **`Contains: Peanuts`** warning badge.
 53. Search a nonsense term (`zqwxyztest`). Expected: **Create Custom Food** (name prefilled) and **Quick Add** appear immediately; creating a custom food saves it as **"Personal (only you)"** and it appears in later searches.
-   - **Packaged search check:** on the same **"Can't find it?"** card, tap **Search packaged foods**. Expected: a **"Packaged Foods (N)"** section appears with the Open Food Facts attribution line; any result row shows the **"Package data - check the label"** trust label. Offline or with no match, a friendly message appears (never a crash).
+
+- **Packaged search check:** on the same **"Can't find it?"** card, tap **Search packaged foods**. Expected: a **"Packaged Foods (N)"** section appears with the Open Food Facts attribution line; any result row shows the **"Package data - check the label"** trust label. Offline or with no match, a friendly message appears (never a crash).
+
 54. Tap **Create → Create Recipe / Saved Meal** while the Tray is empty. Expected: `"Add items to your Tray first..."` with **Back to Search** — never a name prompt or disabled Save.
 55. Swipe a logged row left to delete, then tap **Undo** in the bottom banner. Expected: the row and daily totals are restored.
 56. Scroll to the bottom of Food and tap **Finish day**. Expected: the day is marked finished (this feeds Progress → Nutrition).

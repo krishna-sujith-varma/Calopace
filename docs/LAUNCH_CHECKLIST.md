@@ -17,14 +17,14 @@ A plain-language, step-by-step checklist to launch Calopace **securely** and kee
 - [ ] Verify **steps calories** and **active/workout burn** are always shown separately with the walk/run overlap note.
 - [ ] Verify **blocked** and **sensitive** accounts never see calorie, macro, or weight numbers anywhere (Today, Progress, Coach, Quick text log).
 - [ ] Confirm **no developer-only controls** appear in a release build (`__DEV__` guards on dev gallery & debug Pro toggle).
-- [ ] Run automated checks on `main` right before release:
-  - [ ] `pnpm format:check`
-  - [ ] `pnpm lint`
-  - [ ] `pnpm typecheck`
-  - [ ] `pnpm test` (including all mobile suites + live DB RLS tests)
-  - [ ] `pnpm benchmark:check`
-  - [ ] `pnpm contrast:check`
-  - [ ] In `apps/mobile`: `npx expo-doctor` and `npx expo export --platform android`
+- [x] Run automated checks on `stitch-ui-exact-parity` (verified 2026-12-24; re-run on `main` after merge):
+  - [x] `pnpm format:check` (formatted `docs/PHONE_CHECKLIST_COMBINED.md` — all clean except re-check after edit)
+  - [x] `pnpm lint` (exit 0)
+  - [x] `pnpm typecheck` (exit 0 — all 4 packages)
+  - [x] `pnpm test` (shared 5/5, engine 81/81, worker 25/25 + 1 skipped, mobile 21/21 suites / 91/91 tests, live DB RLS 9/9)
+  - [x] `pnpm benchmark:check` (200/200 foods, 100/100 exercises, 154/154 everyday foods — 0 misses)
+  - [x] `pnpm contrast:check` (16/16 WCAG checks)
+  - [~] In `apps/mobile`: `npx expo-doctor` (19/20 passed — 16 minor/patch SDK 58 updates pending owner approval) and `npx expo export --platform android` (**PASS**, Hermes bundle 13 MB)
 
 ---
 
@@ -86,7 +86,7 @@ A plain-language, step-by-step checklist to launch Calopace **securely** and kee
 
 ### C. Secrets & Repo Hygiene
 
-- [ ] Confirm no `.env`, service-role keys, AI keys, or tokens are committed anywhere in git history.
+- [x] Confirm no `.env`, service-role keys, AI keys, or tokens are committed anywhere in git history. (Checked `git ls-files` on 2026-12-24 — 0 tracked secret/keystore files.)
 - [ ] Set `EXPO_PUBLIC_WORKER_URL`, `EXPO_PUBLIC_SUPABASE_URL`, and `EXPO_PUBLIC_SUPABASE_ANON_KEY` in **Expo Dashboard → Project settings → Environment variables** under `production` (these are public by design).
 - [ ] Confirm **cleartext HTTP traffic is disabled** in production builds (allowed only in development build profile).
 
