@@ -1,5 +1,6 @@
-import React, { useMemo, useState } from 'react';
+import React, { type ComponentRef, useMemo, useRef, useState } from 'react';
 import {
+  ActivityIndicator,
   View,
   Text,
   StyleSheet,
@@ -9,9 +10,20 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ArrowLeft, Send, ShieldCheck, Sparkles, Check, Pencil, X } from 'lucide-react-native';
+import {
+  ArrowLeft,
+  Moon,
+  Send,
+  ShieldCheck,
+  Sparkles,
+  Sun,
+  Check,
+  Pencil,
+  X,
+} from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
 import { useTheme } from '../src/theme';
 import { GlassCard, GlassSurface } from '../src/components/glass';
@@ -37,9 +49,11 @@ import {
 
 export default function CoachScreen() {
   const router = useRouter();
-  const { colors, radius, spacing, typography, reduceMotion } = useTheme();
+  const { colors, radius, spacing, typography, reduceMotion, isDark, setThemeMode } = useTheme();
   const insets = useSafeAreaInsets();
+  const scrollRef = useRef<ComponentRef<typeof ScrollView> | null>(null);
   const workerConfigured = Boolean(getWorkerBaseUrl());
+  const [coachMode, setCoachMode] = useState<'all' | 'meals' | 'training'>('all');
   const [inputText, setInputText] = useState('');
   const [sending, setSending] = useState(false);
   const [editingCardId, setEditingCardId] = useState<string | null>(null);
@@ -255,6 +269,25 @@ export default function CoachScreen() {
             >
               <ShieldCheck color={colors.sapphireIce} size={16} />
             </View>
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel="Toggle light or dark theme"
+              onPress={() => setThemeMode(isDark ? 'light' : 'dark')}
+              style={[
+                styles.shieldBadge,
+                {
+                  backgroundColor: colors.glassTranslucent,
+                  borderColor: colors.glassBorderHighlight,
+                  borderRadius: radius.pill,
+                },
+              ]}
+            >
+              {isDark ? (
+                <Sun color={colors.sapphireIce} size={16} />
+              ) : (
+                <Moon color={colors.primary} size={16} />
+              )}
+            </TouchableOpacity>
           </View>
 
           {!consents.ai_processing ? (
@@ -283,10 +316,145 @@ export default function CoachScreen() {
 
           {/* Messages */}
           <ScrollView
+            ref={scrollRef}
             style={{ flex: 1 }}
             contentContainerStyle={{ gap: spacing.md, paddingBottom: 20 }}
             showsVerticalScrollIndicator={false}
+            onContentSizeChange={() => scrollRef.current?.scrollToEnd({ animated: !reduceMotion })}
           >
+            {/* Stitch Live AI Coach Context Hero Card */}
+            <GlassSurface tier="blur" radius={radius.xl} contentStyle={{ gap: 12 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                <LinearGradient
+                  colors={[colors.sapphireDeep, colors.sapphireElectric, colors.sapphireIce]}
+                  start={{ x: 0, y: 1 }}
+                  end={{ x: 1, y: 0 }}
+                  style={{
+                    width: 48,
+                    height: 48,
+                    borderRadius: 24,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <Sparkles color={colors.onPrimary} size={20} />
+                </LinearGradient>
+                <View style={{ flex: 1 }}>
+                  <Text style={[typography.titleMd, { color: colors.textPrimary }]}>
+                    {new Date().getHours() < 12
+                      ? 'Morning Nutrition & Plan'
+                      : new Date().getHours() < 17
+                        ? 'Afternoon Protein Sync'
+                        : 'Evening Nutrition & Lift Sync'}
+                  </Text>
+                  <Text style={[typography.labelSm, { color: colors.outline }]}>
+                    Anonymous context • Zero PII shared
+                  </Text>
+                </View>
+              </View>
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                <GlassSurface
+                  tier="translucent"
+                  radius={radius.md}
+                  style={{ flex: 1 }}
+                  contentStyle={{ alignItems: 'center', paddingVertical: 8, paddingHorizontal: 4 }}
+                >
+                  <Text
+                    style={[
+                      typography.labelMd,
+                      styles.tabular,
+                      { color: colors.sapphireIce, fontWeight: '700' },
+                    ]}
+                  >
+                    {!hideCalorieMetrics && remainingKcal !== null
+                      ? `${remainingKcal} kcal`
+                      : 'Balanced'}
+                  </Text>
+                  <Text style={[typography.labelSm, { color: colors.outline }]}>Remaining</Text>
+                </GlassSurface>
+                <GlassSurface
+                  tier="translucent"
+                  radius={radius.md}
+                  style={{ flex: 1 }}
+                  contentStyle={{ alignItems: 'center', paddingVertical: 8, paddingHorizontal: 4 }}
+                >
+                  <Text
+                    style={[
+                      typography.labelMd,
+                      styles.tabular,
+                      { color: colors.macroProtein, fontWeight: '700' },
+                    ]}
+                  >
+                    {!hideCalorieMetrics && remainingProt !== null ? `${remainingProt}g` : 'Steady'}
+                  </Text>
+                  <Text style={[typography.labelSm, { color: colors.outline }]}>Protein Gap</Text>
+                </GlassSurface>
+                <GlassSurface
+                  tier="translucent"
+                  radius={radius.md}
+                  style={{ flex: 1 }}
+                  contentStyle={{ alignItems: 'center', paddingVertical: 8, paddingHorizontal: 4 }}
+                >
+                  <Text
+                    style={[typography.labelMd, { color: colors.textPrimary, fontWeight: '700' }]}
+                  >
+                    {goal === 'fat_loss'
+                      ? 'Fat Loss'
+                      : goal === 'muscle_gain'
+                        ? 'Gain'
+                        : 'Maintain'}
+                  </Text>
+                  <Text style={[typography.labelSm, { color: colors.outline }]}>Focus</Text>
+                </GlassSurface>
+              </View>
+            </GlassSurface>
+
+            {/* Interactive Coach Mode Segmented Pill (All | Meals | Training) */}
+            <GlassSurface
+              tier="translucent"
+              radius={radius.pill}
+              contentStyle={{ flexDirection: 'row', padding: 4, gap: 4 }}
+            >
+              {(
+                [
+                  { id: 'all', label: 'All' },
+                  { id: 'meals', label: 'Meals' },
+                  { id: 'training', label: 'Training' },
+                ] as const
+              ).map((mode) => {
+                const active = coachMode === mode.id;
+                return (
+                  <TouchableOpacity
+                    key={mode.id}
+                    accessibilityRole="tab"
+                    accessibilityState={{ selected: active }}
+                    onPress={() => setCoachMode(mode.id)}
+                    style={{
+                      flex: 1,
+                      minHeight: 38,
+                      borderRadius: radius.pill,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      backgroundColor: active ? colors.overlayPill : 'transparent',
+                      borderWidth: active ? 1 : 0,
+                      borderColor: active ? colors.glassBorderHighlight : 'transparent',
+                    }}
+                  >
+                    <Text
+                      style={[
+                        typography.labelMd,
+                        {
+                          color: active ? colors.textPrimary : colors.textSecondary,
+                          fontWeight: active ? '700' : '500',
+                        },
+                      ]}
+                    >
+                      {mode.label}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </GlassSurface>
             {visibleMessages.map((msg) => {
               const isUser = msg.role === 'user';
               return (
@@ -845,9 +1013,45 @@ export default function CoachScreen() {
               );
             })}
 
-            {/* Easy Log Prompt Examples */}
+            {sending && (
+              <View style={{ alignSelf: 'flex-start' }}>
+                <GlassSurface
+                  tier="blur"
+                  radius={radius.xl}
+                  contentStyle={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 8,
+                    paddingVertical: 10,
+                    paddingHorizontal: 14,
+                  }}
+                >
+                  <ActivityIndicator size="small" color={colors.sapphireIce} />
+                  <Text style={[typography.labelMd, { color: colors.textSecondary }]}>
+                    Thinking...
+                  </Text>
+                </GlassSurface>
+              </View>
+            )}
+
+            {/* Mode-Filtered Quick Prompt Chips */}
             <View style={styles.promptChipsRow}>
-              {getContextualQuickPrompts({ hideCalories: hideCalorieMetrics }).map((chip) => (
+              {(coachMode === 'meals'
+                ? [
+                    'What should I eat?',
+                    '2 rotis and a katori dal for dinner',
+                    'High-protein veg snacks',
+                    'Low-oil dal recipe',
+                  ]
+                : coachMode === 'training'
+                  ? [
+                      'bench 60 kg 3 sets of 8',
+                      'squat 80 kg 4 sets of 6',
+                      'ran 5 km in 30 minutes',
+                      ...(hideCalorieMetrics ? [] : ['Why did my target change?']),
+                    ]
+                  : getContextualQuickPrompts({ hideCalories: hideCalorieMetrics })
+              ).map((chip) => (
                 <TouchableOpacity
                   key={chip}
                   style={[
