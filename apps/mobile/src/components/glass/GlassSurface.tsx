@@ -73,10 +73,7 @@ export const GlassSurface: React.FC<GlassSurfaceProps> = ({
         {highlightTop && (
           <View
             pointerEvents="none"
-            style={[
-              styles.specularTopLine,
-              { backgroundColor: colors.glassBorderHighlight },
-            ]}
+            style={[styles.specularTopLine, { backgroundColor: colors.glassBorderHighlight }]}
           />
         )}
         <View style={[styles.innerContent, contentStyle]}>{children}</View>
@@ -102,10 +99,7 @@ export const GlassSurface: React.FC<GlassSurfaceProps> = ({
       {highlightTop && (
         <View
           pointerEvents="none"
-          style={[
-            styles.specularTopLine,
-            { backgroundColor: colors.glassBorderHighlight },
-          ]}
+          style={[styles.specularTopLine, { backgroundColor: colors.glassBorderHighlight }]}
         />
       )}
       <View style={[styles.innerContent, contentStyle]}>{children}</View>
