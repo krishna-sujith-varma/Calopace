@@ -10,6 +10,7 @@ import {
   Platform,
 } from 'react-native';
 import { useRouter } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ArrowLeft, Send, Sparkles, Check, Pencil, X } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
 import { useTheme } from '../src/theme';
@@ -37,6 +38,8 @@ import {
 export default function CoachScreen() {
   const router = useRouter();
   const { colors, radius, spacing, typography, reduceMotion } = useTheme();
+  const insets = useSafeAreaInsets();
+  const workerConfigured = Boolean(getWorkerBaseUrl());
   const [inputText, setInputText] = useState('');
   const [sending, setSending] = useState(false);
   const [editingCardId, setEditingCardId] = useState<string | null>(null);
@@ -207,7 +210,9 @@ export default function CoachScreen() {
         style={{ flex: 1 }}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <View style={[styles.container, { paddingHorizontal: spacing.md }]}>
+        <View
+          style={[styles.container, { paddingHorizontal: spacing.md, paddingTop: insets.top + 8 }]}
+        >
           {/* Top Bar */}
           <View style={styles.topBar}>
             <TouchableOpacity
@@ -236,6 +241,12 @@ export default function CoachScreen() {
                 whenever you want to chat or use Coach.
               </Text>
             </GlassCard>
+          ) : null}
+
+          {!workerConfigured ? (
+            <Text style={[typography.labelSm, { color: colors.outline }]}>
+              Offline mode: replies come from the on-device assistant, not the live AI coach.
+            </Text>
           ) : null}
 
           {/* Messages */}
@@ -824,7 +835,12 @@ export default function CoachScreen() {
           </ScrollView>
 
           {/* Input Bar */}
-          <View style={[styles.inputBar, { borderTopColor: colors.glassBorder }]}>
+          <View
+            style={[
+              styles.inputBar,
+              { borderTopColor: colors.glassBorder, paddingBottom: Math.max(insets.bottom, 12) },
+            ]}
+          >
             <TextInput
               value={inputText}
               onChangeText={setInputText}
