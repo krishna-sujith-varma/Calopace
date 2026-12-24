@@ -18,7 +18,9 @@ import {
   Utensils,
   Wheat,
   Droplets,
+  Moon,
   Plus,
+  Sun,
   X,
 } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
@@ -74,7 +76,7 @@ import {
 
 export default function TodayScreen() {
   const router = useRouter();
-  const { colors, radius, spacing, typography, reduceMotion } = useTheme();
+  const { colors, radius, spacing, typography, reduceMotion, isDark, setThemeMode } = useTheme();
   const { width } = useWindowDimensions();
   const fontScale = PixelRatio.getFontScale();
   const wrapTilesAtScale = fontScale >= 1.6 && width < 480;
@@ -329,26 +331,49 @@ export default function TodayScreen() {
           </View>
         </View>
 
-        <TouchableOpacity
-          style={[
-            styles.avatar,
-            {
-              borderRadius: radius.pill,
-              backgroundColor: colors.secondaryContainer,
-              borderColor: colors.glassBorderHighlight,
-            },
-          ]}
-          activeOpacity={0.8}
-          onPress={() => router.push('/(tabs)/me')}
-          accessibilityRole="button"
-          accessibilityLabel="Open profile"
-        >
-          <Text
-            style={[typography.labelLg, { color: colors.onPrimaryContainer, fontWeight: '800' }]}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <TouchableOpacity
+            style={[
+              styles.avatar,
+              {
+                borderRadius: radius.pill,
+                backgroundColor: colors.glassTranslucent,
+                borderColor: colors.glassBorderHighlight,
+                borderWidth: 1,
+              },
+            ]}
+            activeOpacity={0.8}
+            onPress={() => setThemeMode(isDark ? 'light' : 'dark')}
+            accessibilityRole="button"
+            accessibilityLabel="Toggle light or dark theme"
           >
-            {initials}
-          </Text>
-        </TouchableOpacity>
+            {isDark ? (
+              <Sun color={colors.sapphireIce} size={18} />
+            ) : (
+              <Moon color={colors.primary} size={18} />
+            )}
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[
+              styles.avatar,
+              {
+                borderRadius: radius.pill,
+                backgroundColor: colors.secondaryContainer,
+                borderColor: colors.glassBorderHighlight,
+              },
+            ]}
+            activeOpacity={0.8}
+            onPress={() => router.push('/(tabs)/me')}
+            accessibilityRole="button"
+            accessibilityLabel="Open profile"
+          >
+            <Text
+              style={[typography.labelLg, { color: colors.onPrimaryContainer, fontWeight: '800' }]}
+            >
+              {initials}
+            </Text>
+          </TouchableOpacity>
+        </View>
       </View>
 
       {/* Single 7-Day Interactive History Strip (with Today marked + Calendar jump) */}
