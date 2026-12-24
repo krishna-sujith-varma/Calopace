@@ -297,7 +297,7 @@ export default function MeScreen() {
       <Text style={[typography.headlineMd, { color: colors.textPrimary }]}>Profile & Settings</Text>
 
       {/* User Profile Card (natural zero-storage Male/Female/Initials avatar) */}
-      <GlassSurface tier="blur" radius={radius.xl} contentStyle={styles.profileRow}>
+      <GlassSurface tier="translucent" radius={radius.xl} contentStyle={styles.profileRow}>
         <ProfileAvatar
           size={60}
           variant={resolveAvatarVariant(profile?.sex, avatarOverride)}

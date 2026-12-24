@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import Svg, { Circle, Defs, LinearGradient, Path, Stop } from 'react-native-svg';
+import Svg, { Circle, Path } from 'react-native-svg';
 import { useTheme } from '@/theme';
 
 export type AvatarVariant = 'male' | 'female' | 'neutral';
@@ -33,10 +33,7 @@ export const ProfileAvatar: React.FC<ProfileAvatarProps> = ({
   initials = 'CP',
 }) => {
   const { colors, typography, isDark } = useTheme();
-  const gradId = React.useId().replace(/[^a-zA-Z0-9_-]/g, '');
-
-  const bgTop = isDark ? colors.surfaceHigh : colors.surfaceContainer;
-  const bgBottom = isDark ? colors.sapphireDeep : colors.surfaceHighest;
+  const bgFlat = isDark ? colors.surfaceHigh : colors.surfaceContainer;
   const fgColor = isDark ? colors.sapphireIce : colors.sapphireCobalt;
 
   if (variant === 'neutral') {
@@ -83,13 +80,7 @@ export const ProfileAvatar: React.FC<ProfileAvatarProps> = ({
       ]}
     >
       <Svg width={size} height={size} viewBox="0 0 64 64">
-        <Defs>
-          <LinearGradient id={`av-${gradId}`} x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0%" stopColor={bgTop} />
-            <Stop offset="100%" stopColor={bgBottom} />
-          </LinearGradient>
-        </Defs>
-        <Circle cx="32" cy="32" r="32" fill={`url(#av-${gradId})`} />
+        <Circle cx="32" cy="32" r="32" fill={bgFlat} />
         {variant === 'male' ? (
           <>
             {/* Natural short-hair minimalist silhouette */}

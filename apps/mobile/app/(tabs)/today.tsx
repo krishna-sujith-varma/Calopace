@@ -1,6 +1,5 @@
 import React from 'react';
 import {
-  Image,
   Modal,
   Alert,
   PixelRatio,
@@ -16,7 +15,6 @@ import {
   type AvatarVariant,
 } from '../../src/components/ui/ProfileAvatar';
 import { getSyncMeta } from '../../src/lib/localDb';
-import mealDalImg from '../../assets/stitch/meal_dal.png';
 import { useRouter } from 'expo-router';
 import {
   Zap,
@@ -610,24 +608,16 @@ export default function TodayScreen() {
           />
         </View>
 
-        <GlassSurface tier="blur" radius={radius.xl} contentStyle={styles.comingUpContent}>
+        <GlassSurface tier="translucent" radius={radius.xl} contentStyle={styles.comingUpContent}>
           {latestFood ? (
             <View style={styles.comingUpLeft}>
               <View
                 style={[
                   styles.mealThumbCircle,
-                  {
-                    backgroundColor: colors.surfaceHigh,
-                    borderColor: colors.glassBorderHighlight,
-                    overflow: 'hidden',
-                  },
+                  { backgroundColor: colors.surfaceHigh, borderColor: colors.glassBorderHighlight },
                 ]}
               >
-                <Image
-                  source={mealDalImg}
-                  style={{ width: '100%', height: '100%' }}
-                  resizeMode="cover"
-                />
+                <Utensils color={colors.primary} size={20} />
               </View>
               <View style={styles.comingUpInfo}>
                 <Text style={[typography.labelSm, styles.tabular, { color: colors.primary }]}>

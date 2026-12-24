@@ -125,7 +125,7 @@ export const ActiveExerciseCard: React.FC<ActiveExerciseCardProps> = ({
 
   return (
     <GlassCard
-      tier="blur"
+      tier="translucent"
       contentStyle={isNarrow360 ? styles.cardContentNarrow : styles.cardContent}
     >
       {/* Card Header */}

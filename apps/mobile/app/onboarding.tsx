@@ -2,7 +2,6 @@ import React, { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
-  Image,
   StyleSheet,
   Switch,
   Text,
@@ -10,8 +9,6 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import onboardingHeroImg from '../assets/stitch/onboarding_hero.png';
 import { useRouter } from 'expo-router';
 import {
   AlertTriangle,
@@ -629,35 +626,11 @@ export default function OnboardingScreen() {
         />
       </View>
 
-      {/* STEP 1: WELCOME (Try Before Sign-Up — Stitch onboarding_auth_plan hero) */}
+      {/* STEP 1: WELCOME (Try Before Sign-Up) */}
       {step === 'welcome' && (
         <View style={{ gap: spacing.md }}>
-          <View
-            style={{
-              height: 188,
-              borderRadius: radius.xl,
-              overflow: 'hidden',
-              position: 'relative',
-              borderWidth: 1,
-              borderColor: colors.glassBorder,
-            }}
-          >
-            <Image source={onboardingHeroImg} resizeMode="cover" style={StyleSheet.absoluteFill} />
-            <LinearGradient
-              colors={['rgba(6,8,14,0.2)', 'rgba(3,25,91,0.4)', colors.bgStart]}
-              style={StyleSheet.absoluteFill}
-            />
-            <View style={{ position: 'absolute', bottom: 14, left: 16, right: 16 }}>
-              <Text style={[typography.headlineMd, { color: colors.sapphireIce }]}>
-                Welcome to Calopace
-              </Text>
-              <Text style={[typography.bodySm, { color: colors.textSecondary }]}>
-                Adaptive nutrition & strength coaching
-              </Text>
-            </View>
-          </View>
           <GlassCard
-            tier="blur"
+            tier="translucent"
             title="Welcome to Calopace"
             icon={<Sparkles color={colors.primary} size={18} />}
             badge="Free Preview"
@@ -714,7 +687,7 @@ export default function OnboardingScreen() {
       {/* STEP 2: DATE OF BIRTH (18+ Gate First) */}
       {step === 'dob' && (
         <View style={{ gap: spacing.md }}>
-          <GlassCard tier="blur" title="Date of birth (18+ gate)" badge="Age Check">
+          <GlassCard tier="translucent" title="Date of birth (18+ gate)" badge="Age Check">
             <Text style={[typography.bodyMd, { color: colors.textSecondary, marginBottom: 10 }]}>
               Asked first so we never store information or generate calorie targets for users under
               18.
@@ -792,7 +765,7 @@ export default function OnboardingScreen() {
       {/* STEP 3: GOAL */}
       {step === 'goal' && (
         <View style={{ gap: spacing.md }}>
-          <GlassCard tier="blur" title="What is your primary goal?">
+          <GlassCard tier="translucent" title="What is your primary goal?">
             <View style={{ gap: 10 }}>
               {(
                 [
@@ -849,7 +822,7 @@ export default function OnboardingScreen() {
       {/* STEP 4: WEIGH-IN CADENCE */}
       {step === 'weighin' && (
         <View style={{ gap: spacing.md }}>
-          <GlassCard tier="blur" title="How often will you weigh yourself?">
+          <GlassCard tier="translucent" title="How often will you weigh yourself?">
             <View style={{ gap: 10 }}>
               {(
                 [
@@ -1096,7 +1069,7 @@ export default function OnboardingScreen() {
       {/* STEP 5: WORKOUT EXPERIENCE */}
       {step === 'experience' && (
         <View style={{ gap: spacing.md }}>
-          <GlassCard tier="blur" title="Workout experience">
+          <GlassCard tier="translucent" title="Workout experience">
             <Text style={[typography.bodySm, { color: colors.textSecondary, marginBottom: 10 }]}>
               Helps set weekly muscle volume and recommend the best training split for you.
             </Text>
@@ -1141,7 +1114,7 @@ export default function OnboardingScreen() {
       {/* STEP 5: TRAINING DAYS PER WEEK */}
       {step === 'days' && (
         <View style={{ gap: spacing.md }}>
-          <GlassCard tier="blur" title="Training days per week">
+          <GlassCard tier="translucent" title="Training days per week">
             <Text style={[typography.bodySm, { color: colors.textSecondary, marginBottom: 12 }]}>
               Pick the schedule you can stick to most weeks — consistency beats ambition.
             </Text>
@@ -1185,7 +1158,7 @@ export default function OnboardingScreen() {
       {/* STEP 6: SESSION LENGTH */}
       {step === 'session' && (
         <View style={{ gap: spacing.md }}>
-          <GlassCard tier="blur" title="How long is each session?">
+          <GlassCard tier="translucent" title="How long is each session?">
             <Text style={[typography.bodySm, { color: colors.textSecondary, marginBottom: 12 }]}>
               Short sessions under 40 minutes focus on high-efficiency compound movements.
             </Text>
@@ -1235,7 +1208,7 @@ export default function OnboardingScreen() {
       {/* STEP 7: EQUIPMENT */}
       {step === 'equipment' && (
         <View style={{ gap: spacing.md }}>
-          <GlassCard tier="blur" title="Available equipment">
+          <GlassCard tier="translucent" title="Available equipment">
             <Text style={[typography.bodySm, { color: colors.textSecondary, marginBottom: 10 }]}>
               Only exercises matching your selected gear (plus bodyweight) will be scheduled.
             </Text>
@@ -1283,7 +1256,7 @@ export default function OnboardingScreen() {
       {step === 'split' && (
         <View style={{ gap: spacing.md }}>
           <GlassCard
-            tier="blur"
+            tier="translucent"
             title="Your Suggested Plan"
             icon={<Dumbbell color={colors.primary} size={18} />}
             badge={`${trainingDays}d • ${sessionMinutes}m`}
@@ -1378,7 +1351,7 @@ export default function OnboardingScreen() {
       {step === 'account' && (
         <View style={{ gap: spacing.md }}>
           <GlassCard
-            tier="blur"
+            tier="translucent"
             title="Create your account to save it"
             icon={<Mail color={colors.primary} size={18} />}
           >
@@ -1560,7 +1533,7 @@ export default function OnboardingScreen() {
             )}
           </GlassCard>
 
-          <GlassCard tier="blur" title="Privacy & Consents">
+          <GlassCard tier="translucent" title="Privacy & Consents">
             {[
               {
                 title: 'Health data (Required)',
@@ -1661,7 +1634,7 @@ export default function OnboardingScreen() {
       {step === 'metrics' && (
         <View style={{ gap: spacing.md }}>
           {!session?.user || !consentHealth ? (
-            <GlassCard tier="blur" title="Account & Consent Required">
+            <GlassCard tier="translucent" title="Account & Consent Required">
               <Text style={[typography.bodyMd, { color: colors.textSecondary, marginBottom: 10 }]}>
                 Health metrics and clinical safety screening can only be entered after signing in
                 and granting Health Data consent.
@@ -1670,7 +1643,7 @@ export default function OnboardingScreen() {
             </GlassCard>
           ) : (
             <>
-              <GlassCard tier="blur" title="Body Metrics & Activity" badge={`BMI: ${bmi}`}>
+              <GlassCard tier="translucent" title="Body Metrics & Activity" badge={`BMI: ${bmi}`}>
                 <View style={styles.segmentGroup}>
                   <Text style={[typography.labelSm, { color: colors.textSecondary }]}>
                     Biological Sex (BMR)
@@ -1788,7 +1761,7 @@ export default function OnboardingScreen() {
               </GlassCard>
 
               <GlassCard
-                tier="blur"
+                tier="translucent"
                 title="Clinical Safety Screening"
                 icon={<HeartPulse color={colors.primary} size={18} />}
               >
@@ -1967,7 +1940,7 @@ export default function OnboardingScreen() {
       {step === 'plan' && (
         <View style={{ gap: spacing.md }}>
           <GlassCard
-            tier="blur"
+            tier="translucent"
             title={
               screeningResult.allowsCalorieTargets
                 ? 'Your Instant Plan'

@@ -155,3 +155,12 @@
 - **Context:** The repo content is stored 100% LF and Prettier (`endOfLine: lf`) checks it. This Windows PC has `core.autocrlf=true`, so the `git checkout main` for the 2026-12-23 merge rewrote 207 working-tree files to CRLF and broke `pnpm format:check` on 174 files with zero content changes.
 - **Decision:** Add `.gitattributes` with `* text=auto eol=lf` so every checkout writes LF on all platforms; re-normalize the worktree after the fix.
 - **Consequences:** `pnpm format:check` is stable across fresh checkouts on Windows/macOS/Linux; no more silent CRLF churn.
+
+---
+
+## ADR-016: Placeholder App Logo Requires Originality & Trademark Check
+
+- **Status:** Accepted (placeholder only, 2026-12-24)
+- **Context:** The generated Calopace logo assets (`apps/mobile/assets/icon.png`, `adaptive-icon.png`, `splash-icon.png`) were added so the dev build shows a branded icon instead of the default Expo/Android icon.
+- **Decision:** Keep the generated logo strictly as a **placeholder** during development and internal testing.
+- **Consequences:** Before any public App Store or Google Play submission, complete an originality review and trademark clearance check (or replace it with a professionally commissioned final mark) and update `docs/DATA_LICENSES.md` with its final license/ownership status.
