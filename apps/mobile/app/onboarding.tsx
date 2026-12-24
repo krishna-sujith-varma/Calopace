@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  Image,
   StyleSheet,
   Switch,
   Text,
@@ -9,6 +10,8 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import onboardingHeroImg from '../assets/stitch/onboarding_hero.png';
 import { useRouter } from 'expo-router';
 import {
   AlertTriangle,
@@ -626,9 +629,33 @@ export default function OnboardingScreen() {
         />
       </View>
 
-      {/* STEP 1: WELCOME (Try Before Sign-Up) */}
+      {/* STEP 1: WELCOME (Try Before Sign-Up — Stitch onboarding_auth_plan hero) */}
       {step === 'welcome' && (
         <View style={{ gap: spacing.md }}>
+          <View
+            style={{
+              height: 188,
+              borderRadius: radius.xl,
+              overflow: 'hidden',
+              position: 'relative',
+              borderWidth: 1,
+              borderColor: colors.glassBorder,
+            }}
+          >
+            <Image source={onboardingHeroImg} resizeMode="cover" style={StyleSheet.absoluteFill} />
+            <LinearGradient
+              colors={['rgba(6,8,14,0.2)', 'rgba(3,25,91,0.4)', colors.bgStart]}
+              style={StyleSheet.absoluteFill}
+            />
+            <View style={{ position: 'absolute', bottom: 14, left: 16, right: 16 }}>
+              <Text style={[typography.headlineMd, { color: colors.sapphireIce }]}>
+                Welcome to Calopace
+              </Text>
+              <Text style={[typography.bodySm, { color: colors.textSecondary }]}>
+                Adaptive nutrition & strength coaching
+              </Text>
+            </View>
+          </View>
           <GlassCard
             tier="blur"
             title="Welcome to Calopace"

@@ -11,6 +11,7 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import avatarDefaultImg from '../../assets/stitch/avatar_default.png';
+import mealDalImg from '../../assets/stitch/meal_dal.png';
 import { useRouter } from 'expo-router';
 import {
   Zap,
@@ -607,16 +608,24 @@ export default function TodayScreen() {
           />
         </View>
 
-        <GlassSurface tier="translucent" radius={radius.xl} contentStyle={styles.comingUpContent}>
+        <GlassSurface tier="blur" radius={radius.xl} contentStyle={styles.comingUpContent}>
           {latestFood ? (
             <View style={styles.comingUpLeft}>
               <View
                 style={[
                   styles.mealThumbCircle,
-                  { backgroundColor: colors.surfaceHigh, borderColor: colors.glassBorderHighlight },
+                  {
+                    backgroundColor: colors.surfaceHigh,
+                    borderColor: colors.glassBorderHighlight,
+                    overflow: 'hidden',
+                  },
                 ]}
               >
-                <Utensils color={colors.primary} size={20} />
+                <Image
+                  source={mealDalImg}
+                  style={{ width: '100%', height: '100%' }}
+                  resizeMode="cover"
+                />
               </View>
               <View style={styles.comingUpInfo}>
                 <Text style={[typography.labelSm, styles.tabular, { color: colors.primary }]}>

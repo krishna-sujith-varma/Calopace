@@ -713,7 +713,7 @@ export default function ProgressScreen() {
       </View>
 
       {hideWeightAndCalories && (
-        <GlassSurface tier="translucent" radius={radius.xl} contentStyle={styles.sensitiveBox}>
+        <GlassSurface tier="blur" radius={radius.xl} contentStyle={styles.sensitiveBox}>
           <ShieldCheck color={colors.primary} size={22} />
           <View style={{ flex: 1 }}>
             <Text style={[typography.titleMd, { color: colors.textPrimary }]}>
@@ -730,7 +730,7 @@ export default function ProgressScreen() {
       {/* 1. WEIGHT (hidden for blocked or sensitive users) */}
       {!hideWeightAndCalories && (
         <GlassCard
-          tier="translucent"
+          tier="blur"
           title="1. Weight"
           badge={
             trend.currentTrendKg !== null && trend.previousTrendKg !== null
@@ -934,7 +934,7 @@ export default function ProgressScreen() {
 
       {/* 2. TRAINING */}
       <GlassCard
-        tier="translucent"
+        tier="blur"
         title="2. Training"
         badge={
           trainingSummary.hasEnoughWorkoutHistory && trainingSummary.workoutsPerWeek !== null
@@ -1050,7 +1050,7 @@ export default function ProgressScreen() {
 
       {/* 3. STRENGTH */}
       <GlassCard
-        tier="translucent"
+        tier="blur"
         title="3. Strength"
         badge={
           strengthSummary.topRecords.length > 0
@@ -1160,7 +1160,7 @@ export default function ProgressScreen() {
       {/* 4. NUTRITION (hidden for blocked or sensitive users; uses FINISHED days only!) */}
       {!hideWeightAndCalories && (
         <GlassCard
-          tier="translucent"
+          tier="blur"
           title="4. Nutrition"
           badge={
             nutritionSummary.avg30d.calorieAdherencePct !== null
@@ -1223,7 +1223,7 @@ export default function ProgressScreen() {
 
       {/* 5. ACTIVITY (Steps 7d/30d + Health Connect + separate labelled steps estimate) */}
       <GlassCard
-        tier="translucent"
+        tier="blur"
         title="5. Activity"
         badge={
           activeStepWindow.daysWithData > 0
@@ -1435,7 +1435,7 @@ export default function ProgressScreen() {
 
       {/* 6. BODY MEASUREMENTS & PRIVATE PHOTOS */}
       <GlassCard
-        tier="translucent"
+        tier="blur"
         title="6. Body Measurements & Private Photos"
         subtitle="Photos stored on this device only"
       >
