@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import Svg, { Circle, Defs, Line, LinearGradient, Path, Stop } from 'react-native-svg';
+import Svg, { Circle, Line, Path } from 'react-native-svg';
 import { useTheme } from '../../theme';
 
 export interface ProgressChartPoint {
@@ -54,7 +54,6 @@ export const ProgressChart: React.FC<ProgressChartProps> = ({
   height = 148,
 }) => {
   const { colors, typography, radius } = useTheme();
-  const gradId = React.useId().replace(/[^a-zA-Z0-9_-]/g, '');
 
   if (!points || points.length === 0) {
     return (
@@ -110,18 +109,10 @@ export const ProgressChart: React.FC<ProgressChartProps> = ({
 
   const primaryCoords = toCoords(points);
   const primaryPath = buildSmoothPath(primaryCoords);
-  const primaryAreaPath =
-    primaryCoords.length > 1
-      ? `${primaryPath} L${primaryCoords[primaryCoords.length - 1]!.x.toFixed(1)} ${plotBottom.toFixed(1)} L${primaryCoords[0]!.x.toFixed(1)} ${plotBottom.toFixed(1)} Z`
-      : '';
 
   const secCoords =
     secondaryPoints && secondaryPoints.length > 0 ? toCoords(secondaryPoints) : null;
   const secPath = secCoords ? buildSmoothPath(secCoords) : null;
-  const secAreaPath =
-    secCoords && secCoords.length > 1
-      ? `${secPath} L${secCoords[secCoords.length - 1]!.x.toFixed(1)} ${plotBottom.toFixed(1)} L${secCoords[0]!.x.toFixed(1)} ${plotBottom.toFixed(1)} Z`
-      : '';
   const activeEndpoint =
     secCoords && secCoords.length > 0
       ? secCoords[secCoords.length - 1]!
@@ -152,13 +143,6 @@ export const ProgressChart: React.FC<ProgressChartProps> = ({
       </View>
 
       <Svg width="100%" height={height} viewBox={`0 0 ${w} ${h}`}>
-        <Defs>
-          <LinearGradient id={`area-${gradId}`} x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0%" stopColor={colors.sapphireElectric} stopOpacity="0.38" />
-            <Stop offset="65%" stopColor={colors.sapphireAzure} stopOpacity="0.1" />
-            <Stop offset="100%" stopColor={colors.sapphireDeep} stopOpacity="0" />
-          </LinearGradient>
-        </Defs>
         <Line
           x1={plotLeft}
           y1={plotTop}
@@ -201,60 +185,42 @@ export const ProgressChart: React.FC<ProgressChartProps> = ({
         )}
         {secPath ? (
           <>
-            {secAreaPath ? <Path d={secAreaPath} fill={`url(#area-${gradId})`} /> : null}
             {primaryCoords.map((pt, i) => (
               <Circle
                 key={i}
                 cx={pt.x}
                 cy={pt.y}
-                r={2.8}
+                r={2.6}
                 fill={colors.outline}
                 fillOpacity={0.65}
               />
             ))}
             <Path
               d={secPath}
-              stroke={colors.sapphireAzure}
-              strokeWidth={3}
+              stroke={colors.primary}
+              strokeWidth={2.5}
               strokeLinecap="round"
               fill="none"
             />
           </>
         ) : (
           <>
-            {primaryAreaPath ? <Path d={primaryAreaPath} fill={`url(#area-${gradId})`} /> : null}
             {primaryCoords.length > 1 && (
               <Path
                 d={primaryPath}
-                stroke={colors.sapphireAzure}
-                strokeWidth={3}
+                stroke={colors.primary}
+                strokeWidth={2.5}
                 strokeLinecap="round"
                 fill="none"
               />
             )}
             {primaryCoords.map((pt, i) => (
-              <Circle
-                key={i}
-                cx={pt.x}
-                cy={pt.y}
-                r={3}
-                fill={colors.sapphireElectric}
-                fillOpacity={0.85}
-              />
+              <Circle key={i} cx={pt.x} cy={pt.y} r={3} fill={colors.primary} />
             ))}
           </>
         )}
         {activeEndpoint && (
-          <>
-            <Circle
-              cx={activeEndpoint.x}
-              cy={activeEndpoint.y}
-              r={8}
-              fill={colors.sapphireAzure}
-              fillOpacity={0.28}
-            />
-            <Circle cx={activeEndpoint.x} cy={activeEndpoint.y} r={4} fill={colors.sapphireIce} />
-          </>
+          <Circle cx={activeEndpoint.x} cy={activeEndpoint.y} r={4} fill={colors.primary} />
         )}
       </Svg>
 

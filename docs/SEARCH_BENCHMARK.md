@@ -11,8 +11,8 @@ Generated via `pnpm exec tsx scripts/import/run-search-benchmark.ts` against the
 | **Top-1 Hit Rate** | 196/200 (98%) | — |
 | **Top-3 Hit Rate** | **200/200 (100%)** | **>= 95.0%** |
 | **Dead Ends (0 results)** | **0** | **0** |
-| **First-Launch Index Load Time** | **6.45 ms** | `< 100 ms` |
-| **Query Latency P50 / P95 (Host Node)** | **3.96 ms / 7.61 ms** | `< 100 ms` |
+| **First-Launch Index Load Time** | **5.64 ms** | `< 100 ms` |
+| **Query Latency P50 / P95 (Host Node)** | **3.3 ms / 5.6 ms** | `< 100 ms` |
 | **Index Engine Active** | `prebuilt_prefix` | fts5 on mobile / prebuilt_prefix fallback |
 
 ## Accuracy Breakdown by Cuisine Group

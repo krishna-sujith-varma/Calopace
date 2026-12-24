@@ -1,7 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Image, Modal, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
-import workoutHeroImg from '../../assets/stitch/workout_hero.png';
-import { LinearGradient } from 'expo-linear-gradient';
+import { Modal, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import {
   Activity,
   Bookmark,
@@ -38,7 +36,7 @@ import {
   type WorkoutSetType,
   type WorkoutSplitId,
 } from '@calopace/engine';
-import { GlassCard, GlassSurface } from '@/components/glass';
+import { GlassCard } from '@/components/glass';
 import { TickProgressGauge } from '@/components/ui/TickProgressGauge';
 import { Screen } from '@/components/ui/Screen';
 import { DayHistoryStrip, formatFriendlyDayBanner } from '@/components/ui/DayHistoryStrip';
@@ -1250,47 +1248,25 @@ export default function TrainScreen() {
 
   return (
     <Screen>
-      {/* Stitch 05_train_active_workout.html: Athletic Hero Banner + Floating Pills */}
       <View
         style={{
-          height: 180,
-          borderRadius: radius.xl,
-          overflow: 'hidden',
-          position: 'relative',
-          borderWidth: 1,
-          borderColor: colors.glassBorder,
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 12,
+          paddingVertical: 6,
         }}
       >
-        <Image source={workoutHeroImg} resizeMode="cover" style={StyleSheet.absoluteFill} />
-        <LinearGradient
-          colors={['rgba(6,8,14,0.25)', 'rgba(3,25,91,0.45)', colors.bgStart]}
-          style={StyleSheet.absoluteFill}
-        />
-        <View
-          style={{
-            position: 'absolute',
-            top: 12,
-            left: 12,
-            right: 12,
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-          }}
-        >
-          <View
-            style={{
-              paddingHorizontal: 12,
-              paddingVertical: 5,
-              borderRadius: radius.pill,
-              backgroundColor: 'rgba(25,81,252,0.45)',
-              borderWidth: 1,
-              borderColor: 'rgba(203,233,253,0.35)',
-            }}
-          >
-            <Text style={[typography.labelSm, { color: colors.sapphireIce, fontWeight: '700' }]}>
-              {isLiveSession ? 'Active Session' : 'Strength Training'}
+        <View style={{ flex: 1, minWidth: 120 }}>
+          <Text style={[typography.headlineMd, { color: colors.textPrimary }]}>Train</Text>
+          {isLiveSession && (
+            <Text style={[typography.bodySm, { color: colors.textSecondary }]} numberOfLines={1}>
+              {activeSessionName ?? 'Active Session'}
             </Text>
-          </View>
+          )}
+        </View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <SyncStatusPill compact />
           <TouchableOpacity
             accessibilityRole="button"
             accessibilityLabel="Toggle light or dark theme"
@@ -1299,32 +1275,19 @@ export default function TrainScreen() {
               width: 36,
               height: 36,
               borderRadius: radius.pill,
-              backgroundColor: 'rgba(6,8,14,0.55)',
+              backgroundColor: colors.surfaceContainer,
               borderWidth: 1,
-              borderColor: 'rgba(203,233,253,0.28)',
+              borderColor: colors.glassBorder,
               alignItems: 'center',
               justifyContent: 'center',
             }}
           >
             {isDark ? (
-              <Sun color={colors.sapphireIce} size={16} />
+              <Sun color={colors.textPrimary} size={16} />
             ) : (
-              <Moon color={colors.sapphireIce} size={16} />
+              <Moon color={colors.textPrimary} size={16} />
             )}
           </TouchableOpacity>
-        </View>
-        <View style={{ position: 'absolute', bottom: 14, left: 16, right: 16 }}>
-          <View style={styles.topBar}>
-            <View style={{ flex: 1, minWidth: 120 }}>
-              <Text style={[typography.headlineMd, { color: colors.sapphireIce }]}>Train</Text>
-              {isLiveSession && (
-                <Text style={[typography.bodySm, { color: colors.sapphireIce }]} numberOfLines={1}>
-                  {activeSessionName ?? 'Active Session'}
-                </Text>
-              )}
-            </View>
-            <SyncStatusPill compact />
-          </View>
         </View>
       </View>
 
@@ -1334,7 +1297,7 @@ export default function TrainScreen() {
         !todayDailyCheckin.skipped &&
         todayDailyCheckin.training_volume_reduction_percent > 0 &&
         todayDailyCheckin.training_adjustment_reason && (
-          <GlassCard tier="blur" style={styles.sectionCard}>
+          <GlassCard tier="translucent" style={styles.sectionCard}>
             <Text style={[typography.labelMd, { color: colors.primary, fontWeight: '700' }]}>
               Today&apos;s check-in ({todayDailyCheckin.training_volume_reduction_percent}% lighter)
             </Text>
@@ -1345,7 +1308,7 @@ export default function TrainScreen() {
         )}
 
       {isViewingPastDay && (
-        <GlassCard tier="blur" style={styles.sectionCard}>
+        <GlassCard tier="translucent" style={styles.sectionCard}>
           <Text style={[typography.titleMd, { color: colors.textPrimary }]}>
             Workouts on {formatFriendlyDayBanner(selectedDateKey)} ({selectedDaySessions.length})
           </Text>
@@ -1374,7 +1337,7 @@ export default function TrainScreen() {
       {isLiveSession ? (
         /* ================= ACTIVE WORKOUT VIEW ================= */
         <View style={styles.stack}>
-          <GlassCard tier="blur" style={styles.activeHeaderCard}>
+          <GlassCard tier="translucent" style={styles.activeHeaderCard}>
             {/* Stitch 05_train_active_workout.html sheet handle */}
             <View style={{ alignItems: 'center', marginBottom: 8 }}>
               <View
@@ -1468,15 +1431,17 @@ export default function TrainScreen() {
                 <View style={{ marginTop: 14, gap: 12 }}>
                   <View style={{ flexDirection: 'row', gap: 8 }}>
                     {statItems.map((stat) => (
-                      <GlassSurface
+                      <View
                         key={stat.label}
-                        tier="translucent"
-                        radius={radius.lg}
-                        style={{ flex: 1 }}
-                        contentStyle={{
+                        style={{
+                          flex: 1,
                           alignItems: 'center',
                           paddingVertical: 10,
                           paddingHorizontal: 4,
+                          borderRadius: radius.lg,
+                          backgroundColor: colors.surfaceContainer,
+                          borderWidth: 1,
+                          borderColor: colors.glassBorder,
                         }}
                       >
                         <Text
@@ -1496,7 +1461,7 @@ export default function TrainScreen() {
                         <Text style={[typography.labelSm, { color: colors.outline }]}>
                           {stat.label}
                         </Text>
-                      </GlassSurface>
+                      </View>
                     ))}
                   </View>
                   {totalSets > 0 && (
@@ -1621,7 +1586,7 @@ export default function TrainScreen() {
           )}
 
           {draftCards.length === 0 ? (
-            <GlassCard tier="blur" style={styles.emptyWorkoutCard}>
+            <GlassCard tier="translucent" style={styles.emptyWorkoutCard}>
               <Dumbbell color={colors.primary} size={24} />
               <Text style={[typography.titleMd, { color: colors.textPrimary }]}>
                 No exercises added yet
@@ -1741,7 +1706,7 @@ export default function TrainScreen() {
         /* ================= START & HISTORY VIEW ================= */
         <View style={styles.stack}>
           {/* Suggested Workout + Stitch Progress Dial + 1-Tap Repeat / Preset Starters */}
-          <GlassCard tier="blur" style={styles.starterCard}>
+          <GlassCard tier="translucent" style={styles.starterCard}>
             {/* Always-visible Stitch radial tick-mark progress dial (weekly workout goal) */}
             {(() => {
               const targetPerWeek = Math.max(1, Math.round(profile?.training_days_per_week ?? 3));
@@ -1961,7 +1926,7 @@ export default function TrainScreen() {
 
           {/* My Routines */}
           {routines.length > 0 && (
-            <GlassCard tier="blur" style={styles.sectionCard}>
+            <GlassCard tier="translucent" style={styles.sectionCard}>
               <View style={styles.sectionTitleRow}>
                 <Bookmark color={colors.primary} size={20} />
                 <Text style={[typography.titleMd, { color: colors.textPrimary }]}>My Routines</Text>
@@ -2017,7 +1982,7 @@ export default function TrainScreen() {
               measuredActiveCalories: measuredActiveKcal,
             });
             return (
-              <GlassCard tier="blur" style={styles.sectionCard}>
+              <GlassCard tier="translucent" style={styles.sectionCard}>
                 <View style={styles.sectionTitleRow}>
                   <Activity color={colors.primary} size={20} />
                   <Text style={[typography.titleMd, { color: colors.textPrimary, flex: 1 }]}>
@@ -2235,7 +2200,7 @@ export default function TrainScreen() {
           })()}
 
           {/* Workout History */}
-          <GlassCard tier="blur" style={styles.sectionCard}>
+          <GlassCard tier="translucent" style={styles.sectionCard}>
             <View style={styles.sectionTitleRow}>
               <History color={colors.primary} size={20} />
               <Text style={[typography.titleMd, { color: colors.textPrimary }]}>

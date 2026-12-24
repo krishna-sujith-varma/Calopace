@@ -70,12 +70,6 @@ export const GlassSurface: React.FC<GlassSurfaceProps> = ({
             },
           ]}
         />
-        {highlightTop && (
-          <View
-            pointerEvents="none"
-            style={[styles.specularTopLine, { backgroundColor: colors.glassBorderHighlight }]}
-          />
-        )}
         <View style={[styles.innerContent, contentStyle]}>{children}</View>
       </View>
     );
@@ -96,12 +90,6 @@ export const GlassSurface: React.FC<GlassSurfaceProps> = ({
 
   return (
     <View testID={testID} style={[styles.container, containerBorder, tierBackground, style]}>
-      {highlightTop && (
-        <View
-          pointerEvents="none"
-          style={[styles.specularTopLine, { backgroundColor: colors.glassBorderHighlight }]}
-        />
-      )}
       <View style={[styles.innerContent, contentStyle]}>{children}</View>
     </View>
   );
@@ -115,14 +103,6 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 10 },
     shadowOpacity: 0.28,
     shadowRadius: 18,
-  },
-  specularTopLine: {
-    position: 'absolute',
-    top: 0,
-    left: 16,
-    right: 16,
-    height: 1,
-    opacity: 0.45,
   },
   innerContent: {
     padding: 16,

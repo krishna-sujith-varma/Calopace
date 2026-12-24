@@ -1334,7 +1334,7 @@ export default function FoodScreen() {
       {isSearching ? (
         <View style={styles.sectionStack}>
           {searchResult.items.length === 0 ? (
-            <GlassCard tier="blur" style={styles.emptyCard}>
+            <GlassCard tier="translucent" style={styles.emptyCard}>
               <Text style={[typography.titleMd, { color: colors.textPrimary }]}>
                 No local match for &ldquo;{trimmedQuery}&rdquo;
               </Text>
@@ -1411,7 +1411,7 @@ export default function FoodScreen() {
             <Text style={[typography.bodySm, { color: colors.error }]}>{packagedError}</Text>
           )}
 
-          <GlassCard tier="blur" style={styles.emptyCard}>
+          <GlassCard tier="translucent" style={styles.emptyCard}>
             <Text style={[typography.titleMd, { color: colors.textPrimary }]}>
               Can&apos;t find it?
             </Text>

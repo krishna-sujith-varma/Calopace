@@ -10,7 +10,6 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
@@ -291,7 +290,7 @@ export default function CoachScreen() {
           </View>
 
           {!consents.ai_processing ? (
-            <GlassCard tier="blur" title="AI Processing Withdrawn" badge="Consent Required">
+            <GlassCard tier="translucent" title="AI Processing Withdrawn" badge="Consent Required">
               <Text style={[typography.bodyMd, { color: colors.textSecondary }]}>
                 AI Processing consent is withdrawn. Turn it back on under Me → Privacy Consents
                 whenever you want to chat or use Coach.
@@ -322,23 +321,23 @@ export default function CoachScreen() {
             showsVerticalScrollIndicator={false}
             onContentSizeChange={() => scrollRef.current?.scrollToEnd({ animated: !reduceMotion })}
           >
-            {/* Stitch Live AI Coach Context Hero Card */}
-            <GlassSurface tier="blur" radius={radius.xl} contentStyle={{ gap: 12 }}>
+            {/* Live AI Coach Context Hero Card (single flat surface, no nested glass or glow) */}
+            <GlassSurface tier="translucent" radius={radius.xl} contentStyle={{ gap: 12 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                <LinearGradient
-                  colors={[colors.sapphireDeep, colors.sapphireElectric, colors.sapphireIce]}
-                  start={{ x: 0, y: 1 }}
-                  end={{ x: 1, y: 0 }}
+                <View
                   style={{
                     width: 48,
                     height: 48,
                     borderRadius: 24,
                     alignItems: 'center',
                     justifyContent: 'center',
+                    backgroundColor: colors.overlayPill,
+                    borderWidth: 1,
+                    borderColor: colors.glassBorderHighlight,
                   }}
                 >
-                  <Sparkles color={colors.onPrimary} size={20} />
-                </LinearGradient>
+                  <Sparkles color={colors.sapphireIce} size={20} />
+                </View>
                 <View style={{ flex: 1 }}>
                   <Text style={[typography.titleMd, { color: colors.textPrimary }]}>
                     {new Date().getHours() < 12
@@ -353,11 +352,17 @@ export default function CoachScreen() {
                 </View>
               </View>
               <View style={{ flexDirection: 'row', gap: 8 }}>
-                <GlassSurface
-                  tier="translucent"
-                  radius={radius.md}
-                  style={{ flex: 1 }}
-                  contentStyle={{ alignItems: 'center', paddingVertical: 8, paddingHorizontal: 4 }}
+                <View
+                  style={{
+                    flex: 1,
+                    alignItems: 'center',
+                    paddingVertical: 8,
+                    paddingHorizontal: 4,
+                    borderRadius: radius.md,
+                    backgroundColor: colors.surfaceContainer,
+                    borderWidth: 1,
+                    borderColor: colors.glassBorder,
+                  }}
                 >
                   <Text
                     style={[
@@ -371,12 +376,18 @@ export default function CoachScreen() {
                       : 'Balanced'}
                   </Text>
                   <Text style={[typography.labelSm, { color: colors.outline }]}>Remaining</Text>
-                </GlassSurface>
-                <GlassSurface
-                  tier="translucent"
-                  radius={radius.md}
-                  style={{ flex: 1 }}
-                  contentStyle={{ alignItems: 'center', paddingVertical: 8, paddingHorizontal: 4 }}
+                </View>
+                <View
+                  style={{
+                    flex: 1,
+                    alignItems: 'center',
+                    paddingVertical: 8,
+                    paddingHorizontal: 4,
+                    borderRadius: radius.md,
+                    backgroundColor: colors.surfaceContainer,
+                    borderWidth: 1,
+                    borderColor: colors.glassBorder,
+                  }}
                 >
                   <Text
                     style={[
@@ -388,12 +399,18 @@ export default function CoachScreen() {
                     {!hideCalorieMetrics && remainingProt !== null ? `${remainingProt}g` : 'Steady'}
                   </Text>
                   <Text style={[typography.labelSm, { color: colors.outline }]}>Protein Gap</Text>
-                </GlassSurface>
-                <GlassSurface
-                  tier="translucent"
-                  radius={radius.md}
-                  style={{ flex: 1 }}
-                  contentStyle={{ alignItems: 'center', paddingVertical: 8, paddingHorizontal: 4 }}
+                </View>
+                <View
+                  style={{
+                    flex: 1,
+                    alignItems: 'center',
+                    paddingVertical: 8,
+                    paddingHorizontal: 4,
+                    borderRadius: radius.md,
+                    backgroundColor: colors.surfaceContainer,
+                    borderWidth: 1,
+                    borderColor: colors.glassBorder,
+                  }}
                 >
                   <Text
                     style={[typography.labelMd, { color: colors.textPrimary, fontWeight: '700' }]}
@@ -405,7 +422,7 @@ export default function CoachScreen() {
                         : 'Maintain'}
                   </Text>
                   <Text style={[typography.labelSm, { color: colors.outline }]}>Focus</Text>
-                </GlassSurface>
+                </View>
               </View>
             </GlassSurface>
 
@@ -1016,7 +1033,7 @@ export default function CoachScreen() {
             {sending && (
               <View style={{ alignSelf: 'flex-start' }}>
                 <GlassSurface
-                  tier="blur"
+                  tier="translucent"
                   radius={radius.xl}
                   contentStyle={{
                     flexDirection: 'row',
