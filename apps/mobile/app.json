@@ -6,7 +6,13 @@
     "version": "0.1.0",
     "orientation": "portrait",
     "scheme": "calopace",
+    "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#101B2E"
+    },
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.calopace.app",
@@ -18,7 +24,8 @@
     "android": {
       "package": "com.calopace.app",
       "adaptiveIcon": {
-        "backgroundColor": "#0B0E14"
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#101B2E"
       },
       "permissions": [
         "android.permission.ACTIVITY_RECOGNITION",
